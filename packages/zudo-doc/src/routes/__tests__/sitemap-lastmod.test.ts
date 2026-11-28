@@ -17,7 +17,13 @@ vi.mock("../_context.js", () => ({
   get settings() {
     return state.settings;
   },
-  enumerateSitemapEntries: (options?: unknown) => state.enumerateSitemapEntries(options),
+}));
+vi.mock("../_chrome.js", () => ({
+  loadPage: async () => ({
+    routeCtx: {
+      enumerateSitemapEntries: (options?: unknown) => state.enumerateSitemapEntries(options),
+    },
+  }),
 }));
 vi.mock("virtual:zudo-doc-chrome-bindings", () => ({
   get chromeBindings() {
@@ -26,12 +32,15 @@ vi.mock("virtual:zudo-doc-chrome-bindings", () => ({
 }));
 
 import Sitemap from "../sitemap.xml.js";
+import type { PageContext } from "@takazudo/zfb/content";
+
+const renderSitemap = (): Promise<string> => Sitemap({}, {} as PageContext);
 
 const docs = [
-  { slug: "index", data: { title: "Home" } },
-  { slug: "guides/intro", data: { title: "Intro" } },
+  { id: "index", data: { title: "Home" } },
+  { id: "guides/intro", data: { title: "Intro" } },
 ];
-const jaDocs = [{ slug: "guides/intro", data: { title: "Intro JA" } }];
+const jaDocs = [{ id: "guides/intro", data: { title: "Intro JA" } }];
 
 function useSettings(overrides: Partial<Settings>, assetManifest: AssetManifest | null = null): void {
   const settings = {
@@ -77,10 +86,10 @@ describe("sitemap.xml lastmod (#4784)", () => {
     state.chromeBindings = {};
   });
 
-  it("emits each document page's doc-history date when docHistory is on", () => {
+  it("emits each document page's doc-history date when docHistory is on", async () => {
     useSettings({ docHistory: true });
     state.chromeBindings = { docHistoryMeta: meta };
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(xml).toContain(
       "<loc>https://example.com/docs/</loc>\n    <lastmod>2026-01-02</lastmod>",
@@ -92,28 +101,28 @@ describe("sitemap.xml lastmod (#4784)", () => {
     expect(xml).toContain("<loc>https://example.com/</loc>\n  </url>");
   });
 
-  it("omits every lastmod when docHistory is on but the manifest is empty (history generation skipped)", () => {
+  it("omits every lastmod when docHistory is on but the manifest is empty (history generation skipped)", async () => {
     useSettings({ docHistory: true });
     state.chromeBindings = { docHistoryMeta: {} };
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(urlBlocks(xml).length).toBeGreaterThan(1);
     expect(xml).not.toContain("<lastmod>");
   });
 
-  it("omits every lastmod when docHistory is off, even if bindings carry a manifest", () => {
+  it("omits every lastmod when docHistory is off, even if bindings carry a manifest", async () => {
     useSettings({ docHistory: false });
     state.chromeBindings = { docHistoryMeta: meta };
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(urlBlocks(xml).length).toBeGreaterThan(1);
     expect(xml).not.toContain("<lastmod>");
   });
 
-  it("stays well-formed: one loc per url, urlset closed", () => {
+  it("stays well-formed: one loc per url, urlset closed", async () => {
     useSettings({ docHistory: true });
     state.chromeBindings = { docHistoryMeta: meta };
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset')).toBe(true);
     expect(xml.trimEnd().endsWith("</urlset>")).toBe(true);
@@ -123,7 +132,7 @@ describe("sitemap.xml lastmod (#4784)", () => {
     }
   });
 
-  it("emits the asset Updated day independently of article history settings", () => {
+  it("emits the asset Updated day independently of article history settings", async () => {
     useSettings({
       docHistory: false,
       assetViewer: true,
@@ -140,7 +149,7 @@ describe("sitemap.xml lastmod (#4784)", () => {
       updatedDates: { "tracked.txt": "2026-03-04T23:30:00-05:00" },
     });
 
-    const xml = Sitemap();
+    const xml = await renderSitemap();
     expect(xml).toContain("<loc>https://example.com/files/tracked.txt/</loc>\n    <lastmod>2026-03-05</lastmod>");
     expect(xml).toContain("<loc>https://example.com/files/untracked.txt/</loc>\n  </url>");
     expect(xml).toContain("<loc>https://example.com/files/</loc>\n  </url>");
@@ -151,9 +160,9 @@ describe("sitemap.xml lastmod (#4784)", () => {
 describe("sitemap.xml hreflang alternates (#4787)", () => {
   const ja = { ja: { label: "JA", dir: "src/content/docs-ja" } };
 
-  it("adds xhtml:link alternates for pages real in both locales", () => {
+  it("adds xhtml:link alternates for pages real in both locales", async () => {
     useSettings({ locales: ja } as Partial<Settings>);
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(xml).toContain(
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
@@ -169,16 +178,16 @@ describe("sitemap.xml hreflang alternates (#4787)", () => {
     expect(xml).toContain("<loc>https://example.com/ja/docs/</loc>\n  </url>");
   });
 
-  it("emits no alternates and no xhtml namespace without siteUrl", () => {
+  it("emits no alternates and no xhtml namespace without siteUrl", async () => {
     useSettings({ locales: ja, siteUrl: "" } as Partial<Settings>);
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(xml).not.toContain("xhtml");
   });
 
-  it("keeps single-locale output free of alternates", () => {
+  it("keeps single-locale output free of alternates", async () => {
     useSettings({});
-    const xml = Sitemap();
+    const xml = await renderSitemap();
 
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n');
     expect(xml).not.toContain("xhtml");

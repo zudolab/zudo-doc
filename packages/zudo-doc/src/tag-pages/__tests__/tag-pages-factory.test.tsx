@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { h } from "@takazudo/zfb/zudo-react";
+import { makeDocEntry } from "../../__tests__/fixtures/doc-entry.js";
 import { createTagPages } from "../index.js";
 import type { TagPagesDocsEntry, TagInfo } from "../index.js";
 import type { ChromeContext } from "../../factory-context/index.js";
@@ -28,34 +28,28 @@ vi.mock("../../doclayout/index.js", () => ({
 // ---------------------------------------------------------------------------
 
 function makeEntry(
-  slug: string,
+  id: string,
   tags: string[] = [],
   overrides: Partial<TagPagesDocsEntry["data"]> = {},
 ): TagPagesDocsEntry {
-  return {
-    slug,
-    data: {
-      title: `Title ${slug}`,
-      tags,
-      draft: false,
-      unlisted: false,
-      category_no_page: false,
-      ...overrides,
-    },
-    body: "",
-    module_specifier: `mdx://docs/${slug}`,
-    Content: () => h("div", {}),
-  };
+  return makeDocEntry(id, {
+    title: `Title ${id}`,
+    tags,
+    draft: false,
+    unlisted: false,
+    category_no_page: false,
+    ...overrides,
+  });
 }
 
 function makeCollectTags(
   entries: TagPagesDocsEntry[],
-  slugFn: (entrySlug: string, data: { slug?: string }) => string,
+  slugFn: (entryId: string, data: { slug?: string }) => string,
 ): Map<string, TagInfo> {
   const tagMap = new Map<string, TagInfo>();
   for (const entry of entries) {
     const rawTags = entry.data.tags ?? [];
-    const slug = slugFn(entry.slug, entry.data);
+    const slug = slugFn(entry.id, entry.data);
     for (const tag of rawTags) {
       if (!tagMap.has(tag)) {
         tagMap.set(tag, { tag, count: 0, docs: [] });

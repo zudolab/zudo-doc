@@ -155,7 +155,7 @@ export interface RouteEnumeratorsContext {
   /** Aggregate a `tag → docs` index from a doc collection. */
   collectTags: (
     docs: DocsEntryForTags[],
-    slugFn: (entrySlug: string, data: { slug?: string }) => string,
+    slugFn: (entryId: string, data: { slug?: string }) => string,
   ) => Map<string, TagInfoForEnum>;
   /** Convert a content entry slug to a canonical route slug. */
   toRouteSlug: (entrySlug: string) => string;
@@ -277,42 +277,9 @@ export interface RouteEnumeratorsAPI {
  *
  * @example
  * ```ts
- * // pages/lib/route-enumerators.ts (thin stub)
- * import { createRouteEnumerators } from "@takazudo/zudo-doc/route-enumerators";
- * import { settings } from "@/config/settings";
- * import { defaultLocale } from "@/config/i18n";
- * import { docsUrl, versionedDocsUrl, withBase, isDefaultLocaleOnlyPath } from "@/utils/base";
- * import { buildNavTree, collectAutoIndexNodes } from "@/utils/docs";
- * import { collectTags } from "@/utils/tags";
- * import { toRouteSlug } from "@takazudo/zudo-doc/slug";
- * import { loadDocs } from "../_data";
- * import { resolveNavSource, resolveVersionedLocaleSource } from "./_nav-source-docs";
- * import { mergeLocaleDocs } from "@takazudo/zudo-doc/locale-merge";
- *
- * export const {
- *   enumerateDocsRoutes,
- *   enumerateTagsRoutes,
- *   enumerateAssetRoutes,
- *   enumerateVersionedRoutes,
- *   enumerateAllRoutes,
- * } = createRouteEnumerators({
- *   defaultLocale,
- *   getLocaleKeys: () => Object.keys(settings.locales),
- *   getVersions: () => settings.versions,
- *   getDocTags: () => settings.docTags,
- *   docsUrl,
- *   versionedDocsUrl,
- *   withBase,
- *   loadDocs,
- *   isDefaultLocaleOnlyPath,
- *   collectTags,
- *   toRouteSlug,
- *   buildNavTree,
- *   collectAutoIndexNodes,
- *   resolveNavSource,
- *   resolveVersionedLocaleSource,
- *   mergeLocaleDocs,
- * });
+ * // The package's createRouteContext builds them from its own context:
+ * const routeCtx = createRouteContext(payload, { stableDocs });
+ * const { enumerateDocsRoutes, enumerateAllRoutes } = routeCtx;
  * ```
  */
 export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnumeratorsAPI {
@@ -384,7 +351,7 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
 
     for (const doc of allDocs) {
       if (doc.data.category_no_page === true) continue;
-      const slug = doc.data.slug ?? toRouteSlug(doc.slug);
+      const slug = doc.data.slug ?? toRouteSlug(doc.id);
       push(slug, !isDefault && !localeSlugSet.has(slug), false);
     }
     // Auto-index routes render with isFallback=false (site-schema
@@ -420,7 +387,7 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
     const slugs = new Set<string>();
     for (const doc of source.docs) {
       if (doc.data.category_no_page === true) continue;
-      const slug = doc.data.slug ?? toRouteSlug(doc.slug);
+      const slug = doc.data.slug ?? toRouteSlug(doc.id);
       if (!isDefault) {
         // A non-default route only counts when it renders the locale's own
         // file; default-locale-only paths resolve to the default URL anyway.
@@ -499,7 +466,7 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
 
     const tagMap = collectTags(
       docs,
-      (entrySlug, data) => data.slug ?? toRouteSlug(entrySlug),
+      (entryId, data) => data.slug ?? toRouteSlug(entryId),
     );
 
     for (const tag of tagMap.keys()) {
@@ -586,7 +553,7 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
 
       for (const doc of allDocs) {
         if (doc.data.category_no_page === true) continue;
-        const slug = doc.data.slug ?? toRouteSlug(doc.slug);
+        const slug = doc.data.slug ?? toRouteSlug(doc.id);
         urls.push(versionedDocsUrl(slug, version.slug));
       }
       for (const node of collectAutoIndexNodes(tree)) {
@@ -606,7 +573,7 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
 
       for (const doc of allDocs) {
         if (doc.data.category_no_page === true) continue;
-        const slug = doc.data.slug ?? toRouteSlug(doc.slug);
+        const slug = doc.data.slug ?? toRouteSlug(doc.id);
         urls.push(versionedDocsUrl(slug, version.slug, locale));
       }
       for (const node of collectAutoIndexNodes(tree)) {

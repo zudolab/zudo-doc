@@ -4048,11 +4048,13 @@ export const chromeBindings = { DesignTokenPanelBootstrap: HostBoundary };
 `);
     writeFileSync(join(dir, "pages/host-stub.tsx"), `
 import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext } from "@takazudo/zudo-doc/route-context";
-import { createChrome } from "@takazudo/zudo-doc/chrome";
+import { createChromeLoader } from "@takazudo/zudo-doc/chrome";
 import { chromeBindings } from "../src/fixed-host-bindings";
-const { BodyEndIslands } = createChrome(createRouteContext(routeContext), chromeBindings);
-export default function Page() { return <html><body><BodyEndIslands basePath="/" /></body></html>; }
+const loadPage = createChromeLoader(routeContext, chromeBindings);
+export default async function Page(_props, { content }) {
+  const { chrome: { BodyEndIslands } } = await loadPage(content);
+  return <html><body><BodyEndIslands basePath="/" /></body></html>;
+}
 `);
     runZfbBuild(dir);
     for (const path of ["docs/getting-started/index.html", "host-stub/index.html"]) {

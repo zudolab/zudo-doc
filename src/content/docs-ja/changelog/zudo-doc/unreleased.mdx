@@ -4,6 +4,14 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1163
 ---
 
+### 破壊的変更
+
+- ページは、削除された `getCollection` のスナップショットではなく、zfb がリクエストごとに渡すコンテンツビュー（`ctx.content`）からドキュメントを読むようになりました。次の zfb リリースが必要です。ドキュメントルートは `paths(ctx)` でメタデータを列挙し、`getStaticProps(ctx)` でドキュメントを準備します。目次は準備済みドキュメントの見出しから作ります。手書きのルートでは `@takazudo/zudo-doc/chrome` の `createChromeLoader(payload, hostBindings)`（または `@takazudo/zudo-doc/route-context` の `createRouteContextLoader`）を使い、`getStaticProps` には `getDocPageStaticProps` を使います。`createRouteContext(payload, { stableDocs })` ではドキュメントのブリッジが必須になりました。
+- ドキュメントのエントリーは zfb の `EntryMeta` の形になりました。`entry.slug` は `entry.id` に、`entry.Content` はページの `prepared.Content` に変わります。`DocPageEntryProps` には `prepared` が加わり、`paths()` の props には `DocRouteProps` を使います。
+- `loadTagsForLocale` バインディングは `loadTagsForLocale(lang, stableDocs)` として呼ばれます。新しい `routeBindings` スロットは、コンテンツのリビジョンごとのルートコンテキストからバインディングを作ります。ドキュメントを読む置き換えに使います。
+
+### その他の変更
+
 - ブラウザーの「戻る」「進む」で別のセクションに移動するとき、履歴の各ページでサイドバーのスクロール位置が復元されるようにしました。
 - Markdownがエクスポートされている記事のヘッダーに、**Markdown をコピー**ボタンを追加しました。サイト全体またはページ単位で表示を切り替えられ、手動コピーにも対応しています。
 - エージェント向け Markdown では、インデントされたタブ内のコードを保持し、標準のアドモニションと SiteTreeNav のグループ化・順序・ロケール規則を反映します。サイトマップには、Git 履歴があるアセットビューアーページの更新日を出力します。

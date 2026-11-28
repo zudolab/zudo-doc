@@ -16,7 +16,7 @@
 //      `scripts/copy-virtual-modules.mjs` (tsup onSuccess; gitignored like
 //      `routes-src/`), shipped via `tsconfig.base.json`'s `files` so a HOST
 //      project that imports these virtual modules directly (e.g. a `pages/`
-//      re-export stub calling `createRouteContext(routeContext)`) typechecks.
+//      stub calling `createChromeLoader(routeContext, chromeBindings)`) typechecks.
 // Both copy steps rewrite parent-relative `import(...)` specifiers to bare
 // `@takazudo/zudo-doc/*` subpaths, so the relative specifier below stays
 // correct here while the shipped copies resolve from a consumer's

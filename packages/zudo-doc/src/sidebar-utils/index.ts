@@ -324,10 +324,10 @@ export function buildSidebarNavigation(
   const [docs, lang, categoryMatch, meta, sidebars, buildTree, prefixes] = args;
   const initialExpansion: Record<string, "collapsed" | "expanded"> = {};
   for (const entry of docs) {
-    const doc = entry as { slug?: string; data?: { slug?: string; sidebar_initial_expansion?: unknown } };
+    const doc = entry as { id?: string; data?: { slug?: string; sidebar_initial_expansion?: unknown } };
     const value = doc.data?.sidebar_initial_expansion;
-    if (typeof doc.slug === "string" && (value === "collapsed" || value === "expanded")) {
-      const slug = doc.data?.slug ?? (doc.slug === "index" ? "" : doc.slug.replace(/\/index$/, ""));
+    if (typeof doc.id === "string" && (value === "collapsed" || value === "expanded")) {
+      const slug = doc.data?.slug ?? (doc.id === "index" ? "" : doc.id.replace(/\/index$/, ""));
       initialExpansion[slug] = value;
     }
   }

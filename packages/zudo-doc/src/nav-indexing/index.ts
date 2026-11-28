@@ -16,7 +16,7 @@
  *
  * All components are purely presentational — the host project assembles the
  * collection data (navtrees, tag lists, version entries) before rendering.
- * No `getCollection()` calls, no `@/` host-project imports, no Astro APIs.
+ * No content-view reads, no `@/` host-project imports, no Astro APIs.
  */
 
 export { CategoryNav } from "./category-nav.js";

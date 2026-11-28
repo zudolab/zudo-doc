@@ -75,8 +75,8 @@ async function loadGraphHelper(): Promise<SiteSchemaGraph> {
 // Fixtures
 // ---------------------------------------------------------------------------
 
-function entry(slug: string, data: Partial<DocPageFrontmatter> = {}): DocEntryLike {
-  return { slug, data: { title: slug, ...data }, body: "" };
+function entry(id: string, data: Partial<DocPageFrontmatter> = {}): DocEntryLike {
+  return { id, data: { title: id, ...data } };
 }
 
 const docsUrlFor = (base: string) => (slug: string) => (slug ? `${base}/docs/${slug}/` : `${base}/docs/`);
@@ -95,7 +95,6 @@ function makeContext(base: string): DocRouteEntriesContext {
     getNavSubtree: (tree) => tree,
     toRouteSlug,
     toSlugParams,
-    extractHeadings: () => [],
   };
 }
 

@@ -13,6 +13,7 @@ import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 import { createRouteContext, type RouteContext } from "@takazudo/zudo-doc/route-context";
 import type { SidebarNavNode } from "@takazudo/zudo-doc/sidebar-utils";
 import { createUmbrellaChrome } from "../lib/learn-chrome";
+import { makeDocEntry } from "./fixtures/doc-entry";
 import {
   learnNavigation,
   toUmbrellaTree,
@@ -32,13 +33,7 @@ beforeEach(() => {
 });
 
 function doc(slug: string, title: string, sidebar_position: number, extra: Record<string, unknown> = {}): DocPageEntry {
-  return {
-    slug,
-    data: { title, sidebar_position, ...extra },
-    body: "",
-    module_specifier: `mdx://docs/${slug}`,
-    Content: () => null,
-  } as unknown as DocPageEntry;
+  return makeDocEntry(slug, { title, sidebar_position, ...extra });
 }
 
 const englishDocs = [
@@ -60,7 +55,7 @@ const collections: Record<string, DocPageEntry[]> = {
   docs: englishDocs,
   "docs-ja": [doc("learn/index", "学ぶ", 1), doc("guides/index", "ガイド", 2)],
   // Archived like docs-v1: no Learn landing page.
-  "docs-v-1.0": englishDocs.filter((entry) => !entry.slug.startsWith("learn/")),
+  "docs-v-1.0": englishDocs.filter((entry) => !entry.id.startsWith("learn/")),
 };
 
 const headerNav = [
@@ -207,7 +202,7 @@ describe("toUmbrellaTree", () => {
     const ctx = routeContext();
     expect(toUmbrellaTree(nativeTree(ctx, collections["docs-v-1.0"]!), learnNavigation)).toBeUndefined();
     const partial = toUmbrellaTree(
-      nativeTree(ctx, englishDocs.filter((entry) => !entry.slug.startsWith("components/"))),
+      nativeTree(ctx, englishDocs.filter((entry) => !entry.id.startsWith("components/"))),
       learnNavigation,
     )!;
     expect(slugs(partial[0]!.children)).toEqual(["guides", "markdown-features"]);
@@ -306,7 +301,7 @@ describe("createUmbrellaChrome", () => {
   });
 
   it("never selects another branch when one is missing", () => {
-    const docs = { ...collections, docs: englishDocs.filter((entry) => !entry.slug.startsWith("components/")) };
+    const docs = { ...collections, docs: englishDocs.filter((entry) => !entry.id.startsWith("components/")) };
     const { Sidebar } = createUmbrellaChrome(routeContext(docs), bindings, [learnNavigation]);
     const markdown = sidebarData(Sidebar(page("markdown-features/math", "markdown-features")));
     expect(slugs(markdown.nodes)).toEqual(["markdown-features"]);
@@ -354,7 +349,7 @@ function readDocs(dir: string): DocPageEntry[] {
           data[match[1]!] = raw === "true" ? true : raw === "false" ? false : raw === "null" ? null : /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
         }
         const slug = relative(root, path).replace(/\.mdx?$/, "");
-        entries.push({ slug, data, body: "", module_specifier: `mdx://${slug}`, Content: () => null } as unknown as DocPageEntry);
+        entries.push(makeDocEntry(slug, data as Partial<DocPageEntry["data"]>));
       }
     }
   };

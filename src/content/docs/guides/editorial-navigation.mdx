@@ -197,12 +197,11 @@ The wrappers pass every prop through unchanged, including `lang`, `currentSlug`,
 
 ### Registering the Bindings
 
-The chrome bindings module builds its own route context from the same serializable payload the document routes use, and registers the two wrappers with `defineChromeBindings`. Keep every binding your project already has in `baseBindings`; the wrappers reuse them unchanged.
+The wrappers read the docs, and the docs exist only per content revision. Register them through the `routeBindings` slot: the package calls it once for each content revision with that revision's route context, and spreads the result over the other bindings. Keep every binding your project already has in `baseBindings`; the wrappers reuse them unchanged.
 
 ```tsx title="src/chrome-bindings.tsx"
-import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext, type RouteContextPayload } from "@takazudo/zudo-doc/route-context";
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
+import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 import { createEditorialChrome } from "./navigation/editorial-chrome";
 
 // The project's other bindings. The editorial chrome reuses them unchanged.
@@ -212,11 +211,10 @@ const baseBindings = defineChromeBindings({
   },
 });
 
-const routeCtx = createRouteContext(routeContext as unknown as RouteContextPayload);
-
-export const chromeBindings = {
+export const chromeBindings: ChromeHostBindings = {
   ...baseBindings,
-  ...defineChromeBindings(createEditorialChrome(routeCtx, baseBindings)),
+  // Called once per content revision with that revision's route context.
+  routeBindings: (routeCtx) => defineChromeBindings(createEditorialChrome(routeCtx, baseBindings)),
 };
 ```
 
@@ -548,9 +546,8 @@ When the effective locale or version has no linked root page, `toUmbrellaTree` r
 ### Registering the Umbrella Bindings
 
 ```tsx title="src/chrome-bindings.tsx"
-import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext, type RouteContextPayload } from "@takazudo/zudo-doc/route-context";
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
+import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 import type { SidebarDefinition } from "@takazudo/zudo-doc/sidebar-utils";
 import { createUmbrellaChrome } from "./lib/learn-chrome";
 import { learnNavigation } from "./lib/learn-navigation";
@@ -569,15 +566,10 @@ const baseBindings = defineChromeBindings({
   },
 });
 
-export const chromeBindings = {
+export const chromeBindings: ChromeHostBindings = {
   ...baseBindings,
-  ...defineChromeBindings(
-    createUmbrellaChrome(
-      createRouteContext(routeContext as unknown as RouteContextPayload),
-      baseBindings,
-      [learnNavigation],
-    ),
-  ),
+  routeBindings: (routeCtx) =>
+    defineChromeBindings(createUmbrellaChrome(routeCtx, baseBindings, [learnNavigation])),
 };
 ```
 

@@ -5,7 +5,7 @@
  * `SidebarNode[]` that mirrors the filesystem layout — directories become
  * category nodes, files become leaves. The shape is deliberately
  * decoupled from astro:content so the same builder works against zfb's
- * `getCollection` output, in-memory fixtures, etc.
+ * `content.list()` output, in-memory fixtures, etc.
  *
  * Ported from src/utils/docs.ts in the legacy zudo-doc Astro project.
  */
@@ -92,7 +92,7 @@ export function buildSidebarTree<
   for (const entry of entries) {
     if (!isNavVisible(entry)) continue;
 
-    const slug = entry.data.slug ?? toRouteSlug(entry.slug);
+    const slug = entry.data.slug ?? toRouteSlug(entry.id);
     if (!slug) continue;
 
     const parts = slug.split("/");

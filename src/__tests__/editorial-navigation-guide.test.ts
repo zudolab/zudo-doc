@@ -22,6 +22,7 @@ import type { DocNavNode, DocPageEntry } from "@takazudo/zudo-doc/doc-page-props
 import type { HeaderSlotProps, SidebarSlotProps } from "@takazudo/zudo-doc/chrome-bindings";
 import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 import { createRouteContext, type RouteContext } from "@takazudo/zudo-doc/route-context";
+import { makeDocEntry } from "./fixtures/doc-entry";
 import {
   buildSidebarNavigation,
   type SidebarNavNode,
@@ -113,13 +114,7 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 function doc(slug: string, title: string, sidebar_position: number, extra: Record<string, unknown> = {}): DocPageEntry {
-  return {
-    slug,
-    data: { title, sidebar_position, ...extra },
-    body: "",
-    module_specifier: `mdx://docs/${slug}`,
-    Content: () => null,
-  } as unknown as DocPageEntry;
+  return makeDocEntry(slug, { title, sidebar_position, ...extra });
 }
 
 const englishDocs = [
@@ -135,7 +130,7 @@ const collections: Record<string, DocPageEntry[]> = {
   docs: englishDocs,
   "docs-ja": [doc("reference/basics", "基本", 1)],
   // The archived version predates the Configuration page.
-  "docs-v-1.0": englishDocs.filter((entry) => entry.slug !== "reference/configuration"),
+  "docs-v-1.0": englishDocs.filter((entry) => entry.id !== "reference/configuration"),
 };
 
 const settings = {
@@ -503,7 +498,7 @@ describe("Editorial Navigation guide — umbrella tree recipe", () => {
   ];
   const learnCollections: Record<string, DocPageEntry[]> = {
     docs: learnDocs,
-    "docs-v-1.0": learnDocs.filter((entry) => !entry.slug.startsWith("learn/")),
+    "docs-v-1.0": learnDocs.filter((entry) => !entry.id.startsWith("learn/")),
   };
   const learnContext = () =>
     createRouteContext(

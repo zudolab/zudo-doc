@@ -207,7 +207,7 @@ export const chromeBindings = defineChromeBindings({
 });
 ```
 
-新しい scaffold のドキュメントルートスタブは、ロケール版と doc-history 版を含め、すでに `virtual:zudo-doc-chrome-bindings` をインポートして `createChrome` へ渡します。設定フィールドとモジュールを追加するだけで、ルートスタブを fork する必要はありません。自作ルートでは同じオブジェクトを `createChrome(routeCtx, chromeBindings)` の第2引数へ渡してください。完全なパターンは[カスタムコンポーネントガイド](../guides/custom-components.mdx#グローバル登録-mdxextras)にあります。
+新しい scaffold のドキュメントルートスタブは、ロケール版と doc-history 版を含め、すでに `virtual:zudo-doc-chrome-bindings` をインポートして `createChromeLoader` へ渡します。設定フィールドとモジュールを追加するだけで、ルートスタブを fork する必要はありません。自作ルートでは同じオブジェクトを `createChromeLoader(payload, chromeBindings)` の第2引数へ渡してください。完全なパターンは[カスタムコンポーネントガイド](../guides/custom-components.mdx#グローバル登録-mdxextras)にあります。
 
 Design Token Panel には並行チャネル `designTokenPanelConfigModule` があります。パッケージデフォルトのパネルはゼロコンフィグ（`designTokenPanel: true` だけ）で動作し、完全にカスタマイズするには、その設定を `buildDesignTokenPanelConfig(mode)` をエクスポートするホストモジュールに向けます。両チャネルは — ファイルが無いときの大きな声での失敗挙動も含め — [ホストクロームバインディング](./host-chrome-bindings.mdx)で詳しく説明されています。
 

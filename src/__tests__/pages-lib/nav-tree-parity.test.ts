@@ -25,6 +25,7 @@ import { toTitleCase, toRouteSlug } from "@takazudo/zudo-doc/slug";
 import { docsUrl } from "@/utils/base";
 import { defaultLocale, type Locale } from "@/config/i18n";
 import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import { makeDocEntry } from "../fixtures/doc-entry";
 
 // ---------------------------------------------------------------------------
 // Frozen legacy implementation (pre-#2030 src/utils/docs.ts, caching removed)
@@ -49,7 +50,7 @@ function legacyBuildNavTree(
   };
 
   for (const doc of docs) {
-    const slug = doc.data.slug ?? toRouteSlug(doc.slug);
+    const slug = doc.data.slug ?? toRouteSlug(doc.id);
     const parts = slug.split("/");
 
     if (parts.length <= 1) {
@@ -141,14 +142,7 @@ function legacyToNavNodes(
 // ---------------------------------------------------------------------------
 
 function entry(slug: string, data: Partial<DocPageEntry["data"]> = {}): DocPageEntry {
-  const entrySlug = slug === "" ? "index" : slug;
-  return {
-    slug: entrySlug,
-    data: { title: data.title ?? slug, ...data },
-    body: "",
-    module_specifier: `mdx://docs/${entrySlug}`,
-    Content: () => ({ type: "div", props: {}, key: null }),
-  };
+  return makeDocEntry(slug === "" ? "index" : slug, { title: slug, ...data });
 }
 
 const richCorpus: DocPageEntry[] = [

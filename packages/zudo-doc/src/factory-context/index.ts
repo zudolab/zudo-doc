@@ -208,10 +208,10 @@ export interface RouteContext<S = Settings>
   /** Aggregate a `tag → docs` index from a doc collection. */
   collectTags(
     entries: ReadonlyArray<{
-      slug: string;
+      id: string;
       data: { slug?: string; title?: string; description?: string; tags?: string[] };
     }>,
-    slugFn: (entrySlug: string, data: { slug?: string }) => string,
+    slugFn: (entryId: string, data: { slug?: string }) => string,
   ): Map<string, TagInfo>;
   /** Build a recursive nav tree from a flat doc collection. */
   buildNavTree(
@@ -327,6 +327,14 @@ export interface ChromeHostBindings {
    * A `HomePageView` `extras` prop (added in a later task) takes precedence.
    */
   homeExtras?: (args: { locale: string }) => Child;
+  /**
+   * Bindings derived from the route context of one content revision. Called
+   * once per route context by `createChrome`; the slots it returns are spread
+   * over the static ones. Use it for replacements that read docs (navigation,
+   * sidebars), because the docs exist only per content revision.
+   * Default: absent.
+   */
+  routeBindings?: (routeCtx: RouteContext) => Omit<ChromeHostBindings, "routeBindings">;
 }
 
 /**

@@ -94,7 +94,7 @@ export interface CategoryNavDeps {
   defaultLocale: string;
   /**
    * Resolve the identity-stable nav source for an EN/locale context.
-   * Host passes `resolveNavSource` from `pages/lib/_nav-source-docs.ts`.
+   * Host passes `resolveNavSource` from its route context.
    */
   resolveNavSource: (
     lang: string,

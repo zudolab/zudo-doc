@@ -5,12 +5,12 @@
 // in settings.locales (never the default locale — that is handled by
 // pages/index.tsx, because the default locale is served unprefixed).
 //
-// paths() contract (zfb ADR-004 — synchronous):
+// paths() contract:
 //   params: { locale: string }   — e.g. "ja"
 //   props:  { locale }           — resolved locale passed to component
 //
-// Data flow (inside component — sync per ADR-004):
-//   routeContext              host RouteContext (settings + i18n + nav helpers)
+// Data flow (inside component):
+//   loadPage(ctx.content)     route context + chrome for the request's content view
 //   → prepareHomeData()       nav tree, category order, tag count
 //   → HomePageView            renders hero + SiteTreeNav grid + tag section
 //
@@ -25,15 +25,15 @@
 // hero.
 
 import { settings } from "@/config/settings";
-import { routeContext } from "../lib/_route-context";
 import { prepareHomeData } from "@takazudo/zudo-doc/home-page";
+import type { PageContext } from "@takazudo/zfb/content";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
-import { HomePageView } from "../lib/_chrome";
+import { loadPage } from "../lib/_chrome";
 
 export const frontmatter = { title: "Home" };
 
 // ---------------------------------------------------------------------------
-// paths() — synchronous (ADR-004)
+// paths()
 // ---------------------------------------------------------------------------
 
 /** Emit one route per non-default locale. */
@@ -56,10 +56,17 @@ interface PageArgs {
   props: { locale: string };
 }
 
-export default function LocaleIndexPage({ params }: PageArgs): JSX.Element {
+export default async function LocaleIndexPage(
+  { params }: PageArgs,
+  { content }: PageContext,
+): Promise<JSX.Element> {
+  const {
+    routeCtx,
+    chrome: { HomePageView },
+  } = await loadPage(content);
   const locale = params.locale;
 
-  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeContext, locale);
+  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
 
   return (
     <HomePageView

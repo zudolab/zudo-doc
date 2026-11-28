@@ -47,14 +47,14 @@ package-side **without `@/`** (all already exist as package factories/pure fns):
 |---|---|
 | `buildNavTree`, `collectAutoIndexNodes`, `groupSatelliteNodes`, `isNavVisible`, `loadCategoryMeta` | `@takazudo/zudo-doc/sidebar-tree` (+ the package `docs` helpers); `buildNavTree` accepts the optional `buildHref` injection |
 | `buildBreadcrumbs` | `@takazudo/zudo-doc/sidebar-tree` |
-| `extractHeadings` | `@takazudo/zudo-doc/extract-headings`, called with `tocMinDepth`/`tocMaxDepth` read from the virtual-module `settings`; heading IDs are always hierarchical |
+| TOC headings | the prepared document's `headings` (`content.prepare(ref)` in `getStaticProps`), filtered by `selectTocHeadings` from `@takazudo/zudo-doc/extract-headings` with `tocMinDepth`/`tocMaxDepth` read from the virtual-module `settings` |
 | `toRouteSlug`, `toSlugParams`, `toHistorySlug`, `toTitleCase` | `@takazudo/zudo-doc/slug` (pure) |
 | `collectTags` / `resolveTag` | `@takazudo/zudo-doc/tag-helpers`, parameterized by `settings` + `tagVocabulary` from the virtual module |
 | category-metadata loading | `loadCategoryMeta` from `@takazudo/zudo-doc/sidebar-tree` (memoized per resolved dir) |
 | `getNavSectionForSlug`, `getNavSubtree`, `getCategoryOrder` | `@takazudo/zudo-doc/nav-scope`, parameterized by `settings.headerNav` |
 | URL helpers (`withBase`, `docsUrl`, `versionedDocsUrl`, `navHref`, `isDefaultLocaleOnlyPath`) | `makeUrlHelpers(settings, i18n)` from `@takazudo/zudo-doc/url-helpers` |
 | `mergeLocaleDocs` | `@takazudo/zudo-doc/locale-merge` (pure) |
-| `stableDocs` / identity-stable docs (content bridge) | rebuilt in the entrypoint from `@takazudo/zfb/content` `getCollection`/`getContentSnapshot` + the package's `memoizeDerived` (`@takazudo/zudo-doc/nav-source-cache`) — same snapshot-anchored `WeakMap` pattern (Decision 5) |
+| `stableDocs` / identity-stable docs (content bridge) | `loadDocsCorpus(ctx.content, settings)` lists every docs collection from the request's zfb content view; `createChromeLoader` / `createRouteContextLoader` build the route context per content revision (Decision 5) |
 | `resolveNavSource`, `resolveVersionedLocaleSource`, `loadNavSourceDocs` | `createNavSourceDocs(ctx)` from `@takazudo/zudo-doc/nav-source-docs` |
 | `buildDocRouteEntries` | `createDocRouteEntries(ctx)` from `@takazudo/zudo-doc/doc-route-entries` |
 | route enumeration (sitemap) | `createRouteEnumerators(ctx)` from `@takazudo/zudo-doc/route-enumerators` |
@@ -66,6 +66,11 @@ Rule: **virtual module = serializable data only** (`settings`, `translations`,
 host function and no Preact component ever travels through the virtual module.
 
 ### 2. zfb content import specifier from inside the package
+
+> **Status update (zfb content view):** zfb no longer exports `getCollection`,
+> `getContentSnapshot` or `setContentSnapshot`. Each page-module function
+> receives the request's `ContentView` as `ctx.content`; the package imports
+> `@takazudo/zfb/content` for types only. The text below is historical.
 
 The host's `zfb/content` is a **tsconfig `paths` alias** (`tsconfig.pages.json`),
 typecheck-only and host-scoped — it does **not** resolve from
@@ -125,6 +130,13 @@ entry with a `# reason:` comment so the drift check stays green, since it is not
 mirrored into fixtures.)
 
 ### 5. Memoization preservation
+
+> **Status update (zfb content view):** the anchor is now the frozen array
+> `ctx.content.list(name)` returns, which is identity-stable per (content
+> revision, collection). `loadDocsCorpus` memoizes the draft-filtered array on
+> it and lists every collection on each request so zfb's dev tracing records
+> the dependency. The route context is cached per `content.revision` (last
+> four revisions). The snapshot text below is historical.
 
 The entrypoint's content bridge must reproduce the **snapshot-anchored
 `WeakMap`** pattern (`pages/lib/_nav-source-cache.ts` `stableDocs`): anchor the

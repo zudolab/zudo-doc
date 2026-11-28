@@ -134,7 +134,7 @@ export const chromeBindings = defineChromeBindings({
 
 MDXでは`<CounterIsland />`を使います。生成されたvirtual bindingsだけではカスタムアイランドのスキャナー到達性を保証できません。対象の各ドキュメントルートからホスト境界へ静的に到達できるようにし、locale/versionルートの相対インポートを調整します。`displayName`を設定したり、描画済みの子要素をアイランドのターゲットとして渡したりしないでください。ルートグラフを変更したら、実際のビルドでマーカーとブラウザーでの有効化を確認します。
 
-このカスタムアイランドの場合だけ、対象の各ルートスタブにある`virtual:zudo-doc-chrome-bindings`のインポートを直接の静的インポートへ置き換えます。`createChrome(routeCtx, chromeBindings)`を含むルートの残りはそのまま維持します。デフォルトとロケール版のドキュメントルートのインポート部分は次の形になります。
+このカスタムアイランドの場合だけ、対象の各ルートスタブにある`virtual:zudo-doc-chrome-bindings`のインポートを直接の静的インポートへ置き換えます。`createChromeLoader(payload, chromeBindings)`を含むルートの残りはそのまま維持します。デフォルトとロケール版のドキュメントルートのインポート部分は次の形になります。
 
 ```tsx title="pages/docs/[[...slug]].tsx (import section)"
 import { chromeBindings } from "../../src/chrome-bindings";

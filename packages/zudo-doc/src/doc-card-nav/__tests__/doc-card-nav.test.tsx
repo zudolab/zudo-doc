@@ -9,10 +9,10 @@ import {
 } from "../index.js";
 
 const DOCS: DocCardSourceDoc[] = [
-  { slug: "getting-started/introduction", data: { title: "Introduction", description: "What it is." } },
-  { slug: "guides/configuration", data: { title: "Configuration", description: "  " } },
-  { slug: "guides/custom", data: { title: "Custom slug page", slug: "guides/renamed" } },
-  { slug: "reference/index", data: { title: "Reference", slug: "reference", category_no_page: true } },
+  { id: "getting-started/introduction", data: { title: "Introduction", description: "What it is." } },
+  { id: "guides/configuration", data: { title: "Configuration", description: "  " } },
+  { id: "guides/custom", data: { title: "Custom slug page", slug: "guides/renamed" } },
+  { id: "reference/index", data: { title: "Reference", slug: "reference", category_no_page: true } },
 ];
 
 const base = {

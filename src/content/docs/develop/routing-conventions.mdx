@@ -1,6 +1,6 @@
 ---
 title: Routing Conventions
-description: How paths() enumerates routes in zfb — synchronous, collection-backed, and SSG-safe.
+description: "How paths() enumerates routes in zfb from the page's content view, and where document bodies are prepared."
 sidebar_position: 5
 ---
 
@@ -8,69 +8,87 @@ In zfb, every dynamic or catchall page exports a `paths()` function that tells t
 build which concrete URLs to emit. This page explains how `paths()` works,
 what to put inside it, and what to avoid.
 
-## paths() is synchronous
+## Pages read content from `ctx.content`
 
-`paths()` runs inside **miniflare** at build time and is **synchronous** by contract.
-The function signature is `function paths(): PathEntry[]` — not `async`.
+zfb passes every page-module function an explicit context as its last argument:
+`paths(ctx)`, `getStaticProps(ctx)` and `default(props, ctx)`. `ctx.content` is a
+`ContentView`: an immutable view of the content collections, bound to one
+content revision. There is no global collection accessor; a page reads content
+only through the view it receives.
 
 ```tsx
 // pages/docs/[[...slug]].tsx
-import { getCollection, getEntry } from "zfb/content";
+import type {
+  EntryMeta,
+  PathsContext,
+  PreparedEntry,
+  StaticPropsContext,
+} from "@takazudo/zfb/content";
 
-export function paths() {
-  const entries = getCollection("docs");
-  return entries.map((entry) => ({
-    params: { slug: entry.slug.split("/") },
-  }));
-}
+type DocData = { title: string; draft?: boolean };
 
-export default function DocsPage({ params }: { params: { slug: string[] } }) {
-  const slugPath = params.slug.join("/");
-  const entry = getEntry("docs", slugPath);
-  if (!entry) return <p>Not found.</p>;
-  return <entry.Content />;
-}
-```
-
-## Use getCollection and getEntry for data access
-
-Inside `paths()`, load content with `getCollection(name)` and `getEntry(name, slug)`
-from `zfb/content`.
-Both are synchronous — no `await` is needed or allowed.
-
-```ts
-import { getCollection } from "zfb/content";
-
-export function paths() {
-  const docs = getCollection("docs"); // synchronous — no await
+export async function paths({ content }: PathsContext) {
+  const docs = await content.list<DocData>("docs");
   return docs
     .filter((entry) => !entry.data.draft)
     .map((entry) => ({
-      params: { slug: entry.slug.split("/") },
+      params: { slug: entry.id.split("/") },
+      props: { entry },
+    }));
+}
+
+export async function getStaticProps({ content, props }: StaticPropsContext) {
+  const { entry } = props as { entry: EntryMeta<DocData> };
+  return { props: { prepared: await content.prepare<DocData>(entry.ref) } };
+}
+
+export default function DocsPage({ prepared }: { prepared: PreparedEntry<DocData> }) {
+  const { Content } = prepared;
+  return <Content />;
+}
+```
+
+- `paths()` lists metadata only. `content.list(name)` returns each entry's `id`,
+  frontmatter `data`, `format`, `path`, `digest` and an opaque `ref`. It never
+  compiles a body.
+- `getStaticProps()` receives the matched `paths()` props as `ctx.props` and
+  returns `{ props }`, which zfb spreads over them. Prepare the document there with
+  `content.prepare(entry.ref)`. The result carries the synchronous `Content`
+  component and the document's `headings`.
+- Keep `paths()` props small. Pass the entry metadata or its id, not prepared
+  documents.
+- `content.readSource(ref)` returns the raw text (`{ raw, body }`) when you need it
+  without preparing the document.
+
+## Listing a collection
+
+`content.list(name)` is asynchronous; await it inside an `async paths()`.
+
+```ts
+import type { PathsContext } from "@takazudo/zfb/content";
+
+export async function paths({ content }: PathsContext) {
+  const docs = await content.list<{ title: string; draft?: boolean }>("docs");
+  return docs
+    .filter((entry) => !entry.data.draft)
+    .map((entry) => ({
+      params: { slug: entry.id.split("/") },
       props: { title: entry.data.title },
     }));
 }
 ```
 
-These helpers read from the **ContentSnapshot** — an in-memory snapshot of every
-content collection built in Rust before any TypeScript module runs.
-By the time `paths()` executes, all data is already in memory;
-no I/O occurs at call time.
-
-<Note title="Why synchronous?">
-
-The ContentSnapshot is serialized to JSON and embedded on `globalThis.__zfb`
-at runtime startup, before the first TSX module evaluates.
-`getCollection` and `getEntry` read directly from that in-memory map —
-there is no async boundary to cross, and no `await` to thread through callers.
-See [ADR-004](https://takazudomodular.com/pj/zfb/architecture/adr-004-content-bridge)
-for the full Rust ↔ JS bridge contract.
-
-</Note>
+The array is frozen, and the same view returns the same array for a collection.
+zfb memoizes `paths()` results per route and content revision. If you derive your
+own indexes from the lists, key their caches on `content.revision`, and read the
+lists on every request. In dev, zfb records which collections a page read from
+those calls; a value cached at module level and never read again is invisible to
+that tracing.
 
 ## Do not fetch live data inside paths()
 
-`paths()` can technically be written as `async`, but doing so breaks SSG guarantees.
+`paths()` is `async` so that it can await the content view. Do not use that to
+fetch remote data:
 
 ```tsx
 // ❌ Anti-pattern — live fetch inside paths()
@@ -88,48 +106,17 @@ This pattern causes several problems:
 - **Offline breakage** — builds fail in air-gapped environments or CI with no network access
 - **Build latency** — every build pays for a network round-trip during route enumeration
 
-The content layer exists precisely to avoid this: fetch once, snapshot at build time,
-query synchronously from that snapshot.
-
-## Collection-backed paths: a minimal example
-
-The snippet below is a minimal example of the pattern — a hand-rolled
-`paths()` built directly from `getCollection`/`getEntry`. It is not what
-zudo-doc's own docs catchall route does; see
-[Package route injection and shadowing](#package-route-injection-and-shadowing)
-below for the real implementation. Each entry's slug maps to a `string[]`
-of URL segments:
-
-```tsx
-// pages/docs/[[...slug]].tsx
-import { getCollection, getEntry } from "zfb/content";
-
-export function paths() {
-  const docs = getCollection("docs");
-  return docs
-    .filter((entry) => !entry.data.draft)
-    .map((entry) => ({
-      params: { slug: entry.slug.split("/") },
-    }));
-}
-
-export default function DocsPage({ params }: { params: { slug: string[] } }) {
-  const slugPath = params.slug.join("/");
-  const entry = getEntry("docs", slugPath);
-  if (!entry) return <p>Not found.</p>;
-  return <entry.Content />;
-}
-```
-
-`/docs/guides/configuration` matches with `params.slug === ["guides", "configuration"]`.
-Rejoin with `slug.join("/")` to reconstruct the lookup key for `getEntry`.
+The content layer exists precisely to avoid this: fetch once before the build,
+store the result as content, and read it through the content view.
 
 ## Package route injection and shadowing
 
-The real `pages/docs/[[...slug]].tsx` doc-route stub does not hand-roll
-`getCollection`/`getEntry` like the minimal example above. It reconstructs
-the route via `routeCtx.buildDocRouteEntries()` and `createChrome()`, and a
-generated project normally doesn't author this file at all — see below.
+The real `pages/docs/[[...slug]].tsx` doc-route stub does not hand-roll the
+listing like the example above. It loads the route context and chrome for the
+request's content view with `createChromeLoader()`, enumerates with
+`routeCtx.buildDocRouteEntries()`, and prepares the document with the package's
+`getDocPageStaticProps()`. A generated project normally doesn't author this file
+at all — see below.
 
 With `packageOwnedRoutes` (the default) set to `true`, the
 `@takazudo/zudo-doc` routes plugin injects the documentation routes at build
@@ -159,15 +146,15 @@ remains a separate exception because zfb does not permit injecting `/`.
 
 When you customize a doc-route stub that shadows an injected route, it must
 also import `chromeBindings` from `virtual:zudo-doc-chrome-bindings` and pass it
-to `createChrome`. Otherwise the `chromeBindingsModule` channel is severed for
+to `createChromeLoader`. Otherwise the `chromeBindingsModule` channel is severed for
 your doc pages. See [Custom Components](../guides/custom-components.mdx) for
 the complete stub-threading patterns.
 
 ## Migration from Astro's getStaticPaths
 
 If you're migrating a project from Astro, `paths()` replaces `getStaticPaths()`.
-The main difference is that `paths()` is synchronous and all data must be pre-loaded
-into content collections before the build runs.
+The main difference is that `paths()` reads data only through `ctx.content`, so
+all data must be pre-loaded into content collections before the build runs.
 
 Astro's `getStaticPaths()` accepted any async operation.
 Patterns like the following were common:
@@ -206,29 +193,23 @@ for (const tag of tags) {
 }
 ```
 
-**Step 2** — Read the pre-fetched data inside `paths()` using `getCollection`:
+**Step 2** — Read the pre-fetched data inside `paths()` through `ctx.content`:
 
 ```tsx
 // ✅ zfb — after migration
 // pages/tags/[tag].tsx
-import { getCollection, getEntry } from "zfb/content";
+import type { PathsContext } from "@takazudo/zfb/content";
 
-export function paths() {
-  const tags = getCollection("tags"); // reads the pre-generated content
+export async function paths({ content }: PathsContext) {
+  const tags = await content.list<{ label: string }>("tags"); // reads the pre-generated content
   return tags.map((tag) => ({
-    params: { tag: tag.slug },
+    params: { tag: tag.id },
     props: { label: tag.data.label },
   }));
 }
 
-export default function TagPage({
-  params,
-  props,
-}: {
-  params: { tag: string };
-  props: { label: string };
-}) {
-  return <h1>{props.label}</h1>;
+export default function TagPage({ label }: { label: string }) {
+  return <h1>{label}</h1>;
 }
 ```
 
@@ -240,9 +221,8 @@ you can skip the generator script entirely and author the JSON files directly in
 
 | | Astro `getStaticPaths` | zfb `paths` |
 | --- | --- | --- |
-| **Signature** | `async function getStaticPaths()` | `function paths()` |
-| **Runtime** | Node.js | miniflare |
-| **Data access** | `await getCollection(...)` or `await fetch(...)` | `getCollection(...)` / `getEntry(...)` (sync) |
+| **Signature** | `async function getStaticPaths()` | `async function paths(ctx)` |
+| **Data access** | `await getCollection(...)` or `await fetch(...)` | `await ctx.content.list(...)`; bodies via `ctx.content.prepare(ref)` in `getStaticProps` |
 | **Live HTTP fetch** | Allowed (not recommended for SSG) | Move to a pre-build step |
 | **Return shape** | `{ params, props }[]` | `{ params, props }[]` |
 | **Draft filtering** | Filter in `getStaticPaths` | Filter in `paths()` |

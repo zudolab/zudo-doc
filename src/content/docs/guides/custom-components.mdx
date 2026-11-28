@@ -130,7 +130,7 @@ export const chromeBindings = defineChromeBindings({
 
 Use `<CounterIsland />` in MDX. The generated virtual binding path alone cannot guarantee scanner reachability for a custom island: keep the host boundary statically reachable from every applicable document route, with relative imports adjusted for locale/version routes. Do not assign `displayName` or pass a pre-rendered child as the island target. Verify the real built island marker and browser activation after changing the route graph.
 
-For this custom island only, replace the existing `virtual:zudo-doc-chrome-bindings` import in every applicable route stub with a direct static import. Keep the rest of the route, including `createChrome(routeCtx, chromeBindings)`, unchanged. The import section for the default and locale document routes becomes:
+For this custom island only, replace the existing `virtual:zudo-doc-chrome-bindings` import in every applicable route stub with a direct static import. Keep the rest of the route, including `createChromeLoader(payload, chromeBindings)`, unchanged. The import section for the default and locale document routes becomes:
 
 ```tsx title="pages/docs/[[...slug]].tsx (import section)"
 import { chromeBindings } from "../../src/chrome-bindings";

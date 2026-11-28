@@ -7,7 +7,7 @@ import { renderHtml } from "@takazudo/zfb-md-wasm/render";
 import { createRouteContextPayload } from "@takazudo/zudo-doc/route-context-payload";
 import { createRouteContext } from "@takazudo/zudo-doc/route-context";
 import { createChrome } from "@takazudo/zudo-doc/chrome";
-import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import type { DocPageEntry, PreparedDocEntry } from "@takazudo/zudo-doc/doc-page-props";
 import { MermaidEnlarge } from "@takazudo/zudo-doc/mermaid-enlarge";
 import { SidebarToggle } from "@takazudo/zudo-doc/sidebar-toggle-island";
 import { SidebarTree } from "@takazudo/zudo-doc/sidebar-tree-island";
@@ -81,17 +81,24 @@ async function main() {
 
   const mdWasmHtml = result.html;
   const entry = {
-    id: "browser-embed",
-    slug: "browser-embed",
+    ref: Object.freeze({ collection: "docs", id: "browser-embed", revision: "browser-embed" }),
     collection: "docs",
-    module_specifier: "browser-embed.mdx",
+    id: "browser-embed",
     data: {
       title: "Browser embed integration",
       description: "Rendered entirely in a browser bundle",
     },
+    format: "mdx",
+    path: "browser-embed.mdx",
+    digest: "sha256:browser-embed",
+  } as unknown as DocPageEntry;
+  const prepared = {
+    meta: entry,
     Content: ({ components }: { components: Record<string, unknown> }) =>
       htmlToDescription(mdWasmHtml, components),
-  } as unknown as DocPageEntry;
+    headings: [],
+    representation: "static",
+  } as unknown as PreparedDocEntry;
 
   const payload = createRouteContextPayload({
     siteTitle: "Browser Embed Docs",
@@ -109,6 +116,7 @@ async function main() {
     {
       kind: "entry",
       entry,
+      prepared,
       breadcrumbs: [{ label: "Browser embed integration" }],
       prev: null,
       next: null,

@@ -13,7 +13,7 @@ This page covers named header-right components, the `docContentHeaderExtras` and
 
 <Note>
 
-These seams matter mainly under `packageOwnedRoutes: true`. A project that still ships its own `pages/*.tsx` stubs already has host files to render into and can call `createChrome(context, hostBindings)` directly. See [Routing Conventions](../develop/routing-conventions.mdx#package-route-injection-and-shadowing) for how package-owned routes are enumerated.
+These seams matter mainly under `packageOwnedRoutes: true`. A project that still ships its own `pages/*.tsx` stubs already has host files to render into and can call `createChromeLoader(payload, hostBindings)` directly; its loader returns the route context and chrome for the request's content view. See [Routing Conventions](../develop/routing-conventions.mdx#package-route-injection-and-shadowing) for how package-owned routes are enumerated.
 
 </Note>
 
@@ -59,7 +59,7 @@ At build time the routes plugin registers a virtual module that re-exports your 
 
 <Note title="Scaffold and custom-route threading">
 
-Fresh scaffold document-route stubs import `virtual:zudo-doc-chrome-bindings` and pass the result to `createChrome`, so the same module reaches both self-contained and injected routes. If you author a route from scratch, pass `chromeBindings` as the second `createChrome(routeCtx, chromeBindings)` argument too. The [global `mdxExtras` registration pattern](../guides/custom-components.mdx#global-registration-mdxextras) shows that route seam in context.
+Fresh scaffold document-route stubs import `virtual:zudo-doc-chrome-bindings` and pass the result to `createChromeLoader`, so the same module reaches both self-contained and injected routes. If you author a route from scratch, pass `chromeBindings` as the second `createChromeLoader(payload, chromeBindings)` argument too. The [global `mdxExtras` registration pattern](../guides/custom-components.mdx#global-registration-mdxextras) shows that route seam in context.
 
 </Note>
 
@@ -136,7 +136,7 @@ The live DOM governs the opt-out; adding the attribute only to the incoming page
 | `sidebarsConfig` | `{}` — auto-generated tree only |
 | `frontmatterRenderers` | `{}` — no custom [frontmatter preview](./frontmatter-preview.mdx) renderers |
 | `buildFrontmatterPreviewEntries` | `() => []` — the preview table never renders |
-| `loadTagsForLocale` | `() => []` — no footer tag entries |
+| `loadTagsForLocale` | `() => []` — no footer tag entries. Called as `loadTagsForLocale(lang, stableDocs)`; `stableDocs(collection)` returns the request's draft-filtered docs |
 | `tagVocabulary` | `[]` — no footer tag vocabulary |
 | `BodyEndIslands` | Package island subset derived from settings |
 | `DocHistory` | No-op stub — renders nothing |
@@ -144,6 +144,7 @@ The live DOM governs the opt-out; adding the attribute only to the incoming page
 | `mdxExtras` | Package SSR components (`Details`, `HtmlPreview`, `Island`) plus a no-op `PresetGenerator` |
 | `docContentHeaderExtras` | Absent — nothing renders |
 | `homeExtras` | Absent — nothing renders |
+| `routeBindings` | Absent. `(routeCtx) => bindings`, called once per content revision; its slots are spread over the others. Use it for replacements that read docs, such as navigation built from `routeCtx.loadNavSourceDocs` |
 
 So the same module you create for `docContentHeaderExtras` is also where you would, for example, register the custom frontmatter renderers that previously only worked on host-owned routes.
 

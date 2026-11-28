@@ -1,6 +1,6 @@
 ---
 title: ルーティング規約
-description: zfbにおけるpaths()のルート列挙方法 — 同期的、コレクションベース、SSGセーフ。
+description: zfbのpaths()がページのコンテンツビューからルートを列挙する方法と、ドキュメント本文を準備する場所。
 sidebar_position: 5
 ---
 
@@ -8,63 +8,80 @@ zfbでは、動的ルートやキャッチオールページはすべて `paths(
 ビルド時に出力すべき具体的なURLを指定します。
 このページでは `paths()` の仕組み、内部で使用すべきもの、避けるべきことを説明します。
 
-## paths()は同期的に実行される
+## ページは `ctx.content` からコンテンツを読む
 
-`paths()`はビルド時に**miniflare**内で実行され、**同期的**であることが契約上の仕様です。
-関数シグネチャは`async`ではなく`function paths(): PathEntry[]`です。
+zfbは、ページモジュールのすべての関数に、最後の引数として明示的なコンテキストを渡します。
+`paths(ctx)`、`getStaticProps(ctx)`、`default(props, ctx)` です。`ctx.content` は
+`ContentView` で、1 つのコンテンツリビジョンに結び付いた、変更されないコレクションのビューです。
+グローバルなコレクションのアクセサーはありません。ページは受け取ったビューを通してだけコンテンツを読みます。
 
 ```tsx
 // pages/docs/[[...slug]].tsx
-import { getCollection, getEntry } from "zfb/content";
+import type {
+  EntryMeta,
+  PathsContext,
+  PreparedEntry,
+  StaticPropsContext,
+} from "@takazudo/zfb/content";
 
-export function paths() {
-  const entries = getCollection("docs");
-  return entries.map((entry) => ({
-    params: { slug: entry.slug.split("/") },
-  }));
-}
+type DocData = { title: string; draft?: boolean };
 
-export default function DocsPage({ params }: { params: { slug: string[] } }) {
-  const slugPath = params.slug.join("/");
-  const entry = getEntry("docs", slugPath);
-  if (!entry) return <p>Not found.</p>;
-  return <entry.Content />;
-}
-```
-
-## データアクセスにはgetCollectionとgetEntryを使用する
-
-`paths()`内では、`zfb/content`から`getCollection(name)`と`getEntry(name, slug)`を使ってコンテンツを読み込みます。
-どちらも同期的で、`await`は不要です。
-
-```ts
-import { getCollection } from "zfb/content";
-
-export function paths() {
-  const docs = getCollection("docs"); // synchronous — no await
+export async function paths({ content }: PathsContext) {
+  const docs = await content.list<DocData>("docs");
   return docs
     .filter((entry) => !entry.data.draft)
     .map((entry) => ({
-      params: { slug: entry.slug.split("/") },
+      params: { slug: entry.id.split("/") },
+      props: { entry },
+    }));
+}
+
+export async function getStaticProps({ content, props }: StaticPropsContext) {
+  const { entry } = props as { entry: EntryMeta<DocData> };
+  return { props: { prepared: await content.prepare<DocData>(entry.ref) } };
+}
+
+export default function DocsPage({ prepared }: { prepared: PreparedEntry<DocData> }) {
+  const { Content } = prepared;
+  return <Content />;
+}
+```
+
+- `paths()` はメタデータだけを列挙します。`content.list(name)` は各エントリーの `id`、
+  フロントマターの `data`、`format`、`path`、`digest`、不透明な `ref` を返し、本文はコンパイルしません。
+- `getStaticProps()` は、一致した `paths()` の props を `ctx.props` として受け取り、`{ props }` を返します。
+  zfb はそれを元の props の上に重ねます。ドキュメントはここで `content.prepare(entry.ref)` を使って準備します。
+  結果には同期的な `Content` コンポーネントと、ドキュメントの `headings` が入っています。
+- `paths()` の props は小さく保ってください。準備済みドキュメントではなく、エントリーのメタデータか id を渡します。
+- ドキュメントを準備せずに生のテキストが必要な場合は、`content.readSource(ref)` が `{ raw, body }` を返します。
+
+## コレクションを列挙する
+
+`content.list(name)` は非同期です。`async paths()` の中で await します。
+
+```ts
+import type { PathsContext } from "@takazudo/zfb/content";
+
+export async function paths({ content }: PathsContext) {
+  const docs = await content.list<{ title: string; draft?: boolean }>("docs");
+  return docs
+    .filter((entry) => !entry.data.draft)
+    .map((entry) => ({
+      params: { slug: entry.id.split("/") },
       props: { title: entry.data.title },
     }));
 }
 ```
 
-これらのヘルパーは**ContentSnapshot**から読み取ります。ContentSnapshotとは、TypeScriptモジュールが実行される前にRustで構築された、全コンテンツコレクションのインメモリスナップショットです。
-`paths()`が実行される時点で、全データはすでにメモリ上にあるため、呼び出し時にI/Oは発生しません。
-
-<Note title="なぜ同期的なのか？">
-
-ContentSnapshotはランタイム起動時にJSONにシリアライズされ、最初のTSXモジュールが評価される前に`globalThis.__zfb`に埋め込まれます。
-`getCollection`と`getEntry`はそのインメモリマップから直接読み取るため、非同期の境界を越える必要がなく、呼び出し元に`await`を連鎖させる必要もありません。
-Rust ↔ JSブリッジ契約の詳細は[ADR-004](https://takazudomodular.com/pj/zfb/architecture/adr-004-content-bridge)を参照してください。
-
-</Note>
+返る配列は凍結されており、同じビューは同じコレクションに対して同じ配列を返します。
+zfb は `paths()` の結果をルートとコンテンツリビジョンごとにメモ化します。一覧から独自のインデックスを
+作る場合は、キャッシュのキーに `content.revision` を使い、一覧はリクエストのたびに読んでください。
+dev では、zfb はこれらの呼び出しから、ページがどのコレクションを読んだかを記録します。
+モジュールレベルにキャッシュして二度と読まない値は、この追跡からは見えません。
 
 ## paths()内でライブデータをフェッチしないこと
 
-`paths()`は技術的には`async`として書けますが、そうするとSSGの保証が破れます。
+`paths()` が `async` なのは、コンテンツビューを await するためです。これをリモートデータのフェッチに使わないでください。
 
 ```tsx
 // ❌ Anti-pattern — live fetch inside paths()
@@ -83,44 +100,14 @@ export async function paths() {
 - **ビルド遅延** — ルート列挙のたびにネットワークラウンドトリップが発生する
 
 コンテンツレイヤーはまさにこれを避けるために存在します。
-一度フェッチしてビルド時にスナップショットし、そのスナップショットから同期的にクエリします。
-
-## コレクションベースのpaths()：最小限の例
-
-以下のスニペットは、このパターンの最小限の例です — `getCollection`/`getEntry`から直接組み立てた
-手書きの`paths()`です。これはzudo-doc自身のdocsキャッチオールルートが実際に行っていることでは
-ありません。実際の実装は下記の[パッケージルートの注入とシャドーイング](#パッケージルートの注入とシャドーイング)を参照してください。
-各エントリのスラグはURLセグメントの`string[]`にマッピングされます：
-
-```tsx
-// pages/docs/[[...slug]].tsx
-import { getCollection, getEntry } from "zfb/content";
-
-export function paths() {
-  const docs = getCollection("docs");
-  return docs
-    .filter((entry) => !entry.data.draft)
-    .map((entry) => ({
-      params: { slug: entry.slug.split("/") },
-    }));
-}
-
-export default function DocsPage({ params }: { params: { slug: string[] } }) {
-  const slugPath = params.slug.join("/");
-  const entry = getEntry("docs", slugPath);
-  if (!entry) return <p>Not found.</p>;
-  return <entry.Content />;
-}
-```
-
-`/docs/guides/configuration`は`params.slug === ["guides", "configuration"]`でマッチします。
-`slug.join("/")`で再結合して`getEntry`のルックアップキーを再構築します。
+ビルド前に一度フェッチしてコンテンツとして保存し、コンテンツビューを通して読みます。
 
 ## パッケージルートの注入とシャドーイング
 
-実際の`pages/docs/[[...slug]].tsx`ドキュメントルートスタブは、上記の最小限の例のように
-`getCollection`/`getEntry`を手書きしません。`routeCtx.buildDocRouteEntries()`と`createChrome()`
-でルートを再構築しており、生成されたプロジェクトは通常このファイル自体を持ちません — 詳細は以下を参照してください。
+実際の`pages/docs/[[...slug]].tsx`ドキュメントルートスタブは、上記の例のように一覧を手書きしません。
+`createChromeLoader()`でリクエストのコンテンツビューに対応するルートコンテキストとクロームを読み込み、
+`routeCtx.buildDocRouteEntries()`で列挙し、パッケージの`getDocPageStaticProps()`でドキュメントを準備します。
+生成されたプロジェクトは通常このファイル自体を持ちません — 詳細は以下を参照してください。
 
 `packageOwnedRoutes`（デフォルトで`true`）が有効な場合、
 `@takazudo/zudo-doc`のroutesプラグインはビルド時にドキュメントルートを注入します。
@@ -145,15 +132,15 @@ shadowed by a user pages/ route (user wins); skipping
 dev と build の両方でレンダリングします。`/` だけは zfb が `/` の注入を許可しない別の例外です。
 
 注入されたルートをシャドーするドキュメントルートスタブをカスタマイズする場合は、
-`virtual:zudo-doc-chrome-bindings`から`chromeBindings`もインポートし、`createChrome`へ渡す必要があります。
+`virtual:zudo-doc-chrome-bindings`から`chromeBindings`もインポートし、`createChromeLoader`へ渡す必要があります。
 そうしなければ、ドキュメントページでは`chromeBindingsModule`チャネルが切断されます。
 完全なスタブ配線パターンについては[カスタムコンポーネント](../guides/custom-components.mdx)を参照してください。
 
 ## AstroのgetStaticPathsからの移行
 
 Astroからプロジェクトを移行する場合、`paths()`が`getStaticPaths()`の代わりになります。
-主な違いは、`paths()`が同期的であり、ビルド実行前にすべてのデータをコンテンツコレクションに
-事前ロードしておく必要があることです。
+主な違いは、`paths()`が`ctx.content`を通してだけデータを読むため、ビルド実行前にすべてのデータを
+コンテンツコレクションに事前ロードしておく必要があることです。
 
 Astroの`getStaticPaths()`は任意の非同期操作を受け付けていました。
 次のようなパターンがよく見られました：
@@ -191,29 +178,23 @@ for (const tag of tags) {
 }
 ```
 
-**ステップ2** — `getCollection`を使って`paths()`内でプリフェッチ済みデータを読み込みます：
+**ステップ2** — `ctx.content`を通して`paths()`内でプリフェッチ済みデータを読み込みます：
 
 ```tsx
 // ✅ zfb — after migration
 // pages/tags/[tag].tsx
-import { getCollection, getEntry } from "zfb/content";
+import type { PathsContext } from "@takazudo/zfb/content";
 
-export function paths() {
-  const tags = getCollection("tags"); // reads the pre-generated content
+export async function paths({ content }: PathsContext) {
+  const tags = await content.list<{ label: string }>("tags"); // reads the pre-generated content
   return tags.map((tag) => ({
-    params: { tag: tag.slug },
+    params: { tag: tag.id },
     props: { label: tag.data.label },
   }));
 }
 
-export default function TagPage({
-  params,
-  props,
-}: {
-  params: { tag: string };
-  props: { label: string };
-}) {
-  return <h1>{props.label}</h1>;
+export default function TagPage({ label }: { label: string }) {
+  return <h1>{label}</h1>;
 }
 ```
 
@@ -224,9 +205,8 @@ export default function TagPage({
 
 | | Astro `getStaticPaths` | zfb `paths` |
 | --- | --- | --- |
-| **シグネチャ** | `async function getStaticPaths()` | `function paths()` |
-| **ランタイム** | Node.js | miniflare |
-| **データアクセス** | `await getCollection(...)` または `await fetch(...)` | `getCollection(...)` / `getEntry(...)` (同期) |
+| **シグネチャ** | `async function getStaticPaths()` | `async function paths(ctx)` |
+| **データアクセス** | `await getCollection(...)` または `await fetch(...)` | `await ctx.content.list(...)`。本文は `getStaticProps` 内で `ctx.content.prepare(ref)` |
 | **ライブHTTPフェッチ** | 許可（SSGでは非推奨） | ビルド前ステップに移動 |
 | **返り値の形状** | `{ params, props }[]` | `{ params, props }[]` |
 | **下書き除外** | `getStaticPaths`内でフィルタリング | `paths()`内でフィルタリング |

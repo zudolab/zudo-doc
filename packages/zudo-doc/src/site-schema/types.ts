@@ -106,10 +106,10 @@ export interface DocPageFrontmatter {
 }
 
 /**
- * The structural doc-collection entry this domain reads: a slug, docs
- * frontmatter, and an optional raw body. zfb's `CollectionEntry<DocPageFrontmatter>`
- * (exported as `DocPageEntry` from `@takazudo/zudo-doc/doc-page-props`) is
- * assignable to it, as is any plain fixture object of the same shape.
+ * The structural doc-collection entry this domain reads: an entry id and docs
+ * frontmatter. zfb's content-view `EntryMeta<DocPageFrontmatter>` (exported as
+ * `DocPageEntry` from `@takazudo/zudo-doc/doc-page-props`) is assignable to it,
+ * as is any plain fixture object of the same shape.
  */
 export type DocEntryLike = CollectionEntryLike<DocPageFrontmatter>;
 
@@ -117,13 +117,15 @@ export type DocEntryLike = CollectionEntryLike<DocPageFrontmatter>;
 // Doc-page props — generic over the entry shape
 // ---------------------------------------------------------------------------
 
-/** Shared fields present in every doc-page route. */
+/**
+ * Shared fields present in every doc-page route. TOC headings are not part of
+ * the route shape: they come from document preparation, which a page performs
+ * per request (see `@takazudo/zudo-doc/doc-page-props`).
+ */
 interface DocPagePropsBase {
   breadcrumbs: BreadcrumbItem[];
   prev: DocNavNode | null;
   next: DocNavNode | null;
-  /** Depth-2/3/4 headings extracted from the MDX body, for SSG TOC links. */
-  headings: HeadingItem[];
 }
 
 /** Branch: a real content entry. `autoIndex` is absent. */

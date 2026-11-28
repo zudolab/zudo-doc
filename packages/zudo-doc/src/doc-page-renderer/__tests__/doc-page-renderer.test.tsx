@@ -7,11 +7,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { h, type Description } from "@takazudo/zfb/zudo-react";
+import type { Description } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { createRenderDocPage } from "../index.js";
 import type { RenderDocPageOptions } from "../index.js";
-import type { DocPageBaseProps } from "../../doc-page-props/index.js";
+import type { DocPageEntryProps } from "../../doc-page-props/index.js";
+import { makeDocEntry, makePreparedEntry } from "../../__tests__/fixtures/doc-entry.js";
 import type { ChromeContext } from "../../factory-context/index.js";
 import { makeFakeChromeContext } from "../../__tests__/fixtures/fake-chrome-context.js";
 import { deriveGetUnavailableVersions } from "../../chrome/derive.js";
@@ -34,19 +35,13 @@ function makeDeps(overrides: Partial<ChromeContext> = {}): ChromeContext {
 
 function makeEntryProps(
   data: Record<string, unknown> = {},
-): DocPageBaseProps {
+  format: "md" | "mdx" | "tsx" = "mdx",
+): DocPageEntryProps {
+  const entry = makeDocEntry("test-page", { title: "Test Page", ...data }, { format });
   return {
     kind: "entry",
-    entry: {
-      slug: "test-page",
-      data: {
-        title: "Test Page",
-        ...data,
-      },
-      body: "",
-      module_specifier: "mdx://docs/test-page#2bd6dd1c",
-      Content: () => h("div", {}),
-    },
+    entry,
+    prepared: makePreparedEntry(entry),
     breadcrumbs: [],
     prev: null,
     next: null,
@@ -91,17 +86,15 @@ describe("createRenderDocPage — standalone chrome suppression", () => {
   });
 
   it.each([
-    ["page.md", ".md"],
-    ["page.mdx", ".mdx"],
-    // zfb 5.2.x shape: carries no extension, so the manifest `ext` must
-    // supply it downstream (#4708).
-    ["mdx://docs/page#2bd6dd1c", undefined],
+    ["md", ".md"],
+    ["mdx", ".mdx"],
+    // A tsx entry has no Markdown source extension; the manifest `ext` (when
+    // present) supplies it downstream (#4708).
+    ["tsx", undefined],
   ] as const)(
-    "passes the current entry extension from %s to DocHistoryArea",
-    (specifier, ext) => {
-      const props = makeEntryProps();
-      if (props.kind !== "entry") throw new Error("expected entry props");
-      props.entry.module_specifier = specifier;
+    "passes the %s entry format's extension to DocHistoryArea",
+    (format, ext) => {
+      const props = makeEntryProps({}, format);
 
       const renderDocPage = createRenderDocPage(makeDeps());
       const vnode = renderDocPage(props, {
@@ -176,7 +169,7 @@ describe("createRenderDocPage — agent Markdown alternate eligibility", () => {
     const withExport = makeFakeChromeContext({ settings: { agentExport: true } });
     const index = createRenderDocPage(withExport)({
       kind: "autoIndex", autoIndex: { slug: "index", label: "Index", position: 0, hasPage: false, children: [] },
-      breadcrumbs: [], prev: null, next: null, headings: [],
+      breadcrumbs: [], prev: null, next: null,
     }, opts) as Description;
     expect(copySource(index)).toBeUndefined();
     expect(index.props["alternateLinks"]).toBeUndefined();
@@ -220,8 +213,8 @@ describe("createRenderDocPage — NoteTrayIndex MDX registration", () => {
     { name: "versioned", locale: "en", version: "1.0", expectedHref: "/v/1.0/en/docs/notes/one" },
   ])("renders the component on $name pages", ({ locale, version, expectedHref }) => {
     const navDocs = [
-      { slug: "notes", data: { title: "Notes", category_shape: "note-tray" } },
-      { slug: "notes/one", data: { title: "One" } },
+      { id: "notes", data: { title: "Notes", category_shape: "note-tray" } },
+      { id: "notes/one", data: { title: "One" } },
     ];
     const tree = [{
       slug: "notes",
@@ -254,11 +247,12 @@ describe("createRenderDocPage — NoteTrayIndex MDX registration", () => {
       },
     });
     const props = makeEntryProps({ slug: "notes" });
-    if (props.kind !== "entry") throw new Error("expected entry");
-    props.entry.Content = (({ components }: { components: Record<string, unknown> }) => {
-      const Component = components.NoteTrayIndex as (props: Record<string, unknown>) => JSX.Element;
-      return <Component />;
-    }) as never;
+    props.prepared = makePreparedEntry(props.entry, {
+      Content: (({ components }: { components: Record<string, unknown> }) => {
+        const Component = components.NoteTrayIndex as (props: Record<string, unknown>) => JSX.Element;
+        return <Component />;
+      }) as never,
+    });
 
     const page = createRenderDocPage(ctx)(props, {
       locale,
@@ -287,7 +281,7 @@ describe("createRenderDocPage — unavailableVersions payload", () => {
   it("passes a non-empty unavailable set for a latest-only slug", () => {
     const resolveNavSource = (_locale: string, versionSlug: string) =>
       versionSlug === "v1"
-        ? { docs: [{ slug: "test-page", data: {} }], navDocs: [], categoryMeta: new Map() }
+        ? { docs: [{ id: "test-page", data: {} }], navDocs: [], categoryMeta: new Map() }
         : { docs: [], navDocs: [], categoryMeta: new Map() };
     const ctx = makeFakeChromeContext({
       settings: { versions: [{ slug: "v1" }, { slug: "v2" }] },
@@ -303,7 +297,7 @@ describe("createRenderDocPage — unavailableVersions payload", () => {
 
   it("passes an empty unavailable set for a slug shared by every version", () => {
     const resolveNavSource = () => ({
-      docs: [{ slug: "test-page", data: {} }],
+      docs: [{ id: "test-page", data: {} }],
       navDocs: [],
       categoryMeta: new Map(),
     });
@@ -334,7 +328,7 @@ describe("createRenderDocPage — unavailableVersions payload", () => {
     // locales — the slug exists per-locale in "en" only.
     const resolveNavSource = (locale: string) =>
       locale === "en"
-        ? { docs: [{ slug: "test-page", data: {} }], navDocs: [], categoryMeta: new Map() }
+        ? { docs: [{ id: "test-page", data: {} }], navDocs: [], categoryMeta: new Map() }
         : { docs: [], navDocs: [], categoryMeta: new Map() };
     const ctx = makeFakeChromeContext({
       settings: { versions: [{ slug: "v1" }] },

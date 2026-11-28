@@ -7,11 +7,13 @@
 // patterns are injected ONCE; `paths()` cross-products versions × non-default
 // locales with a locale-first merge over the version's EN base.
 
+import type { PageContext, PathsContext, StaticPropsContext } from "@takazudo/zfb/content";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import type { VersionConfig } from "../settings.js";
-import type { DocPageEntryProps, DocPageAutoIndexProps } from "../doc-page-props/index.js";
-import { settings, resolveVersionedLocaleSource, versionedDocsUrl, buildDocRouteEntries } from "./_context.js";
-import { renderDocPage } from "./_chrome.js";
+import type { DocPageBaseProps, DocRouteProps } from "../doc-page-props/index.js";
+import { getDocPageStaticProps } from "../route-context/index.js";
+import { settings } from "./_context.js";
+import { loadPage } from "./_chrome.js";
 
 export const frontmatter = { title: "Docs" };
 
@@ -21,34 +23,33 @@ interface VersionedLocaleDocPageExtra {
   isFallback: boolean;
 }
 
-type DocPageProps =
-  | (DocPageEntryProps & VersionedLocaleDocPageExtra)
-  | (DocPageAutoIndexProps & VersionedLocaleDocPageExtra);
-
-export function paths(): Array<{
-  params: { version: string; locale: string; slug: string[] };
-  props: DocPageProps;
-}> {
+export async function paths({ content }: PathsContext): Promise<
+  Array<{
+    params: { version: string; locale: string; slug: string[] };
+    props: DocRouteProps & VersionedLocaleDocPageExtra;
+  }>
+> {
   if (!settings.versions) return [];
+  const { routeCtx } = await loadPage(content);
 
   const result: Array<{
     params: { version: string; locale: string; slug: string[] };
-    props: DocPageProps;
+    props: DocRouteProps & VersionedLocaleDocPageExtra;
   }> = [];
 
   for (const version of settings.versions) {
     for (const locale of Object.keys(settings.locales)) {
       const localeDir = version.locales?.[locale]?.dir;
-      const source = resolveVersionedLocaleSource(
+      const source = routeCtx.resolveVersionedLocaleSource(
         version.slug,
         version.docsDir,
         locale,
         localeDir,
         { applyDefaultLocaleOnlyFilter: true, keepUnlisted: true },
       );
-      const urlFor = (s: string): string => versionedDocsUrl(s, version.slug, locale);
+      const urlFor = (s: string): string => routeCtx.versionedDocsUrl(s, version.slug, locale);
 
-      for (const item of buildDocRouteEntries({
+      for (const item of routeCtx.buildDocRouteEntries({
         source,
         locale,
         routeSig: `v-locale-docs;${version.slug};${locale}`,
@@ -61,7 +62,7 @@ export function paths(): Array<{
         };
         result.push({
           params: { version: version.slug, locale, slug: item.slugParams },
-          props: { ...(item.props as DocPageProps), ...extra },
+          props: { ...(item.props as DocRouteProps), ...extra },
         });
       }
     }
@@ -70,12 +71,19 @@ export function paths(): Array<{
   return result;
 }
 
-type PageArgs = DocPageProps & {
-  params: { version: string; locale: string; slug: string[] };
-};
+export const getStaticProps = (ctx: StaticPropsContext) => getDocPageStaticProps(ctx, settings);
 
-export default function VersionedLocaleDocsPage(props: PageArgs): Child {
-  return renderDocPage(props, {
+type PageArgs = DocPageBaseProps &
+  VersionedLocaleDocPageExtra & {
+    params: { version: string; locale: string; slug: string[] };
+  };
+
+export default async function VersionedLocaleDocsPage(
+  props: PageArgs,
+  { content }: PageContext,
+): Promise<Child> {
+  const { chrome } = await loadPage(content);
+  return chrome.renderDocPage(props, {
     locale: props.params.locale,
     version: props.version,
     isFallback: props.isFallback,

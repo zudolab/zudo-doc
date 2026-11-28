@@ -14,13 +14,13 @@ type Entry = CollectionEntryLike<SidebarFrontmatter>;
 
 /** Tiny test factory to keep the table-style assertions readable. */
 function entry(
-  slug: string,
+  id: string,
   data: Partial<SidebarFrontmatter> = {},
   overrides: Partial<Entry> = {},
 ): Entry {
   return {
-    slug,
-    data: { title: data.title ?? slug, ...data },
+    id,
+    data: { title: data.title ?? id, ...data },
     ...overrides,
   };
 }
@@ -318,12 +318,12 @@ describe("buildSidebarTree", () => {
     expect(guides.href).toBe("/x/en/guides");
   });
 
-  it("prefers entry.data.slug, otherwise derives from the current entry slug", () => {
+  it("prefers entry.data.slug, otherwise derives from the entry id", () => {
     const tree = buildSidebarTree(
       [
         entry("foo/index", { title: "From data.slug", slug: "renamed" }),
         {
-          slug: "from-slug",
+          id: "from-slug",
           data: { title: "From slug" },
         },
         entry("derived/index", { title: "Derived" }),

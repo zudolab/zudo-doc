@@ -29,7 +29,7 @@ sidebar_position: 16.5
 
 ## 2. ペイロードを組み立ててクロームを描画する
 
-次のコードは、常設のブラウザー埋め込み統合テストと同じ形です。コンテンツエントリーはホストが所有し、`stableDocs` を通じて渡します。それ以外の設定と翻訳はパッケージのデフォルトで補われます。
+次のコードは、常設のブラウザー埋め込み統合テストと同じ形です。コンテンツエントリーはホストが所有し、一覧を `stableDocs` で、準備済みドキュメントをページの `prepared` プロパティで渡します。それ以外の設定と翻訳はパッケージのデフォルトで補われます。
 
 ```tsx title="src/browser-embed.tsx"
 /** @jsxRuntime automatic */
@@ -45,19 +45,28 @@ import catalog from "@takazudo/zudo-doc/catalog";
 import { createRouteContextPayload } from "@takazudo/zudo-doc/route-context-payload";
 import { createRouteContext } from "@takazudo/zudo-doc/route-context";
 import { createChrome } from "@takazudo/zudo-doc/chrome";
-import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import type { DocPageEntry, PreparedDocEntry } from "@takazudo/zudo-doc/doc-page-props";
 
+// The listing shape a zfb content view returns, plus the prepared document
+// the page renders. The host builds both itself.
 const entry = {
-  id: "guides/browser-embed",
-  slug: "guides/browser-embed",
+  ref: Object.freeze({ collection: "docs", id: "guides/browser-embed", revision: "host" }),
   collection: "docs",
-  module_specifier: "guides/browser-embed.mdx",
+  id: "guides/browser-embed",
   data: {
     title: "Browser embed",
     description: "Rendered entirely in a browser bundle",
   },
-  Content: () => <p>This content came from the host.</p>,
+  format: "mdx",
+  path: "guides/browser-embed.mdx",
+  digest: "sha256:guides/browser-embed",
 } as unknown as DocPageEntry;
+const prepared = {
+  meta: entry,
+  Content: () => <p>This content came from the host.</p>,
+  headings: [],
+  representation: "static",
+} as unknown as PreparedDocEntry;
 
 const payload = createRouteContextPayload({
   siteTitle: "Browser Docs",
@@ -83,6 +92,7 @@ const page = chrome.renderDocPage(
   {
     kind: "entry",
     entry,
+    prepared,
     breadcrumbs: [{ label: "Browser embed" }],
     prev: null,
     next: null,
@@ -105,9 +115,9 @@ document.querySelector("#browser-embed-root")!.innerHTML = html;
 
 この例はbrowser-embed fixtureが使用する公開SDKの描画証明であり、アイランドのbootloaderを置き換えるものではありません。`renderToString`はzudo-reactのDescriptionを受け取り、Preactノードは描画できません。公開testingヘルパーはこの証明用の固定ターゲットidentity contextを一時的に提供し、終了後に元へ戻します。アイランドを構築するクロームをcontextなしで描画すると`ZR_ISLAND_IDENTITY`が発生します。HTMLマーカーだけではアイランドは有効になりません。本番のembedには対応したdiscovery/activation統合を提供するか、静的コンポーネントに描画面を限定します。非公開シリアライザーをコピーしたり、このfixtureが完全なブラウザー操作を提供すると説明したりしないでください。
 
-## `createRouteContext` の境界では zfb の解決が必要
+## `createRouteContext` には実行時の zfb エッジがない
 
-ホストが独自の `stableDocs` 関数を渡しても、`@takazudo/zudo-doc/route-context` には `@takazudo/zfb/content` への静的 import エッジが残っています。そのためブラウザーバンドラーは、この peer サブパスを解決できる必要があります。解決できない構成では、互換性のあるスタブへ明示的に alias してください。`stableDocs` の注入で変わるのは実行時の処理であり、バンドルグラフから静的依存が消えるわけではありません。
+`@takazudo/zudo-doc/route-context` は、実行時に `@takazudo/zfb/content` を import しません。ドキュメントは渡した `stableDocs` 関数からだけ届くため、ブラウザーバンドルでこのサブパスに alias やスタブを用意する必要はありません。ただし型宣言は zfb のコンテンツ型（`EntryMeta`、`PreparedEntry`）を参照するので、ホストの型チェックには `@takazudo/zfb` のインストールが必要です。
 
 ランタイムグラフと宣言グラフの両方について、厳密に graph-clean であることを検査しているサブパスは次の 3 つです:
 
@@ -115,7 +125,7 @@ document.querySelector("#browser-embed-root")!.innerHTML = html;
 - `@takazudo/zudo-doc/theme-packs-registry`
 - `@takazudo/zudo-doc/site-schema`
 
-`@takazudo/zudo-doc/catalog` も、import 時にファイルシステムへアクセスしない、ブラウザーセーフな生成済みデータです。一方、zfb content へのエッジが除去されるまでは、`createRouteContext` 自体を graph-clean と説明してはいけません。
+`@takazudo/zudo-doc/catalog` も、import 時にファイルシステムへアクセスしない、ブラウザーセーフな生成済みデータです。`createRouteContext` は宣言グラフが zfb に届くため、この一覧には含まれません。
 
 ## 3. テーマパックを重ねる
 

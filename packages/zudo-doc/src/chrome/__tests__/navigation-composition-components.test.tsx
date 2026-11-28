@@ -8,7 +8,7 @@ import { makeFakeChromeContext } from "../../__tests__/fixtures/fake-chrome-cont
 import { deriveMdxComponents } from "../derive.js";
 import { createMdxComponents } from "../../mdx-components/index.js";
 
-const NAV_DOCS = [{ slug: "guides/setup", data: { title: "Setup", description: "Install." } }];
+const NAV_DOCS = [{ id: "guides/setup", data: { title: "Setup", description: "Install." } }];
 
 describe("navigation composition MDX components", () => {
   it("registers DocCardNav and WideSectionHeading per page and binds the page locale/version", () => {

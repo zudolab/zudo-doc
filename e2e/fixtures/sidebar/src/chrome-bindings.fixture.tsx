@@ -11,7 +11,7 @@ import type { SidebarsConfig } from "@takazudo/zudo-doc/sidebar-utils";
 // through the `virtual:zudo-doc-chrome-bindings` module the routes plugin
 // registers, and consumed by:
 //   - the 4 self-contained doc-route stubs (pages/docs/[[...slug]].tsx and its
-//     [locale]/v/** variants), which call `createChrome(routeCtx, chromeBindings)`;
+//     [locale]/v/** variants), which call `createChromeLoader(payload, chromeBindings)`;
 //   - the minimal `pages/lib/_chrome.ts` (home-page HomePageView consumer).
 //
 // This is the direct successor of the deleted `pages/lib/_chrome.ts`'s
@@ -20,13 +20,13 @@ import type { SidebarsConfig } from "@takazudo/zudo-doc/sidebar-utils";
 // renderers/builder, footer tag loader + vocabulary, body-end islands,
 // DocHistory island, and the showcase MDX content overrides), just moved from
 // a `createChrome(...)`-calling module to a plain bindings-exporting one (the
-// route context / `createChrome` call itself now lives at each consumer, per
+// route context / chrome loader itself now lives at each consumer, per
 // the locked self-contained-stub shape — #2653 decision wave).
 
 import type { Child } from "@takazudo/zfb/zudo-react";
-import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext, type RouteContextPayload } from "@takazudo/zudo-doc/route-context";
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
+import type { DocsBridge } from "@takazudo/zudo-doc/route-context";
+import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 
 import { settings } from "@/config/settings";
 import { defaultLocale } from "@/config/i18n";
@@ -41,7 +41,7 @@ import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
 import { mergeLocaleDocs } from "@takazudo/zudo-doc/locale-merge";
 import { isDefaultLocaleOnlyPath } from "@/utils/base";
 
-import { stableDocs, memoizeDerived } from "../pages/lib/_nav-source-cache";
+import { memoizeDerived } from "@takazudo/zudo-doc/nav-source-cache";
 import { SearchWidget } from "../pages/lib/_search-widget";
 import { BodyEndIslands as BodyEndIslandsSeam } from "../pages/lib/_body-end-islands";
 import { DetailsWrapper } from "../pages/lib/_details";
@@ -68,12 +68,13 @@ const buildFrontmatterPreviewEntries = createBuildFrontmatterPreviewEntries({
 
 // ---------------------------------------------------------------------------
 // Footer tag loader (host-side; moved verbatim from the former
-// _footer-with-defaults.tsx via the deleted pages/lib/_chrome.ts). Reads
-// collections via stableDocs / memoizeDerived and aggregates tags per locale.
+// _footer-with-defaults.tsx via the deleted pages/lib/_chrome.ts). Reads the
+// request's docs through the `stableDocs` bridge the footer passes in and
+// aggregates tags per locale, memoized on the bridge's identity-stable arrays.
 // Threaded as hostBindings.loadTagsForLocale.
 // ---------------------------------------------------------------------------
 
-function loadTagsForLocale(lang: string) {
+function loadTagsForLocale(lang: string, stableDocs: DocsBridge) {
   if (lang === defaultLocale) {
     const baseDocs = stableDocs("docs");
     return memoizeDerived([baseDocs], "footerTaglist;default", () => {
@@ -82,7 +83,7 @@ function loadTagsForLocale(lang: string) {
       );
       const tagMap = collectTags(
         docs,
-        (entrySlug, data) => data.slug ?? toRouteSlug(entrySlug),
+        (entryId, data) => data.slug ?? toRouteSlug(entryId),
       );
       return [...tagMap.values()].sort((a, b) => a.tag.localeCompare(b.tag, lang));
     });
@@ -99,7 +100,7 @@ function loadTagsForLocale(lang: string) {
     const docs: DocPageEntry[] = result.docs.filter((d) => !d.data.category_no_page);
     const tagMap = collectTags(
       docs,
-      (entrySlug, data) => data.slug ?? toRouteSlug(entrySlug),
+      (entryId, data) => data.slug ?? toRouteSlug(entryId),
     );
     return [...tagMap.values()].sort((a, b) => a.tag.localeCompare(b.tag, lang));
   });
@@ -214,19 +215,15 @@ const baseBindings = defineChromeBindings({
 
 // Learn is one linked hierarchy: Guides, Components and Markdown Features keep
 // their complete native subtrees beneath the Learn landing row. The paired
-// Header/Sidebar replacements reuse every binding above unchanged.
+// Header/Sidebar replacements reuse every binding above unchanged. They read
+// the docs, so they are built per content revision from its route context.
 const umbrellaNavigations: UmbrellaNavigation[] = [learnNavigation];
 // The fixture has no Learn content (so Learn sections stay native); Atlas
 // exercises the same production helper with fixture-owned sections.
 umbrellaNavigations.push({ root: "atlas", branches: ["atlas-maps", "atlas-routes"] });
 
-export const chromeBindings = {
+export const chromeBindings: ChromeHostBindings = {
   ...baseBindings,
-  ...defineChromeBindings(
-    createUmbrellaChrome(
-      createRouteContext(routeContext as unknown as RouteContextPayload),
-      baseBindings,
-      umbrellaNavigations,
-    ),
-  ),
+  routeBindings: (routeCtx) =>
+    defineChromeBindings(createUmbrellaChrome(routeCtx, baseBindings, umbrellaNavigations)),
 };

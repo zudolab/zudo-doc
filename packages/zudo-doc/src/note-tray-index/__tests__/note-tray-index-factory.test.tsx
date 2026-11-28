@@ -42,7 +42,7 @@ function deps(overrides: Partial<NoteTrayIndexDeps> = {}): NoteTrayIndexDeps {
     defaultLocale: "en",
     docTags: true,
     resolveNavSource: () => ({
-      navDocs: [{ slug: "notes/one", data: { tags: ["AI", "ai"] } }],
+      navDocs: [{ id: "notes/one", data: { tags: ["AI", "ai"] } }],
       categoryMeta: new Map(),
     }),
     buildNavTree: () => tree,

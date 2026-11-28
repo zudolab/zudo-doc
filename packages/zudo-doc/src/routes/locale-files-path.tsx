@@ -1,14 +1,11 @@
 /** @jsxRuntime automatic */
+import type { PageContext, PathsContext } from "@takazudo/zfb/content";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import recordsValue from "virtual:zudo-doc-asset-bodies";
 import type { AssetRecords } from "../plugins/internal/asset-viewer/types.js";
 import type { AssetIndexEntry } from "../route-context-payload/types.js";
-import {
-  assetManifest,
-  isDefaultLocaleOnlyPath,
-  settings,
-} from "./_context.js";
-import { AssetIndexPageView, AssetPageView } from "./_chrome.js";
+import { assetManifest, settings } from "./_context.js";
+import { loadPage } from "./_chrome.js";
 
 export const frontmatter = { title: "Files" };
 
@@ -16,10 +13,13 @@ type LocaleFilesPathProps =
   | { kind: "index"; entries: AssetIndexEntry[] }
   | { kind: "asset"; entry: AssetIndexEntry };
 
-export function paths(): Array<{
-  params: { locale: string; path: string[] };
-  props: LocaleFilesPathProps;
-}> {
+export async function paths({ content }: PathsContext): Promise<
+  Array<{
+    params: { locale: string; path: string[] };
+    props: LocaleFilesPathProps;
+  }>
+> {
+  const { isDefaultLocaleOnlyPath } = (await loadPage(content)).routeCtx;
   const entries = assetManifest?.entries ?? [];
   const routePrefix = assetManifest?.routePrefix ?? settings.assetViewerRoutePrefix;
   const localizedEntries = entries.filter(
@@ -54,7 +54,11 @@ type PageArgs = LocaleFilesPathProps & {
   params: { locale: string; path: string[] };
 };
 
-export default function LocaleFilesPathPage(props: PageArgs): Child {
+export default async function LocaleFilesPathPage(
+  props: PageArgs,
+  { content }: PageContext,
+): Promise<Child> {
+  const { AssetIndexPageView, AssetPageView } = (await loadPage(content)).chrome;
   if (props.kind === "index") {
     return <AssetIndexPageView entries={props.entries} locale={props.params.locale} />;
   }

@@ -45,14 +45,14 @@ export const docHistoryFeature: FeatureModule = () => ({
       if (content.includes(importMarker)) continue; // already patched
 
       content = content.replace(
-        `import { createChrome } from "@takazudo/zudo-doc/chrome";`,
-        `import { createChrome } from "@takazudo/zudo-doc/chrome";
+        `import { createChromeLoader } from "@takazudo/zudo-doc/chrome";`,
+        `import { createChromeLoader } from "@takazudo/zudo-doc/chrome";
 ${importMarker}
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";`,
       );
       content = content.replace(
-        `const { renderDocPage } = createChrome(routeCtx, chromeBindings);`,
-        `const { renderDocPage } = createChrome(routeCtx, {
+        `const loadPage = createChromeLoader(payload, chromeBindings);`,
+        `const loadPage = createChromeLoader(payload, {
   ...chromeBindings,
   ...defineChromeBindings({ DocHistory }),
 });`,

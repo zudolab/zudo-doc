@@ -7,7 +7,7 @@
 // the result to the shared HomePageView body (epic #2499, S4 #2503).
 //
 // Data flow:
-//   routeContext              host RouteContext (settings + i18n + nav helpers)
+//   loadPage(ctx.content)     route context + chrome for the request's content view
 //   → prepareHomeData()       nav tree, category order, tag count
 //   → HomePageView            renders hero + SiteTreeNav grid + tag section
 //
@@ -18,17 +18,24 @@
 // showcase-specific (#1453) and is threaded via the `extras` prop rather than
 // baked into the shared hero.
 
-import { routeContext } from "./lib/_route-context";
 import { prepareHomeData } from "@takazudo/zudo-doc/home-page";
+import type { PageContext } from "@takazudo/zfb/content";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
-import { HomePageView } from "./lib/_chrome";
+import { loadPage } from "./lib/_chrome";
 
 export const frontmatter = { title: "Home" };
 
-export default function IndexPage(): JSX.Element {
-  const locale = routeContext.defaultLocale;
+export default async function IndexPage(
+  _props: unknown,
+  { content }: PageContext,
+): Promise<JSX.Element> {
+  const {
+    routeCtx,
+    chrome: { HomePageView },
+  } = await loadPage(content);
+  const locale = routeCtx.defaultLocale;
 
-  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeContext, locale);
+  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
 
   return (
     <HomePageView

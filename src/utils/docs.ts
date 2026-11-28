@@ -120,7 +120,7 @@ function navTreeCacheKey(
         updated,
       } = d.data;
       return JSON.stringify([
-        d.data.slug ?? toRouteSlug(d.slug),
+        d.data.slug ?? toRouteSlug(d.id),
         sidebar_position,
         sidebar_label,
         title,
@@ -250,7 +250,7 @@ export function buildNavTree(
 function findRootIndexDoc(docs: DocPageEntry[]): DocPageEntry | undefined {
   let found: DocPageEntry | undefined;
   for (const d of docs) {
-    const slug = d.data.slug ?? toRouteSlug(d.slug);
+    const slug = d.data.slug ?? toRouteSlug(d.id);
     if (slug === "") found = d;
   }
   return found;

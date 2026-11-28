@@ -11,10 +11,11 @@
 // guard. The prepared tree / tag count are handed to the shared home body
 // factory, same as the default-locale route.
 
+import type { PageContext } from "@takazudo/zfb/content";
 import type { Child } from "@takazudo/zfb/zudo-react";
-import { settings, routeCtx } from "./_context.js";
+import { settings } from "./_context.js";
 import { prepareHomeData } from "../home-page/prepare-home-data.js";
-import { HomePageView } from "./_chrome.js";
+import { loadPage } from "./_chrome.js";
 
 export const frontmatter = { title: "Home" };
 
@@ -30,13 +31,17 @@ interface PageArgs {
   props: { locale: string };
 }
 
-export default function LocaleIndexPage({ params }: PageArgs): Child {
+export default async function LocaleIndexPage(
+  { params }: PageArgs,
+  { content }: PageContext,
+): Promise<Child> {
   const locale = params.locale;
+  const { routeCtx, chrome } = await loadPage(content);
 
   const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
 
   return (
-    <HomePageView
+    <chrome.HomePageView
       locale={locale}
       tree={tree}
       categoryOrder={categoryOrder}

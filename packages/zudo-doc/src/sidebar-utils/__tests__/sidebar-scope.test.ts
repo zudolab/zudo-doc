@@ -121,9 +121,9 @@ it("stops at a sole canonical root but retains the additional-root forest step",
 describe("author disclosure baseline", () => {
   it("inherits the nearest index and permits a leaf override without changing initialPath", () => {
     const docs = [
-      { slug: "index", data: { sidebar_initial_expansion: "expanded" } },
-      { slug: "utility/index", data: { sidebar_initial_expansion: "collapsed" } },
-      { slug: "utility/border", data: { sidebar_initial_expansion: "expanded" } },
+      { id: "index", data: { sidebar_initial_expansion: "expanded" } },
+      { id: "utility/index", data: { sidebar_initial_expansion: "collapsed" } },
+      { id: "utility/border", data: { sidebar_initial_expansion: "expanded" } },
     ];
     const data = buildSidebarNavigation(docs, "en", "utility", undefined, {}, () => tree, ["utility"]);
     expect(sidebarInitialExpansion(data.navigation, "utility/background")).toBe("collapsed");

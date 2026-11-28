@@ -29,7 +29,7 @@ The file is already compiled. A browser consumer does not need zfb's zudo-wind p
 
 ## 2. Build a payload and render the chrome
 
-The following shape mirrors the durable browser-embed integration test. The host owns the content entry and supplies it through `stableDocs`; package defaults fill the remaining settings and translations.
+The following shape mirrors the durable browser-embed integration test. The host owns the content entry: it supplies the listing through `stableDocs` and the prepared document as the page's `prepared` prop; package defaults fill the remaining settings and translations.
 
 ```tsx title="src/browser-embed.tsx"
 /** @jsxRuntime automatic */
@@ -45,19 +45,28 @@ import catalog from "@takazudo/zudo-doc/catalog";
 import { createRouteContextPayload } from "@takazudo/zudo-doc/route-context-payload";
 import { createRouteContext } from "@takazudo/zudo-doc/route-context";
 import { createChrome } from "@takazudo/zudo-doc/chrome";
-import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import type { DocPageEntry, PreparedDocEntry } from "@takazudo/zudo-doc/doc-page-props";
 
+// The listing shape a zfb content view returns, plus the prepared document
+// the page renders. The host builds both itself.
 const entry = {
-  id: "guides/browser-embed",
-  slug: "guides/browser-embed",
+  ref: Object.freeze({ collection: "docs", id: "guides/browser-embed", revision: "host" }),
   collection: "docs",
-  module_specifier: "guides/browser-embed.mdx",
+  id: "guides/browser-embed",
   data: {
     title: "Browser embed",
     description: "Rendered entirely in a browser bundle",
   },
-  Content: () => <p>This content came from the host.</p>,
+  format: "mdx",
+  path: "guides/browser-embed.mdx",
+  digest: "sha256:guides/browser-embed",
 } as unknown as DocPageEntry;
+const prepared = {
+  meta: entry,
+  Content: () => <p>This content came from the host.</p>,
+  headings: [],
+  representation: "static",
+} as unknown as PreparedDocEntry;
 
 const payload = createRouteContextPayload({
   siteTitle: "Browser Docs",
@@ -83,6 +92,7 @@ const page = chrome.renderDocPage(
   {
     kind: "entry",
     entry,
+    prepared,
     breadcrumbs: [{ label: "Browser embed" }],
     prev: null,
     next: null,
@@ -105,9 +115,9 @@ document.querySelector("#browser-embed-root")!.innerHTML = html;
 
 This is the public SDK rendering proof used by the browser-embed fixture, not a replacement island bootloader. `renderToString` consumes zudo-react descriptions; it cannot render Preact nodes. The public testing helper supplies a temporary fixed-target identity context for this proof and restores it afterward. Rendering chrome that constructs islands without such a context throws `ZR_ISLAND_IDENTITY`. These HTML markers alone do not activate islands: a production embed must supply a supported discovery/activation integration, or restrict its surface to static components. Do not copy a private serializer or claim this fixture provides full browser interactivity.
 
-## The `createRouteContext` boundary still resolves zfb
+## `createRouteContext` has no runtime zfb edge
 
-`@takazudo/zudo-doc/route-context` still has a static import edge to `@takazudo/zfb/content`, even when the host passes its own `stableDocs` function. A browser bundler must therefore be able to resolve that peer subpath, or explicitly alias it to a compatible stub. Injecting `stableDocs` changes what runs; it does not remove the static dependency from the bundle graph.
+`@takazudo/zudo-doc/route-context` does not import `@takazudo/zfb/content` at run time. The docs reach it only through the `stableDocs` function you pass, so a browser bundle needs no alias or stub for that subpath. Its type declarations still name zfb's content types (`EntryMeta`, `PreparedEntry`), so type-checking the host requires `@takazudo/zfb` to be installed.
 
 The strictly graph-clean subpaths, guarded across both their runtime and declaration graphs, are:
 
@@ -115,7 +125,7 @@ The strictly graph-clean subpaths, guarded across both their runtime and declara
 - `@takazudo/zudo-doc/theme-packs-registry`
 - `@takazudo/zudo-doc/site-schema`
 
-`@takazudo/zudo-doc/catalog` is also browser-safe generated data with no filesystem access at import time. Do not describe `createRouteContext` itself as graph-clean until its zfb content edge is removed.
+`@takazudo/zudo-doc/catalog` is also browser-safe generated data with no filesystem access at import time. `createRouteContext` is not in that list, because its declaration graph still reaches zfb.
 
 ## 3. Layer a theme pack
 

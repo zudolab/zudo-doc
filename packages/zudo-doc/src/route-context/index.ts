@@ -1,21 +1,21 @@
-// route-context — public `createRouteContext(payload)` builder (epic Collapse
-// Wiring Shells #2420, CTX #2423; promoted from `routes/_context.ts`).
+// route-context — public `createRouteContext(payload, corpus)` builder (epic
+// Collapse Wiring Shells #2420, CTX #2423; promoted from `routes/_context.ts`).
 //
 // Rebuilds the FULL runtime route context from the SERIALIZABLE payload
 // (`settings`, `translations`, `tagVocabulary`, `colorSchemes`) by calling the
 // already-importable package factories — never raw host functions, never `@/`
-// aliases. The package route entrypoints reach this through the thin
-// `routes/_context.ts` shim (which feeds it the `virtual:zudo-doc-route-context`
-// payload and re-exports the named bindings); the host (HOSTCOLLAPSE wave) will
-// call it directly with its own serializable payload + content bridge.
+// aliases.
 //
-// PURE FUNCTION — it takes the payload as an argument (it does NOT import the
-// virtual module) and takes the content-bridge handle as an optional parameter
-// whose default is the package `stableDocs` (reads `@takazudo/zfb/content`).
-// This builder is NOT in the preset eval graph (preset.ts does not import it),
-// so its `@takazudo/zfb/content` dependency never touches the node-free config
-// surface guarded by the preset eval-graph test.
+// CONTENT: the context reads docs through an explicit `DocsCorpus` loaded from
+// the zfb `ContentView` a page receives as `ctx.content` (see
+// `../docs-corpus`). Pages normally use `createRouteContextLoader(payload)`,
+// which loads the corpus from the view and returns one context per content
+// revision; `createRouteContext` itself is synchronous and takes the corpus
+// (or any `{ stableDocs }` bridge, e.g. a test fixture) directly.
+//
+// This builder is NOT in the preset eval graph (preset.ts does not import it).
 
+import type { ContentView, StaticPropsContext } from "@takazudo/zfb/content";
 import type {
   RouteContext,
   RouteContextPayload,
@@ -46,9 +46,15 @@ import {
   createRouteEnumerators,
   type RouteEnumeratorsContext,
 } from "../route-enumerators/index.js";
-import type { DocNavNode, DocPageEntry } from "../doc-page-props/index.js";
-import type { HeadingItem } from "../extract-headings/index.js";
-import { stableDocs as defaultStableDocs } from "../routes/_docs-helpers.js";
+import type {
+  DocNavNode,
+  DocPageEntry,
+  DocRouteProps,
+  HeadingItem,
+  PreparedDocEntry,
+} from "../doc-page-props/index.js";
+import { selectTocHeadings } from "../extract-headings/index.js";
+import { loadDocsCorpus, type DocsBridge, type DocsCorpus } from "../docs-corpus/index.js";
 import {
   isNavVisible,
   buildNavTree,
@@ -65,30 +71,27 @@ export type {
   TagInfo,
 } from "../factory-context/index.js";
 
-/** A content-bridge handle: identity-stable, draft-filtered docs loader. */
-export type ContentBridge = (collectionName: string) => DocPageEntry[];
+export type { DocsBridge, DocsCorpus } from "../docs-corpus/index.js";
+export { docsCollectionNames, loadDocsCorpus } from "../docs-corpus/index.js";
 
-export interface CreateRouteContextOptions {
-  /**
-   * The content-bridge handle (`stableDocs`). Default: the package
-   * `stableDocs` from `routes/_docs-helpers` (reads `@takazudo/zfb/content`,
-   * snapshot-anchored for per-build identity stability). The host may inject
-   * its own content loader here.
-   */
-  stableDocs?: ContentBridge;
+/**
+ * The docs source a route context reads: identity-stable, draft-filtered
+ * entries per collection name. A loaded {@link DocsCorpus} satisfies it.
+ */
+export interface RouteContextDocs {
+  readonly stableDocs: DocsBridge;
 }
 
 /**
- * Reconstruct the full runtime route context from the serializable payload.
- * Called ONCE per build (the route entrypoints share the returned singleton via
- * the `routes/_context.ts` module), so the memoized closures inside
- * (`createNavSourceDocs` / `createDocRouteEntries` / `createRouteEnumerators`)
- * and the snapshot-anchored `stableDocs` keep array identity stable across all
- * routes.
+ * Reconstruct the full runtime route context from the serializable payload and
+ * one docs corpus. Every memoized closure inside (`createNavSourceDocs` /
+ * `createDocRouteEntries` / `createRouteEnumerators`) is scoped to the
+ * returned context, so build one context per content revision — which
+ * {@link createRouteContextLoader} does.
  */
 export function createRouteContext<S extends Settings = Settings>(
   payload: RouteContextPayload<S>,
-  options: CreateRouteContextOptions = {},
+  docs: RouteContextDocs,
 ): RouteContext<S> {
   const assetManifest = payload.assetManifest ?? null;
   const settings = payload.settings;
@@ -105,7 +108,7 @@ export function createRouteContext<S extends Settings = Settings>(
   // head-with-defaults' `!== null` inert-guard and throws
   // `themePackVersionMap(undefined)` at SSR. ADR Decision 2: omit = inert.
   const themePackRegistry = payload.themePackRegistry ?? null;
-  const stableDocs: ContentBridge = options.stableDocs ?? defaultStableDocs;
+  const stableDocs: DocsBridge = docs.stableDocs;
 
   // ── i18n ────────────────────────────────────────────────────────────────
   const defaultLocale: string = settings.defaultLocale;
@@ -175,15 +178,15 @@ export function createRouteContext<S extends Settings = Settings>(
 
   function collectTags(
     entries: ReadonlyArray<{
-      slug: string;
+      id: string;
       data: { slug?: string; title?: string; description?: string; tags?: string[] };
     }>,
-    slugFn: (entrySlug: string, data: { slug?: string }) => string,
+    slugFn: (entryId: string, data: { slug?: string }) => string,
   ): Map<string, TagInfo> {
     const tagMap = new Map<string, TagInfo>();
     for (const entry of entries) {
       const rawTags = entry.data.tags ?? [];
-      const slug = slugFn(entry.slug, entry.data);
+      const slug = slugFn(entry.id, entry.data);
       const seen = new Set<string>();
       for (const raw of rawTags) {
         const resolved = resolveTagBound(raw);
@@ -267,4 +270,69 @@ export function createRouteContext<S extends Settings = Settings>(
     ...docRouteEntries,
     ...routeEnumerators,
   } as unknown as RouteContext<S>;
+}
+
+/** How many content revisions a route-context loader keeps contexts for. */
+const LOADER_REVISIONS = 4;
+
+/**
+ * Create a loader that returns the route context for a page's content view:
+ * `const routeCtx = await loadRouteContext(ctx.content)`. The docs corpus is
+ * re-listed from the view on every call (so the dev content observer records
+ * the page's collection reads), and the context is reused for every view of
+ * the same revision, so the per-context memos stay warm across a build.
+ */
+export function createRouteContextLoader<S extends Settings = Settings>(
+  payload: RouteContextPayload<S>,
+): (content: ContentView) => Promise<RouteContext<S>> {
+  const byRevision = new Map<string, RouteContext<S>>();
+  return async (content) => {
+    const corpus = await loadDocsCorpus(content, payload.settings);
+    const cached = byRevision.get(corpus.revision);
+    if (cached !== undefined) return cached;
+    const routeCtx = createRouteContext(payload, corpus);
+    byRevision.set(corpus.revision, routeCtx);
+    if (byRevision.size > LOADER_REVISIONS) {
+      const oldest = byRevision.keys().next().value;
+      if (oldest !== undefined) byRevision.delete(oldest);
+    }
+    return routeCtx;
+  };
+}
+
+/** TOC depth settings `prepareDocPage` applies to the prepared headings. */
+export interface DocPageTocSettings {
+  readonly tocMinDepth?: number;
+  readonly tocMaxDepth?: number;
+}
+
+/** Props a doc route's `getStaticProps` adds for an entry page. */
+export interface PreparedDocPageProps {
+  prepared: PreparedDocEntry;
+  headings: HeadingItem[];
+}
+
+/**
+ * The doc routes' `getStaticProps` step: prepares the matched entry's document
+ * through the request's view and derives its TOC headings from the compiler's
+ * heading list. Auto-index pages have no document and add nothing.
+ *
+ * ```ts
+ * export const getStaticProps = (ctx: StaticPropsContext) =>
+ *   getDocPageStaticProps(ctx, settings);
+ * ```
+ */
+export async function getDocPageStaticProps(
+  ctx: Pick<StaticPropsContext, "content" | "props">,
+  toc: DocPageTocSettings,
+): Promise<{ props: PreparedDocPageProps | Record<string, never> }> {
+  const props = ctx.props as unknown as DocRouteProps;
+  if (props.kind !== "entry") return { props: {} };
+  const prepared = await ctx.content.prepare<DocPageEntry["data"]>(props.entry.ref);
+  return {
+    props: {
+      prepared,
+      headings: selectTocHeadings(prepared.headings, toc),
+    },
+  };
 }

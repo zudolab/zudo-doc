@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Generated doc-route stubs (`pages/docs/[[...slug]].tsx` and the i18n locale stub) read docs from zfb's per-request content view through `createChromeLoader`, and prepare each document in `getStaticProps`. This requires the next zfb release.
+
 ## [14.0.0] - 2026-11-24
 
 ### Breaking Changes

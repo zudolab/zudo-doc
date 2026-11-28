@@ -2,17 +2,14 @@ import { Island } from "@takazudo/zfb";
 // routes/_chrome — thin chrome shim for the package-owned route entrypoints
 // (epic Package-First Finale #2356, A1 #2361).
 //
-// The chrome wiring was PROMOTED to the public, shared
-// `createChrome(context, hostBindings)` builder
-// (`@takazudo/zudo-doc/chrome`, CTX #2423). This module is now just the seam
-// that calls it ONCE with the reconstructed route context and the single
-// DocHistory host binding needed for island registration (see below) — every
-// OTHER host-bound slot resolves to its package-default stub, so the injected
-// package-routes render stays byte-identical. The host (HOSTCOLLAPSE wave) will
-// call `createChrome` directly with its full real bindings.
+// The chrome wiring is the public, shared `createChrome(context, hostBindings)`
+// builder (`@takazudo/zudo-doc/chrome`, CTX #2423). This module is the seam
+// that binds its page loader to the route-context payload and the host
+// bindings (see below): `await loadPage(ctx.content)` returns the route context
+// and chrome for the request's content revision.
 
-import { routeCtx } from "./_context.js";
-import { createChrome } from "../chrome/index.js";
+import { ctx } from "./_context.js";
+import { createChromeLoader } from "../chrome/index.js";
 import { DocHistoryBoundary as DocHistory } from "../doc-history-area/index.js";
 import type { DocNavNode } from "../site-schema/types.js";
 // Imported via the BARE published subpath rather than a relative
@@ -79,7 +76,8 @@ function ConfiguredDesignTokenPanelBoundary() {
   return <><Island when="load"><ConfiguredDesignTokenPanelBootstrap /></Island></>;
 }
 
-const chrome = createChrome(routeCtx, {
+/** Route context + chrome for a request's content view. */
+export const loadPage = createChromeLoader(ctx, {
   ...defineChromeBindings({
     DesignTokenPanelBootstrap: ConfiguredDesignTokenPanelBoundary,
   }),
@@ -87,25 +85,4 @@ const chrome = createChrome(routeCtx, {
   ...defineChromeBindings({ DocHistory }),
 });
 
-export const {
-  composeMetaTitle,
-  HeadWithDefaults,
-  HeaderWithDefaults,
-  FooterWithDefaults,
-  SidebarWithDefaults,
-  renderDocPage,
-  VersionsPageView,
-  collectTagMapForLocale,
-  TagDetailPageView,
-  TagsIndexPageView,
-  SiteTreeNavWrapper,
-  BodyEndIslands,
-  HomePageView,
-  AssetPageView,
-  AssetIndexPageView,
-} = chrome;
-
-// The doc-route-entries builder lives on the route context; the doc entrypoints
-// import it from this chrome module so they reach a single barrel.
-export { buildDocRouteEntries } from "./_context.js";
 export type { DocNavNode };

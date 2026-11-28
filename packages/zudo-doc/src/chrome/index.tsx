@@ -28,6 +28,9 @@ import type {
   FactoryComponents,
 } from "../factory-context/index.js";
 import type { Settings } from "../settings.js";
+import type { ContentView } from "@takazudo/zfb/content";
+import type { RouteContextPayload } from "../route-context-payload/types.js";
+import { createRouteContextLoader } from "../route-context/index.js";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import type { HeaderWithDefaultsProps } from "../header-with-defaults/index.js";
@@ -60,7 +63,11 @@ export function createChrome<S extends Settings = Settings>(
   hostBindings: ChromeHostBindings = {},
 ) {
   const components: FactoryComponents = {};
-  const ctx: ChromeContext<S> = { ...context, components, hostBindings };
+  const { routeBindings, ...staticBindings } = hostBindings;
+  const bindings: ChromeHostBindings = routeBindings
+    ? { ...staticBindings, ...routeBindings(context as unknown as RouteContext) }
+    : staticBindings;
+  const ctx: ChromeContext<S> = { ...context, components, hostBindings: bindings };
 
   const composeMetaTitle = deriveComposeMetaTitle(ctx);
   const HeadWithDefaults = createHeadWithDefaults(ctx);
@@ -117,3 +124,32 @@ export function createChrome<S extends Settings = Settings>(
 
 /** The wired page-chrome surface returned by {@link createChrome}. */
 export type Chrome = ReturnType<typeof createChrome>;
+
+/** A page's route context and chrome for one content revision. */
+export interface PageChrome<S extends Settings = Settings> {
+  routeCtx: RouteContext<S>;
+  chrome: Chrome;
+}
+
+/**
+ * Create a loader for page modules: `await loadPage(ctx.content)` returns the
+ * route context for the request's content view plus the chrome built over it.
+ * Both are reused for every view of the same content revision (see
+ * `createRouteContextLoader`).
+ */
+export function createChromeLoader<S extends Settings = Settings>(
+  payload: RouteContextPayload<S>,
+  hostBindings: ChromeHostBindings = {},
+): (content: ContentView) => Promise<PageChrome<S>> {
+  const loadRouteContext = createRouteContextLoader(payload);
+  const chromes = new WeakMap<RouteContext<S>, Chrome>();
+  return async (content) => {
+    const routeCtx = await loadRouteContext(content);
+    let chrome = chromes.get(routeCtx);
+    if (chrome === undefined) {
+      chrome = createChrome(routeCtx, hostBindings);
+      chromes.set(routeCtx, chrome);
+    }
+    return { routeCtx, chrome };
+  };
+}

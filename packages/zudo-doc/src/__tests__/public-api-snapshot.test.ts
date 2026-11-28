@@ -411,6 +411,7 @@ describe("chrome customization public type snapshots", () => {
         "loadTagsForLocale",
         "docContentHeaderExtras",
         "homeExtras",
+        "routeBindings",
       ]
     `);
   });

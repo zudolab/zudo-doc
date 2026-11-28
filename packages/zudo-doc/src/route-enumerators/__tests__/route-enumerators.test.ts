@@ -161,8 +161,8 @@ describe("asset route enumeration", () => {
 });
 
 describe("sitemap entries (#4784)", () => {
-  function doc(slug: string, data: Record<string, unknown> = {}) {
-    return { slug, data: { title: slug, ...data } };
+  function doc(id: string, data: Record<string, unknown> = {}) {
+    return { id, data: { title: id, ...data } };
   }
 
   const collections: Record<string, ReturnType<typeof doc>[]> = {
@@ -262,8 +262,8 @@ describe("sitemap entries (#4784)", () => {
 });
 
 describe("locale alternates (#4787)", () => {
-  function doc(slug: string, data: Record<string, unknown> = {}) {
-    return { slug, data: { title: slug, ...data } };
+  function doc(id: string, data: Record<string, unknown> = {}) {
+    return { id, data: { title: id, ...data } };
   }
 
   const collections: Record<string, ReturnType<typeof doc>[]> = {
