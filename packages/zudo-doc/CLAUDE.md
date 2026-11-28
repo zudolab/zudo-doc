@@ -312,7 +312,9 @@ spreads it into `defineConfig` and keeps only the shell fields it still owns
   seam spec for the `@takazudo/zudo-doc/plugins/routes` plugin + `routes/*`
   entrypoints (virtual module carries serializable `settings`/`translations`/
   `tagVocabulary`; everything callable is an importable package subpath; package
-  routes use `@takazudo/zfb/content`, not the host `zfb/content` tsconfig alias).
+  routes read docs from the per-request `ctx.content` view that zfb passes to
+  `paths`, `getStaticProps` and the page; they import only types from
+  `@takazudo/zfb/content`, never a module-level collection reader).
 
 <span id="shipped-css-artifacts-six-static-one-compiled" />
 
@@ -536,7 +538,7 @@ specifier end-to-end.
    does this on purpose, unlike the pre-#2656 template which excludes
    `pages/` and so never typechecked it) and `pages/` contains a file that
    imports one of these virtuals directly (e.g. a `pages/index.tsx` re-export
-   stub calling `createRouteContext(routeContext)`).
+   stub calling `createChromeLoader(routeContext, chromeBindings)`).
    - **GENERATED, not hand-authored — no sync duty.** Built from the single
      source of truth `src/routes/_virtual.d.ts` by
      `scripts/copy-virtual-modules.mjs` (tsup `onSuccess`), which prepends a

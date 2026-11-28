@@ -110,7 +110,7 @@ the package export). `src/chrome-bindings.tsx` is the host's real chrome-binding
 module (SearchWidget, DocHistory, frontmatter renderers, …), wired via the
 `chromeBindingsModule` setting in the copied `zfb.config.ts`; each fixture gets its
 own copy so the doc-route stubs under the copied `pages/` (which all call
-`createChrome(routeCtx, chromeBindings)`) resolve real bindings instead of the
+`createChromeLoader(routeContext, chromeBindings)`) resolve real bindings instead of the
 package's empty-object default — this is what makes the smoke fixture's
 doc-history specs work.
 
