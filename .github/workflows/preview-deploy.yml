@@ -203,7 +203,7 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy:
     name: Deploy Preview
-    needs: [build-site, build-history]
+    needs: [build-site, build-history, html-validate]
     runs-on: ubuntu-latest
     # 15 (not 10): the four retrying post-deploy fetches (root-asset gate,
     # public-asset gate, and the CSS-shape action's two) each sleep for up to 90s
