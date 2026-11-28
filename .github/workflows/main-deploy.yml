@@ -260,7 +260,7 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy:
     name: Deploy to Cloudflare Workers
-    needs: [build-site, build-history]
+    needs: [build-site, build-history, html-validate]
     runs-on: ubuntu-latest
     # 15 (not 10): the four retrying post-deploy fetches (root-asset gate,
     # public-asset gate, and the CSS-shape action's two) each sleep for up to 90s
@@ -393,7 +393,7 @@ jobs:
   # ---------------------------------------------------------------------------
   notify:
     name: Deploy Notification
-    needs: [build-site, build-history, deploy]
+    needs: [build-site, build-history, html-validate, deploy]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -406,6 +406,7 @@ jobs:
           RAW_COMMIT_MSG: ${{ github.event.head_commit.message }}
           BUILD_SITE_RESULT: ${{ needs.build-site.result }}
           BUILD_HISTORY_RESULT: ${{ needs.build-history.result }}
+          HTML_VALIDATE_RESULT: ${{ needs.html-validate.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
           GITHUB_SHA_VAL: ${{ github.sha }}
           SERVER_URL: ${{ github.server_url }}
@@ -418,6 +419,8 @@ jobs:
             STATUS="zudo-doc deploy failed (site build)"
           elif [ "$BUILD_HISTORY_RESULT" = "failure" ]; then
             STATUS="zudo-doc deploy failed (history build)"
+          elif [ "$HTML_VALIDATE_RESULT" = "failure" ]; then
+            STATUS="zudo-doc deploy failed (HTML validation)"
           elif [ "$DEPLOY_RESULT" = "failure" ]; then
             STATUS="zudo-doc deploy failed (deploy)"
           else
