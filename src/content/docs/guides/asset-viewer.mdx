@@ -222,7 +222,9 @@ Whether the rail is collapsed or expanded is remembered by the browser and resto
 
 ## Development behavior
 
-Editing an existing asset refreshes its viewer during `pnpm dev`. Adding, removing, or renaming an asset changes the watch set, which is pre-enumerated when the plugin starts, and requires restarting `pnpm dev`. Until then, the assets index also remains stale. Adding the first document link to an asset requires a restart so the link graph and requested excerpts can be rebuilt.
+While `pnpm dev` is running, adding, editing, removing, or renaming an asset refreshes its viewer and the index when that asset directory already existed at startup. The same refresh covers a sidecar beside the asset, and a document link or excerpt under a content directory that existed at startup, including the first link to an asset.
+
+Creating the asset directory, or a content directory, after `pnpm dev` has started still requires a restart. The dev server does not create those directories.
 
 Use `pnpm dev:stable` when you are adding or reorganizing files frequently; it uses the build-then-serve development mode.
 

@@ -26,7 +26,7 @@
 // `@takazudo/zudo-doc/chrome` silently regains its routes-plugin coupling.
 
 import { describe, expect, it, afterEach } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -44,7 +44,10 @@ function makeCtx(
   pluginOptions: Record<string, unknown> = {},
 ) {
   const virtualModules = new Map<string, () => string | Promise<string>>();
-  const virtualOptions = new Map<string, { watchFiles?: string[] } | undefined>();
+  const virtualOptions = new Map<
+    string,
+    { watchFiles?: string[]; watchDirectories?: { path: string; include?: string[]; exclude?: string[] }[] } | undefined
+  >();
   const injectedRoutes: Array<{ pattern: string; entrypoint: string; opts?: { prerender?: boolean } }> = [];
   const warnings: string[] = [];
   const ctx = {
@@ -63,7 +66,10 @@ function makeCtx(
     addVirtualModule(
       specifier: string,
       loader: () => string | Promise<string>,
-      options?: { watchFiles?: string[] },
+      options?: {
+        watchFiles?: string[];
+        watchDirectories?: { path: string; include?: string[]; exclude?: string[] }[];
+      },
     ) {
       virtualModules.set(specifier, loader);
       virtualOptions.set(specifier, options);
@@ -740,7 +746,9 @@ describe("routes plugin — asset viewer virtual modules", () => {
   it("shares one fresh snapshot and identical absolute file watches across both loaders", async () => {
     const projectRoot = makeProjectRoot();
     const assetRoot = join(projectRoot, "public", "assets");
+    const docsRoot = join(projectRoot, "src", "content", "docs");
     mkdirSync(assetRoot, { recursive: true });
+    mkdirSync(docsRoot, { recursive: true });
     const assetFile = join(assetRoot, "a.js");
     writeFileSync(assetFile, "const a = 1;\n");
     process.env.SKIP_DOC_HISTORY = "1";
@@ -752,7 +760,7 @@ describe("routes plugin — asset viewer virtual modules", () => {
         assetViewer: true,
         assetViewerDir: "assets",
         assetViewerRoutePrefix: "files",
-        assetViewerExclude: [],
+        assetViewerExclude: ["skip/**"],
         docsDir: "src/content/docs",
       },
     );
@@ -764,12 +772,17 @@ describe("routes plugin — asset viewer virtual modules", () => {
       [...virtualModules.keys()].indexOf("virtual:zudo-doc-route-context"),
     );
 
-    expect(virtualOptions.get("virtual:zudo-doc-asset-bodies")?.watchFiles).toEqual([
-      assetFile,
-    ]);
-    expect(virtualOptions.get("virtual:zudo-doc-route-context")?.watchFiles).toEqual([
-      assetFile,
-    ]);
+    const expectedWatch = [
+      { path: assetRoot, exclude: ["skip/**"] },
+      { path: docsRoot, include: ["*.md", "*.mdx", "**/*.md", "**/*.mdx"] },
+    ];
+    expect(virtualOptions.get("virtual:zudo-doc-asset-bodies")?.watchDirectories).toEqual(
+      expectedWatch,
+    );
+    expect(virtualOptions.get("virtual:zudo-doc-route-context")?.watchDirectories).toEqual(
+      expectedWatch,
+    );
+    expect(virtualOptions.get("virtual:zudo-doc-asset-bodies")?.watchFiles).toBeUndefined();
 
     // zfb may request the generic context before the route-only bodies module.
     // That order must still seed the highlighter and settle without deadlock.
@@ -785,6 +798,30 @@ describe("routes plugin — asset viewer virtual modules", () => {
     ]);
     expect(refreshedBodies).toContain('"bytes":19');
     expect(refreshedContext).toContain('"bytes":19');
+
+    const added = join(assetRoot, "nested", "b.js");
+    mkdirSync(join(assetRoot, "nested"), { recursive: true });
+    writeFileSync(added, "export const b = 2;\n");
+    const withAdded = await bodies();
+    expect(withAdded).toContain("nested/b.js");
+  });
+
+  it("does not register or create an asset root that is missing at setup", async () => {
+    const projectRoot = makeProjectRoot();
+    const { ctx, virtualOptions } = makeCtx(
+      projectRoot,
+      { base: "/", trailingSlash: true },
+      {
+        packageOwnedRoutes: true,
+        assetViewer: true,
+        assetViewerDir: "assets",
+        assetViewerRoutePrefix: "files",
+        assetViewerExclude: ["skip/**"],
+      },
+    );
+    await routesPlugin.setup!(ctx as never);
+    expect(existsSync(join(projectRoot, "public", "assets"))).toBe(false);
+    expect(virtualOptions.get("virtual:zudo-doc-asset-bodies")?.watchDirectories).toBeUndefined();
   });
 });
 

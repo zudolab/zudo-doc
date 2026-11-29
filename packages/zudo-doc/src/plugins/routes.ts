@@ -87,7 +87,6 @@ import { loadThemePackRegistry } from "../theme-packs-registry/load-registry.js"
 import { resolveEnabledPacks } from "../theme-packs-registry/index.js";
 import type { ThemePackRegistry } from "../theme-packs-registry/index.js";
 import { derivePagesCandidates } from "./route-pages-candidates.js";
-import { scanAssets } from "./internal/asset-viewer/scan.js";
 import { buildAssetSnapshot } from "./internal/asset-viewer/build.js";
 import type { AssetLinkContentRoot } from "./internal/asset-viewer/link-graph.js";
 
@@ -397,6 +396,22 @@ function withBase(base: string, path: string): string {
   return `${prefix}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+type AssetWatchDirectory = {
+  path: string;
+  include?: string[];
+  exclude?: string[];
+};
+
+/** Absolute directory when it already exists. A missing path is not created. */
+function directoryIfPresent(path: string): string | undefined {
+  try {
+    return statSync(path).isDirectory() ? path : undefined;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
 function assetContentRoots(
   projectRoot: string,
   options: RoutesPluginOptions,
@@ -574,17 +589,35 @@ const plugin = definePlugin({
     const assetViewerDir = options.assetViewerDir ?? "assets";
     const assetViewerRoutePrefix = options.assetViewerRoutePrefix ?? "files";
     const assetViewerExclude = options.assetViewerExclude ?? [];
-    // `watchFiles` is a fixed registration-time option in zfb, so existing
-    // files require this one lightweight pre-enumeration. The expensive scan
-    // → probe → git → link → highlight snapshot remains loader-lazy below;
-    // preview skips even this enumeration because its loaders are inert.
-    const assetWatchFiles =
-      assetViewer && ctx.command !== "preview"
-        ? (await scanAssets(ctx.projectRoot, assetViewerDir, assetViewerExclude)).map(
-            (path) => join(ctx.projectRoot, "public", assetViewerDir, path),
-          )
-        : [];
     const contentRoots = assetContentRoots(ctx.projectRoot, options, settings);
+    // zfb 8 watches the directories themselves. The loader enumerates the
+    // current files on every run, so a file added after startup is visible
+    // without restarting. A root that does not exist at setup is not
+    // registered and is not created; that case still needs a restart.
+    // Preview loaders are inert, so they register no watches.
+    const assetWatchDirectories: AssetWatchDirectory[] = [];
+    const assetRoot =
+      assetViewer && ctx.command !== "preview"
+        ? directoryIfPresent(join(ctx.projectRoot, "public", assetViewerDir))
+        : undefined;
+    if (assetRoot) {
+      assetWatchDirectories.push({
+        path: assetRoot,
+        ...(assetViewerExclude.length > 0 ? { exclude: [...assetViewerExclude] } : {}),
+      });
+      for (const root of contentRoots) {
+        const present = directoryIfPresent(root.dir);
+        if (!present) continue;
+        assetWatchDirectories.push({
+          path: present,
+          include: ["*.md", "*.mdx", "**/*.md", "**/*.mdx"],
+        });
+      }
+    }
+    const assetWatchOptions =
+      assetWatchDirectories.length > 0
+        ? { watchDirectories: assetWatchDirectories }
+        : undefined;
     let snapshotPromise: ReturnType<typeof buildAssetSnapshot> | undefined;
     type HighlightCode = import("./internal/asset-viewer/highlight.js").HighlightCode;
     let resolveHighlightCode: ((value: HighlightCode) => void) | undefined;
@@ -595,7 +628,7 @@ const plugin = definePlugin({
       resolveHighlightCode = resolve;
       rejectHighlightCode = reject;
     });
-    if (assetViewer && assetWatchFiles.length === 0) {
+    if (assetViewer && !assetRoot) {
       highlightCodeReady = true;
       resolveHighlightCode?.(async () => {
         throw new Error("[asset-viewer] highlighting requested without an asset file");
@@ -660,7 +693,7 @@ const plugin = definePlugin({
     ctx.addVirtualModule(
       "virtual:zudo-doc-asset-bodies",
       assetBodiesLoader,
-      { watchFiles: assetWatchFiles },
+      assetWatchOptions,
     );
 
     // (1) Route-context virtual module — SERIALIZABLE DATA ONLY (Decision 1).
@@ -687,7 +720,7 @@ const plugin = definePlugin({
           })};\n`
         );
       },
-      { watchFiles: assetWatchFiles },
+      assetWatchOptions,
     );
 
     // (2) Chrome-bindings virtual module — the host-callables channel (#2501).
