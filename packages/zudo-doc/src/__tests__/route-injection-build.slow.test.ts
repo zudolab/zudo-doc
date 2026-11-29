@@ -1506,6 +1506,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // that identity makes each normalized page byte-identical. Raw bytes
   // additionally change only islands-b3c95463.js -> islands-be4eb485.js;
   // styles-8f862a7c.css is unchanged.
+  // 2026-11-29 re-baseline (content view + ZFB 8.0.0): local capture at
+  // 470888a9a. The same describe's content assertions pass. Native build
+  // identity is 0ea06e4a2eed5c4d (1/2/4 attributes). Raw lengths are 57073,
+  // 68036 and 79427. Asset names are islands-a7f5a26f.js and
+  // styles-44b6f341.css. The previous normalized HTML was not available to
+  // diff, so this refresh records the zfb 8 content-view build rather than
+  // claiming an identity-only residual.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
