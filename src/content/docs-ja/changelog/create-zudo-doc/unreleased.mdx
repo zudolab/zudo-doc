@@ -6,4 +6,4 @@ sidebar_position: 1069
 
 ### 破壊的変更
 
-- 生成されるドキュメントルートのスタブ（`pages/docs/[[...slug]].tsx` と i18n のロケール版スタブ）は、`createChromeLoader` を通して zfb がリクエストごとに渡すコンテンツビューからドキュメントを読み、各ドキュメントを `getStaticProps` で準備します。次の zfb リリースが必要です。
+- 生成されるドキュメントルートのスタブ（`pages/docs/[[...slug]].tsx` と i18n のロケール版スタブ）は、`createChromeLoader` を通して zfb がリクエストごとに渡すコンテンツビューからドキュメントを読み、各ドキュメントを `getStaticProps` で準備します。新規スキャフォールドは `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` を 8.0.0 に固定し、MCP プロジェクトは `@takazudo/zfb-adapter-cloudflare` も 8.0.0 に固定します。zfb 8.0.0 ファミリが必要です。
