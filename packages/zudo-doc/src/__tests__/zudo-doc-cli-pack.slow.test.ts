@@ -39,22 +39,12 @@ describe("installed zudo-doc check images bin", () => {
     tempDirs.push(consumer);
     writeFileSync(
       join(consumer, "package.json"),
-      JSON.stringify({
-        name: "zudo-doc-cli-consumer",
-        private: true,
-        version: "1.0.0",
-        // The bin loads theme-pack metadata through zod, a required peer.
-        dependencies: { zod: "^4.3.6" },
-      }) + "\n",
+      JSON.stringify({ name: "zudo-doc-cli-consumer", private: true, version: "1.0.0" }) + "\n",
     );
 
-    // zdtp 0.9.10 is an optional peer whose own zfb peer stops at ^7. npm's
-    // default peer resolution then selects zfb 7.2.0 and rejects this
-    // package's ^8.0.0 peer. The image scanner does not load zfb or zdtp.
-    // Drop --legacy-peer-deps once the published zdtp peer admits ^8.0.0.
     const install = run(
       "npm",
-      ["install", "--legacy-peer-deps", "--ignore-scripts", "--no-package-lock", "--no-audit", "--no-fund", tarball],
+      ["install", "--ignore-scripts", "--no-package-lock", "--no-audit", "--no-fund", tarball],
       consumer,
       180_000,
     );
