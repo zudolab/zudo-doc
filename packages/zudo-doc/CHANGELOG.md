@@ -15,12 +15,13 @@ The format is based on Keep a Changelog, and release notes are generated from th
 - Doc entries use zfb's `EntryMeta` shape: `entry.id` replaces `entry.slug`, and `entry.Content` moved to the page's `prepared.Content`. `DocPageEntryProps` adds `prepared`; `paths()` props use `DocRouteProps`.
 - The `loadTagsForLocale` binding is called as `loadTagsForLocale(lang, stableDocs)`. A new `routeBindings` slot returns bindings built from each content revision's route context, for replacements that read docs.
 - The history-server peer floor is `^15.0.0`.
+- The optional `@takazudo/zdtp` peer is `^0.10.0` only. Versions 0.5 through 0.9 are outside the range. 0.10.0 requires zfb `^8.0.0` and Node.js `>=24`.
 
 ### Other Changes
 
 - Removed the persisted-focus settle script. zfb 8 keeps the final scroll position when a persisted element stays focused.
 - The asset viewer watches asset and content directories that exist when `pnpm dev` starts. Adding, removing, or renaming a file there refreshes the viewer without a restart. A directory created after startup still needs a restart.
-- The workspace uses `@takazudo/zdtp` 0.10.0. The peer range adds `^0.10.0`. 0.10.0 requires zfb `^8.0.0`.
+- The workspace uses `@takazudo/zdtp` 0.10.0.
 - Fixed sidebar scroll restoration when going Back or Forward between different sections. Each history entry keeps its own position.
 - Added **Copy Markdown** to article headers with an existing Markdown export, with site and page overrides and a manual-copy fallback.
 - Agent Markdown preserves code in indented tabs, renders standard admonitions, and follows SiteTreeNav grouping, order, and locale rules. The sitemap lists Git-derived update dates for indexed asset viewer pages when history is available.
