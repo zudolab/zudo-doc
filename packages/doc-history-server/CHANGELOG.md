@@ -8,7 +8,7 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ### Other Changes
 
-- No package-specific changes. This release keeps the package in lockstep with `@takazudo/zudo-doc` 15.0.0.
+- The package declares `engines.node` `>=24`, matching `@takazudo/zudo-doc` and `@takazudo/zdtp` 0.10.0. This release stays in lockstep with `@takazudo/zudo-doc` 15.0.0.
 
 ## [14.0.0] - 2026-11-24
 
