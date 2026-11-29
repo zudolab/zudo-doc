@@ -1,8 +1,8 @@
 // Package route entrypoint: /sitemap.xml — package-owned equivalent of
 // pages/sitemap.xml.tsx (epic Package-First Finale #2356, A1 #2361).
 //
-// URL enumeration is delegated to `enumerateSitemapEntries` (reconstructed in
-// `_context` from `@takazudo/zudo-doc/route-enumerators`) so the sitemap cannot
+// URL enumeration is delegated to `enumerateSitemapEntries` (on the route
+// context `loadPage(ctx.content)` returns) so the sitemap cannot
 // drift from the actual routes the page entrypoints build. Dormant unless
 // `settings.packageOwnedRoutes` is on (Decision 6 precedence still applies).
 //
@@ -10,8 +10,10 @@
 // read: chrome bindings for articles and the asset snapshot for file pages.
 // Routes without history omit `<lastmod>`.
 
+import type { PageContext } from "@takazudo/zfb/content";
 import { chromeBindings } from "virtual:zudo-doc-chrome-bindings";
-import { settings, enumerateSitemapEntries } from "./_context.js";
+import { settings } from "./_context.js";
+import { loadPage } from "./_chrome.js";
 
 export const frontmatter = { title: "Sitemap" };
 export const contentType = "application/xml";
@@ -25,7 +27,10 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export default function Sitemap(): string {
+export default async function Sitemap(
+  _props: unknown,
+  { content }: PageContext,
+): Promise<string> {
   if (!settings.sitemap) {
     // Package-owned injection (routes.ts) now gates `/sitemap.xml` on
     // `settings.sitemap` (#3931/#3933), so this branch is unreachable through
@@ -43,7 +48,8 @@ export default function Sitemap(): string {
 </urlset>`;
   }
 
-  const entries = enumerateSitemapEntries({
+  const { routeCtx } = await loadPage(content);
+  const entries = routeCtx.enumerateSitemapEntries({
     docHistoryMeta: settings.docHistory ? chromeBindings.docHistoryMeta : undefined,
   });
   const siteUrlBase = (settings.siteUrl ?? "").replace(/\/$/, "");

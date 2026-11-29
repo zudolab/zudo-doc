@@ -11,14 +11,14 @@
 //   - an entry with `category_no_page: true` carries category metadata only and
 //     emits NO route;
 //   - every category with children but no `index.mdx` emits one auto-index route;
-//   - each emitted route carries its breadcrumbs, prev/next, and headings
-//     already computed.
+//   - each emitted route carries its breadcrumbs and prev/next already
+//     computed. TOC headings are NOT computed here: they come from document
+//     preparation, which the page performs per request.
 //
 // MEMOIZATION: the result is memoized with the #1902 WeakMap pattern
 // (memoizeDerived keyed on the identity-stable `source.docs` array + a
-// per-route signature), so the expensive per-entry work — extractHeadings,
-// buildBreadcrumbs, prev/next resolution — runs ONCE per entry per build, not
-// once per entry per page (zfb re-invokes paths() once per built page).
+// per-route signature), so the expensive per-entry work — buildBreadcrumbs and
+// prev/next resolution — runs ONCE per entry per content revision.
 
 import { memoizeDerived } from "../nav-source-cache/index.js";
 import {
@@ -35,7 +35,6 @@ import type {
   DocEntryLike,
   DocNavNode,
   DocPageBaseProps,
-  HeadingItem,
   NavSourceDocs,
 } from "./types.js";
 import { validateNoteTrays } from "./note-tray-validate.js";
@@ -59,7 +58,7 @@ export interface DocRouteEntry<E extends DocEntryLike = DocEntryLike> {
    * Always false for autoIndex items.
    */
   isFallback: boolean;
-  /** Shared page props (kind/entry/autoIndex/breadcrumbs/prev/next/headings). */
+  /** Shared page props (kind/entry/autoIndex/breadcrumbs/prev/next). */
   props: DocPageBaseProps<E>;
 }
 
@@ -112,12 +111,10 @@ export interface DocRouteEntriesContext<E extends DocEntryLike = DocEntryLike> {
   getNavSectionForSlug: (slug: string) => string | undefined;
   /** Filter top-level nav nodes by a categoryMatch value. */
   getNavSubtree: (tree: DocNavNode[], categoryMatch?: string) => DocNavNode[];
-  /** Convert a content entry slug to a canonical route slug. */
-  toRouteSlug: (entrySlug: string) => string;
+  /** Convert a content entry id to a canonical route slug. */
+  toRouteSlug: (entryId: string) => string;
   /** Convert a canonical route slug to an optional-catchall params array. */
   toSlugParams: (slug: string) => string[];
-  /** Extract headings from a raw MDX body (bound to settings depth/strategy). */
-  extractHeadings: (body: string) => HeadingItem[];
 }
 
 /**
@@ -189,7 +186,6 @@ export function createDocRouteEntries<E extends DocEntryLike = DocEntryLike>(
   const getNavSubtree = ctx.getNavSubtree;
   const toRouteSlug = ctx.toRouteSlug;
   const toSlugParams = ctx.toSlugParams;
-  const extractHeadings = ctx.extractHeadings;
 
   function buildDocRouteEntries(args: BuildDocRouteEntriesArgs<E>): DocRouteEntry<E>[] {
     const { source, locale, routeSig, urlFor } = args;
@@ -215,7 +211,7 @@ export function createDocRouteEntries<E extends DocEntryLike = DocEntryLike>(
         // it in the nav tree but emit NO route for it.
         if (entry.data.category_no_page === true) continue;
 
-        const slug = entry.data.slug ?? toRouteSlug(entry.slug);
+        const slug = entry.data.slug ?? toRouteSlug(entry.id);
         const navSection = getNavSectionForSlug(slug);
         const subtree = getNavSubtree(tree, navSection);
 
@@ -236,7 +232,6 @@ export function createDocRouteEntries<E extends DocEntryLike = DocEntryLike>(
             breadcrumbs: buildBreadcrumbs(breadcrumbTree, slug, locale, urlFor),
             prev: rewriteNavHref(prevNode, urlFor),
             next: rewriteNavHref(nextNode, urlFor),
-            headings: extractHeadings(entry.body ?? ""),
           },
         });
       }
@@ -258,7 +253,6 @@ export function createDocRouteEntries<E extends DocEntryLike = DocEntryLike>(
             breadcrumbs: buildBreadcrumbs(breadcrumbTree, node.slug, locale, urlFor),
             prev: null,
             next: null,
-            headings: [],
           },
         });
       }

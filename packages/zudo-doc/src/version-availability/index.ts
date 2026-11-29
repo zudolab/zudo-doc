@@ -137,7 +137,7 @@ export function createGetUnavailableVersions(
       // A `category_no_page` entry carries category metadata only —
       // buildDocRouteEntries emits no route for it (mirrored here).
       if (d.data.category_no_page === true) continue;
-      slugs.add(d.data.slug ?? deps.toRouteSlug(d.slug));
+      slugs.add(d.data.slug ?? deps.toRouteSlug(d.id));
     }
     // Auto-generated category-index routes have no docs entry of their own.
     const tree = deps.buildNavTree(navDocs, locale, categoryMeta);

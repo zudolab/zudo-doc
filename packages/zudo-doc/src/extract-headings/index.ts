@@ -322,6 +322,28 @@ export function extractHeadings(
   return collectHeadings(body, lo, hi);
 }
 
+/**
+ * Select the TOC headings from the compiler's heading list (a prepared
+ * entry's `headings`), applying the same clamped depth window as
+ * {@link extractHeadings}. Headings without an id are skipped, as the
+ * renderer emits no anchor for them.
+ */
+export function selectTocHeadings(
+  headings: readonly HeadingItem[],
+  opts?: {
+    tocMinDepth?: number;
+    tocMaxDepth?: number;
+  },
+): HeadingItem[] {
+  const { lo, hi } = resolveDepthWindow(
+    opts?.tocMinDepth ?? 2,
+    opts?.tocMaxDepth ?? 4,
+  );
+  return headings
+    .filter((heading) => heading.slug !== "" && heading.depth >= lo && heading.depth <= hi)
+    .map(({ depth, slug, text }) => ({ depth, slug, text }));
+}
+
 /** All rendered h2–h6 IDs, including headings below the TOC depth window. */
 export function extractAllHeadingIds(body: string): string[] {
   return collectHeadings(body, 2, 6).map((heading) => heading.slug).filter(Boolean);

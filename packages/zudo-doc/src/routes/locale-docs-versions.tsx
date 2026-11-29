@@ -3,9 +3,10 @@
 // of pages/[locale]/docs/versions.tsx (A1 #2361). One route per non-default
 // locale; rendered by the shared package `VersionsPageView`.
 
+import type { PageContext } from "@takazudo/zfb/content";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import { settings } from "./_context.js";
-import { VersionsPageView } from "./_chrome.js";
+import { loadPage } from "./_chrome.js";
 
 export const frontmatter = { title: "Versions" };
 
@@ -17,6 +18,10 @@ interface PageProps {
   params: { locale: string };
 }
 
-export default function LocaleVersionsPage({ params }: PageProps): Child {
-  return <VersionsPageView locale={params.locale} />;
+export default async function LocaleVersionsPage(
+  { params }: PageProps,
+  { content }: PageContext,
+): Promise<Child> {
+  const { chrome } = await loadPage(content);
+  return <chrome.VersionsPageView locale={params.locale} />;
 }

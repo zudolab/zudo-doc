@@ -9,7 +9,7 @@
  *  4. No configured versions (`false` / empty array) returns `undefined`.
  *  5. The available-slug cache is keyed by BOTH locale and version — the
  *     same version slug resolves independently per locale.
- *  6. `d.data.slug ?? toRouteSlug(d.slug)` is the slug-mapping recipe used.
+ *  6. `d.data.slug ?? toRouteSlug(d.id)` is the slug-mapping recipe used.
  *  7. Route parity with real route generation (#3215 review fixes):
  *     - `category_no_page` entries are excluded (no route is emitted for them).
  *     - Auto-generated category-index nodes (no docs entry of their own) ARE
@@ -19,7 +19,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { h } from "@takazudo/zfb/zudo-react";
+import { makeDocEntry } from "../../__tests__/fixtures/doc-entry.js";
 import {
   createGetUnavailableVersions,
   serializeUnavailableVersions,
@@ -28,18 +28,12 @@ import {
 import type { VersionAvailabilityDeps, VersionAvailabilityNavSource } from "../index.js";
 import type { DocPageEntry } from "../../doc-page-props/index.js";
 
-/** Minimal-but-complete fake DocPageEntry (CollectionEntry<DocPageFrontmatter>). */
+/** Minimal-but-complete fake DocPageEntry (content-view EntryMeta). */
 function makeDoc(
-  slug: string,
+  id: string,
   data: Partial<DocPageEntry["data"]> = {},
 ): DocPageEntry {
-  return {
-    slug,
-    data: { title: slug, ...data },
-    body: "",
-    module_specifier: `${slug}.mdx`,
-    Content: () => h("div", {}),
-  } as DocPageEntry;
+  return makeDocEntry(id, data);
 }
 
 function makeNavSource(
@@ -114,11 +108,11 @@ describe("createGetUnavailableVersions — availability computation", () => {
     expect(result).toEqual(new Set(["v2"]));
   });
 
-  it("maps slugs via data.slug ?? toRouteSlug(entry.slug)", () => {
+  it("maps slugs via data.slug ?? toRouteSlug(entry.id)", () => {
     const resolveNavSource = () =>
       makeNavSource({
         docs: [
-          // No frontmatter override — falls back to toRouteSlug(entry.slug).
+          // No frontmatter override — falls back to toRouteSlug(entry.id).
           makeDoc("guides/index"),
           // Frontmatter override wins over the raw entry slug.
           makeDoc("internal-name", { slug: "custom-slug" }),

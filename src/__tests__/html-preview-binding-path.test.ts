@@ -38,7 +38,7 @@ describe("showcase HtmlPreview binding path", () => {
 
     for (const routeStub of showcaseRouteStubs) {
       const source = readFileSync(resolve(repoRoot, routeStub), "utf8");
-      expect(source).toContain("createChrome(routeCtx, chromeBindings)");
+      expect(source).toContain("createChromeLoader(payload, chromeBindings)");
     }
   });
 });

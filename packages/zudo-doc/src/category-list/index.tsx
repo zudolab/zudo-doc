@@ -35,7 +35,7 @@ export {
 
 /** Minimal doc shape read for tags and category-index detection. */
 export interface CategoryListSourceDoc {
-  slug: string;
+  id: string;
   data: { slug?: string; tags?: string[] };
 }
 
@@ -132,7 +132,7 @@ export function createCategoryListRenderer(deps: CategoryListDeps): CategoryList
 
     const bySlug = new Map<string, CategoryListSourceDoc>();
     for (const doc of navDocs) {
-      const routeSlug = doc.data.slug ?? deps.toRouteSlug(doc.slug);
+      const routeSlug = doc.data.slug ?? deps.toRouteSlug(doc.id);
       if (!bySlug.has(routeSlug)) bySlug.set(routeSlug, doc);
     }
     const resolveTag = deps.resolveTag ?? ((raw: string) => raw);
@@ -144,7 +144,7 @@ export function createCategoryListRenderer(deps: CategoryListDeps): CategoryList
         deps.docTags === false ? [] : (bySlug.get(slug)?.data.tags ?? []).map(resolveTag),
       isCategoryIndex: (slug) => {
         const doc = bySlug.get(slug);
-        return doc === undefined || doc.slug === "index" || doc.slug.endsWith("/index");
+        return doc === undefined || doc.id === "index" || doc.id.endsWith("/index");
       },
     });
 
@@ -159,7 +159,7 @@ export function createCategoryListRenderer(deps: CategoryListDeps): CategoryList
       resolution.status === "not-found" &&
       (source.categoryMeta.has(options.category) ||
         ((source.docs ?? []) as CategoryListSourceDoc[]).some((doc) => {
-          const routeSlug = doc.data.slug ?? deps.toRouteSlug(doc.slug);
+          const routeSlug = doc.data.slug ?? deps.toRouteSlug(doc.id);
           return routeSlug === options.category || routeSlug.startsWith(`${options.category}/`);
         }));
     if (knownCategory) {

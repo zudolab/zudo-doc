@@ -24,7 +24,7 @@
 //   real entry in package.json#exports (verified by #2370 + the no-src test).
 //
 // LEFT UNTOUCHED by the rewrite:
-//   - same-dir relatives (`./_context.js`, `./_chrome.js`, `./_docs-helpers.js`)
+//   - same-dir relatives (`./_context.js`, `./_chrome.js`)
 //     — these helpers ARE copied alongside the entrypoints into routes-src/.
 //   - the `virtual:zudo-doc-route-context` module (provided by the plugin).
 //   - existing bare specifiers (`@takazudo/zfb/content`, `@takazudo/*`, etc.).

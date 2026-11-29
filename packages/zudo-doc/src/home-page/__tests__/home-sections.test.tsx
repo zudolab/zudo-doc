@@ -106,9 +106,9 @@ const TREE: DocNavNode[] = [
 ];
 
 const DOCS = [
-  { slug: "guides/setup", data: { title: "Setup guide", description: "Install and configure." } },
-  { slug: "guides/deploy", data: { title: "Deploy", slug: "guides/deploy" } },
-  { slug: "reference/index", data: { title: "Reference", slug: "reference", category_no_page: true } },
+  { id: "guides/setup", data: { title: "Setup guide", description: "Install and configure." } },
+  { id: "guides/deploy", data: { title: "Deploy", slug: "guides/deploy" } },
+  { id: "reference/index", data: { title: "Reference", slug: "reference", category_no_page: true } },
 ];
 
 function makeView(sections: readonly HomeSection[] | undefined, settings: Record<string, unknown> = {}) {

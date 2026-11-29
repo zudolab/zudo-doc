@@ -94,11 +94,11 @@ export interface TagPagesDeps {
    */
   collectTags: (
     entries: TagPagesDocsEntry[],
-    slugFn: (entrySlug: string, data: { slug?: string }) => string,
+    slugFn: (entryId: string, data: { slug?: string }) => string,
   ) => Map<string, TagInfo>;
   /**
    * Identity-stable, draft-filtered docs array for a collection.
-   * Host passes `stableDocs` from `pages/lib/_nav-source-cache.ts`.
+   * Host passes the route context's `stableDocs` (the request's docs corpus).
    */
   stableDocs: (collectionName: string) => TagPagesDocsEntry[];
   /**
@@ -115,9 +115,9 @@ export interface TagPagesAPI {
    * Build the { tag → TagInfo } map for one locale, preserving each original
    * page's exact data path (see the module-header branch notes).
    *
-   * Memoized on the snapshot-anchored stableDocs identity (same pattern as
-   * _nav-source-cache) so the collection bridging and tag aggregation run once
-   * per locale per build rather than once per built tag page.
+   * Memoized on the identity of the corpus's stableDocs arrays (one per content
+   * revision), so tag aggregation runs once per locale per revision rather than
+   * once per built tag page.
    */
   collectTagMapForLocale: (locale: string) => Map<string, TagInfo>;
   /** Per-tag detail page (chip target). */

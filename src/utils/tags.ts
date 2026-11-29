@@ -49,13 +49,13 @@ export function resolvePageTags(rawTags: readonly string[]): string[] {
 
 export function collectTags(
   entries: DocPageEntry[],
-  slugFn: (entrySlug: string, data: { slug?: string }) => string,
+  slugFn: (entryId: string, data: { slug?: string }) => string,
 ): Map<string, TagInfo> {
   const tagMap = new Map<string, TagInfo>();
 
   for (const entry of entries) {
     const rawTags = entry.data.tags ?? [];
-    const slug = slugFn(entry.slug, entry.data);
+    const slug = slugFn(entry.id, entry.data);
 
     const seen = new Set<string>();
     for (const raw of rawTags) {

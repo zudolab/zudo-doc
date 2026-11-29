@@ -16,45 +16,22 @@
  *   (b) referential stability (memoization) across repeated identical calls
  *   (c) base-fallback behavior preserved when the version has NO locale config
  *
- * zfb/content (getCollection / getContentSnapshot) is a build-time runtime
- * module unavailable in Node, so it is mocked. `settings.versions` is mutated
- * per-test (and restored) rather than mocking the whole settings module — i18n
- * and the merge helpers read many other settings fields, so the real object is
- * kept intact and only `versions` is swapped.
+ * The docs come from a stub bridge handed to `createRouteContext` (pages read
+ * them from the request's zfb content view). The bridge returns the same array
+ * per collection name, as the content-view corpus does within one revision.
+ * `settings.versions` is mutated per-test (and restored) rather than mocking
+ * the whole settings module — i18n and the merge helpers read many other
+ * settings fields, so the real object is kept intact and only `versions` is
+ * swapped.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-
-// ---------------------------------------------------------------------------
-// zfb/content mock
-//
-// getContentSnapshot returns a stable snapshot whose per-collection arrays are
-// DISTINCT references. `stableDocs` (pages/lib/_nav-source-cache.ts) keys its
-// bridged-array WeakMap on `getContentSnapshot().collections[name]` as the
-// anchor object; with a snapshot installed it memoizes, giving the referential
-// stability this test asserts. Distinct anchor arrays per collection are
-// required — a shared array would collide in the WeakMap and make base + locale
-// resolve to the same bridged array.
-// ---------------------------------------------------------------------------
-
-const SNAPSHOT = {
-  collections: {
-    "docs-v-1.0": [{}],
-    "docs-v-1.0-ja": [{}],
-  } as Record<string, readonly unknown[]>,
-};
-
-vi.mock("@takazudo/zfb/content", () => ({
-  getCollection: vi.fn((_name: string) => []),
-  getContentSnapshot: vi.fn(() => SNAPSHOT),
-}));
-
-import { getCollection } from "@takazudo/zfb/content";
-const mockGetCollection = getCollection as ReturnType<typeof vi.fn>;
-
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import { createRouteContext, type RouteContext } from "@takazudo/zudo-doc/route-context";
 import { settings } from "@/config/settings";
 import type { VersionConfig } from "@/config/settings";
-import { resolveNavSource } from "../../../pages/lib/_nav-source-docs";
+import { routeContextPayload } from "../../../pages/lib/_route-context";
+import { makeDocEntry } from "../fixtures/doc-entry";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -62,10 +39,20 @@ import { resolveNavSource } from "../../../pages/lib/_nav-source-docs";
 
 type EntryData = { title?: string; slug?: string; unlisted?: boolean; draft?: boolean };
 
-/** Build a minimal collection entry. slug is the zfb raw slug (pre-bridge). */
-function makeEntry(slug: string, data: EntryData = {}) {
-  return { slug, data: { title: slug, ...data } };
+/** Build a minimal docs entry; `id` is the zfb entry id. */
+function makeEntry(id: string, data: EntryData = {}): DocPageEntry {
+  return makeDocEntry(id, data);
 }
+
+const collections: Record<string, DocPageEntry[]> = {
+  "docs-v-1.0-ja": [makeEntry("intro", { title: "JA intro" })],
+  "docs-v-1.0": [makeEntry("intro", { title: "EN intro" }), makeEntry("guide", { title: "EN guide" })],
+};
+const empty: DocPageEntry[] = [];
+
+let routeCtx: RouteContext;
+const resolveNavSource: RouteContext["resolveNavSource"] = (...args) =>
+  routeCtx.resolveNavSource(...args);
 
 const VERSION_WITH_JA: VersionConfig = {
   slug: "1.0",
@@ -84,15 +71,8 @@ let savedVersions: typeof settings.versions;
 
 beforeEach(() => {
   savedVersions = settings.versions;
-  mockGetCollection.mockReset();
-  mockGetCollection.mockImplementation((name: string) => {
-    if (name === "docs-v-1.0-ja") {
-      return [makeEntry("intro", { title: "JA intro" })];
-    }
-    if (name === "docs-v-1.0") {
-      return [makeEntry("intro", { title: "EN intro" }), makeEntry("guide", { title: "EN guide" })];
-    }
-    return [];
+  routeCtx = createRouteContext(routeContextPayload, {
+    stableDocs: (name) => collections[name] ?? empty,
   });
 });
 
@@ -114,7 +94,7 @@ describe("resolveNavSource — versioned + non-default locale (configured)", () 
       keepUnlisted: true,
     });
 
-    const slugs = docs.map((d) => d.data.slug ?? d.slug);
+    const slugs = docs.map((d) => d.data.slug ?? d.id);
     // "intro" comes from the JA collection; "guide" falls back to EN base.
     expect(slugs).toContain("intro");
     expect(slugs).toContain("guide");
@@ -155,11 +135,11 @@ describe("resolveNavSource — versioned + non-default locale (not configured)",
       keepUnlisted: true,
     });
 
-    const slugs = docs.map((d) => d.data.slug ?? d.slug);
+    const slugs = docs.map((d) => d.data.slug ?? d.id);
     // Raw EN base — both EN entries, with their EN titles, no JA override.
     expect(slugs).toContain("intro");
     expect(slugs).toContain("guide");
-    expect(docs.find((d) => (d.data.slug ?? d.slug) === "intro")?.data.title).toBe("EN intro");
+    expect(docs.find((d) => (d.data.slug ?? d.id) === "intro")?.data.title).toBe("EN intro");
     // Base single-collection case carries an empty localeSlugSet.
     expect(localeSlugSet.size).toBe(0);
   });

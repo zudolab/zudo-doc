@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Generated doc-route stubs (`pages/docs/[[...slug]].tsx` and the i18n locale stub) read docs from zfb's per-request content view through `createChromeLoader`, and prepare each document in `getStaticProps`. Fresh scaffolds pin `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and, for MCP projects, `@takazudo/zfb-adapter-cloudflare` at 8.0.0. This requires the ZFB 8.0.0 family.
+
 ## [14.0.0] - 2026-11-24
 
 ### Breaking Changes

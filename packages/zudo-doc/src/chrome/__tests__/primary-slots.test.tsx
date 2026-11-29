@@ -19,6 +19,7 @@ import { createChrome } from "../index.js";
 import { derivePrimaryChromeSlots } from "../primary-slots.js";
 import type { ChromeContext, RouteContext } from "../../factory-context/index.js";
 import { makeFakeChromeContext } from "../../__tests__/fixtures/fake-chrome-context.js";
+import { makeDocEntry, makePreparedEntry } from "../../__tests__/fixtures/doc-entry.js";
 import type { HeaderWithDefaultsProps } from "../../header-with-defaults/index.js";
 import type { SidebarWithDefaultsProps } from "../../sidebar-with-defaults/index.js";
 
@@ -190,14 +191,10 @@ describe("primary chrome replacement slots", () => {
     const vnode = chrome.renderDocPage(
       {
         kind: "entry",
-        entry: {
-          slug: "guides/custom-chrome",
-          id: "guides/custom-chrome",
-          collection: "docs",
-          data: { title: "Custom chrome" },
-          module_specifier: "guides/custom-chrome.mdx",
+        entry: makeDocEntry("guides/custom-chrome", { title: "Custom chrome" }),
+        prepared: makePreparedEntry(makeDocEntry("guides/custom-chrome"), {
           Content: () => <div data-route-content>Body</div>,
-        },
+        }),
         breadcrumbs: [{ label: "Custom chrome" }],
         prev: null,
         next: null,

@@ -127,7 +127,7 @@ describe("createRouteContext canonical tag aggregation", () => {
     const tags = ctx.collectTags(
       [
         {
-          slug: "guide",
+          id: "guide",
           data: {
             title: "Guide",
             tags: ["type:tutorial", "tutorials", "type:tutorial"],

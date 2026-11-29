@@ -413,13 +413,13 @@ describe("scaffold — i18n locale doc stub threads isFallback + per-locale cont
 
   it("keeps the two docHistory-patch anchor lines intact (so the docHistory postProcess still applies)", () => {
     expect(stub).toContain(
-      'import { createChrome } from "@takazudo/zudo-doc/chrome";',
+      'import { createChromeLoader } from "@takazudo/zudo-doc/chrome";',
     );
     expect(stub).toContain(
       'import { chromeBindings } from "virtual:zudo-doc-chrome-bindings";',
     );
     expect(stub).toContain(
-      "const { renderDocPage } = createChrome(routeCtx, chromeBindings);",
+      "const loadPage = createChromeLoader(payload, chromeBindings);",
     );
   });
 });
@@ -1671,7 +1671,7 @@ describe("scaffold — every docHistory × i18n route stub threads chrome bindin
             'import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";',
           );
           expect(stub).toContain(
-            `const { renderDocPage } = createChrome(routeCtx, {
+            `const loadPage = createChromeLoader(payload, {
   ...chromeBindings,
   ...defineChromeBindings({ DocHistory }),
 });`,
@@ -1680,7 +1680,7 @@ describe("scaffold — every docHistory × i18n route stub threads chrome bindin
         } else {
           expect(stub).not.toContain(docHistoryImport);
           expect(stub).toContain(
-            "const { renderDocPage } = createChrome(routeCtx, chromeBindings);",
+            "const loadPage = createChromeLoader(payload, chromeBindings);",
           );
         }
       }

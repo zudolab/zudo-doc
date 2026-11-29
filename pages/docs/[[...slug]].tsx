@@ -8,8 +8,9 @@
 //   1. `virtual:zudo-doc-route-context` — the serializable settings/
 //      translations/tagVocabulary/colorSchemes payload (from zfb.config.ts's
 //      `zudoDoc()` call, materialized by the routes plugin);
-//   2. `@takazudo/zudo-doc/route-context` (`createRouteContext`);
-//   3. `@takazudo/zudo-doc/chrome` (`createChrome`).
+//   2. `@takazudo/zudo-doc/route-context` (`getDocPageStaticProps`);
+//   3. `@takazudo/zudo-doc/chrome` (`createChromeLoader`, which builds the
+//      route context and chrome for each content revision of `ctx.content`).
 // Plus the showcase's real host-bound slots (SearchWidget, DocHistory,
 // frontmatter renderers, PresetGenerator, …) via a 4th virtual module,
 // `virtual:zudo-doc-chrome-bindings` — the `chromeBindingsModule` host-
@@ -20,35 +21,31 @@
 //
 // `DesignTokenPanelBootstrap` needs NO explicit threading (#2658 gate-2 fix):
 // it is the derive-level default inside `createChrome`, reached through the
-// static chain route → `createChrome` → `chrome/derive` → the package's own
+// static chain route → `createChromeLoader` → `chrome/derive` → the package's own
 // `DesignTokenPanelBootstrap` bootstrap island — see
 // packages/zudo-doc/CLAUDE.md.
 
+import type { PageContext, PathsContext, StaticPropsContext } from "@takazudo/zfb/content";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { routeContext } from "virtual:zudo-doc-route-context";
 import {
-  createRouteContext,
+  getDocPageStaticProps,
   type RouteContextPayload,
 } from "@takazudo/zudo-doc/route-context";
-import { createChrome } from "@takazudo/zudo-doc/chrome";
+import { createChromeLoader } from "@takazudo/zudo-doc/chrome";
 import { chromeBindings } from "virtual:zudo-doc-chrome-bindings";
-import type {
-  DocPageEntryProps,
-  DocPageAutoIndexProps,
-} from "@takazudo/zudo-doc/doc-page-props";
+import type { DocPageBaseProps, DocRouteProps } from "@takazudo/zudo-doc/doc-page-props";
 
-const ctx = routeContext as unknown as RouteContextPayload;
-const routeCtx = createRouteContext(ctx);
-const { renderDocPage } = createChrome(routeCtx, chromeBindings);
+const payload = routeContext as unknown as RouteContextPayload;
+const { settings } = payload;
+const loadPage = createChromeLoader(payload, chromeBindings);
 
 export const frontmatter = { title: "Docs" };
 
-type DocPageProps = DocPageEntryProps | DocPageAutoIndexProps;
-
-export function paths(): Array<{
-  params: { slug: string[] };
-  props: DocPageProps;
-}> {
+export async function paths({
+  content,
+}: PathsContext): Promise<Array<{ params: { slug: string[] }; props: DocRouteProps }>> {
+  const { routeCtx } = await loadPage(content);
   const locale = routeCtx.defaultLocale;
   const source = routeCtx.resolveNavSource(locale, undefined);
   return routeCtx
@@ -59,14 +56,20 @@ export function paths(): Array<{
     })
     .map((item) => ({
       params: { slug: item.slugParams },
-      props: item.props as DocPageProps,
+      props: item.props as DocRouteProps,
     }));
 }
 
-type PageArgs = DocPageProps & { params: { slug: string[] } };
+export const getStaticProps = (ctx: StaticPropsContext) => getDocPageStaticProps(ctx, settings);
 
-export default function DocsPage(props: PageArgs): JSX.Element {
-  return renderDocPage(props, {
+type PageArgs = DocPageBaseProps & { params: { slug: string[] } };
+
+export default async function DocsPage(
+  props: PageArgs,
+  { content }: PageContext,
+): Promise<JSX.Element> {
+  const { routeCtx, chrome } = await loadPage(content);
+  return chrome.renderDocPage(props, {
     locale: routeCtx.defaultLocale,
     docHistoryContentDir: routeCtx.settings.docsDir,
   });

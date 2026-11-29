@@ -230,12 +230,13 @@ export function createRenderDocPage<S extends Settings = Settings>(
     props: DocPageBaseProps,
     opts: RenderDocPageOptions,
   ): JSX.Element {
-    const { breadcrumbs, prev, next, headings } = props;
+    const { breadcrumbs, prev, next } = props;
+    const headings = props.kind === "entry" ? props.headings : [];
     const { locale, version, isFallback } = opts;
 
     const slug = props.kind === "autoIndex"
       ? props.autoIndex.slug
-      : (props.entry.data.slug ?? toRouteSlug(props.entry.slug));
+      : (props.entry.data.slug ?? toRouteSlug(props.entry.id));
 
     const title = props.kind === "autoIndex" ? props.autoIndex.label : props.entry.data.title;
     const description = props.kind === "autoIndex" ? props.autoIndex.description : props.entry.data.description;
@@ -344,10 +345,9 @@ export function createRenderDocPage<S extends Settings = Settings>(
           })
         : [];
 
-    // Build the Content node for entry pages — uses the locale-aware components bag.
-    const ContentComponent = props.kind === "entry"
-      ? (props.entry.Content as (props: { components: Record<string, unknown> }) => JSX.Element)
-      : null;
+    // The prepared document's Content for entry pages (prepared by the route's
+    // getStaticProps) — rendered with the locale-aware components bag.
+    const ContentComponent = props.kind === "entry" ? props.prepared.Content : null;
 
     return (
       <DocPageShell
@@ -418,15 +418,13 @@ export function createRenderDocPage<S extends Settings = Settings>(
             <DocHistoryArea
               slug={slug}
               locale={locale}
-              entrySlug={props.entry.slug}
-              // Fallback only for file-shaped specifiers: zfb 5.2.x specifiers
-              // are `mdx://<collection>/<slug>#<hash>` and CollectionEntry has
-              // no `rel_path`, so the manifest's `ext` is the real source of
-              // the view-source extension there (#4708).
+              entrySlug={props.entry.id}
+              // The entry's authored format; a present doc-history manifest
+              // still owns the view-source extension (#4708).
               sourceFileExt={
-                props.entry.module_specifier.endsWith(".mdx")
+                props.entry.format === "mdx"
                   ? ".mdx"
-                  : props.entry.module_specifier.endsWith(".md")
+                  : props.entry.format === "md"
                     ? ".md"
                     : undefined
               }

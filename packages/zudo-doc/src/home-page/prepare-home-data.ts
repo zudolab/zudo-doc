@@ -120,7 +120,7 @@ export function prepareHomeData(
 
   const tagMap = ctx.collectTags(
     navDocs.filter((d) => !d.data.category_no_page),
-    (entrySlug, data) => data.slug ?? ctx.toRouteSlug(entrySlug),
+    (entryId, data) => data.slug ?? ctx.toRouteSlug(entryId),
   );
   // Sorted alphabetically (page-locale collation) with pre-resolved,
   // locale-prefixed hrefs — mirrors the /docs/tags index page's TagItem[]

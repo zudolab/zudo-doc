@@ -38,6 +38,7 @@ import type { BreadcrumbItem } from "./breadcrumb/index.js";
 import type { DocPageNavNode } from "./doc-page-shell/index.js";
 import type { HeadingItem } from "./toc/index.js";
 import type { ChromeHostBindings } from "./factory-context/index.js";
+import type { DocsBridge } from "./docs-corpus/index.js";
 import type { HeaderRightComponentRegistry } from "./header/types.js";
 import type { ResolvedDateFormats } from "./settings.js";
 
@@ -284,10 +285,12 @@ export interface ChromeBindingsInput {
   ) => readonly (readonly [string, unknown])[];
   /**
    * Footer tag-list loader. `footer-with-defaults` calls it with the locale and
-   * maps the result reading `{ tag, count }` — see {@link FooterTagEntry}.
-   * A wrong return type (e.g. a non-array) is a compile error.
+   * the page's docs bridge (identity-stable, draft-filtered entries per
+   * collection, from the request's content view) and maps the result reading
+   * `{ tag, count }` — see {@link FooterTagEntry}. A wrong return type (e.g. a
+   * non-array) is a compile error.
    */
-  loadTagsForLocale?: (lang: string) => readonly FooterTagEntry[];
+  loadTagsForLocale?: (lang: string, stableDocs: DocsBridge) => readonly FooterTagEntry[];
   /**
    * Extra content rendered inside the doc content header. An arg-object
    * RENDERER — the `ChromeHostBindings` type is already call-side-precise, so
@@ -299,6 +302,11 @@ export interface ChromeBindingsInput {
    * already call-side-precise `ChromeHostBindings` type verbatim.
    */
   homeExtras?: ChromeHostBindings["homeExtras"];
+  /**
+   * Bindings derived from one content revision's route context. Return the
+   * result of `defineChromeBindings(...)` so each slot is checked.
+   */
+  routeBindings?: ChromeHostBindings["routeBindings"];
 }
 
 /**

@@ -1506,6 +1506,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // that identity makes each normalized page byte-identical. Raw bytes
   // additionally change only islands-b3c95463.js -> islands-be4eb485.js;
   // styles-8f862a7c.css is unchanged.
+  // 2026-11-29 re-baseline (content view + ZFB 8.0.0): local capture at
+  // 470888a9a. The same describe's content assertions pass. Native build
+  // identity is 0ea06e4a2eed5c4d (1/2/4 attributes). Raw lengths are 57073,
+  // 68036 and 79427. Asset names are islands-a7f5a26f.js and
+  // styles-44b6f341.css. The previous normalized HTML was not available to
+  // diff, so this refresh records the zfb 8 content-view build rather than
+  // claiming an identity-only residual.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
@@ -2754,8 +2761,8 @@ describe("S1 no-src: published package (no src/) renders injected routes from co
   it("registration: published routes-src/_chrome.tsx imports the real DocHistory island (rewritten specifier)", () => {
     const chromeSrc = readFileSync(join(pkgDest, "routes-src/_chrome.tsx"), "utf-8");
     expect(chromeSrc).toContain('import { DocHistoryBoundary as DocHistory } from "@takazudo/zudo-doc/doc-history-area"');
-    // …and threads it into the chrome builder (not left as a dead import).
-    expect(chromeSrc).toMatch(/createChrome\(routeCtx,\s*\{/);
+    // …and threads it into the content-view chrome loader (not left as a dead import).
+    expect(chromeSrc).toContain("...defineChromeBindings({ DocHistory })");
     // No residual parent-relative form survived the rewrite.
     expect(chromeSrc).not.toContain('from "../doc-history');
   });
@@ -4048,11 +4055,13 @@ export const chromeBindings = { DesignTokenPanelBootstrap: HostBoundary };
 `);
     writeFileSync(join(dir, "pages/host-stub.tsx"), `
 import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext } from "@takazudo/zudo-doc/route-context";
-import { createChrome } from "@takazudo/zudo-doc/chrome";
+import { createChromeLoader } from "@takazudo/zudo-doc/chrome";
 import { chromeBindings } from "../src/fixed-host-bindings";
-const { BodyEndIslands } = createChrome(createRouteContext(routeContext), chromeBindings);
-export default function Page() { return <html><body><BodyEndIslands basePath="/" /></body></html>; }
+const loadPage = createChromeLoader(routeContext, chromeBindings);
+export default async function Page(_props, { content }) {
+  const { chrome: { BodyEndIslands } } = await loadPage(content);
+  return <html><body><BodyEndIslands basePath="/" /></body></html>;
+}
 `);
     runZfbBuild(dir);
     for (const path of ["docs/getting-started/index.html", "host-stub/index.html"]) {

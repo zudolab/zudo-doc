@@ -3,9 +3,10 @@
 // pages/[locale]/docs/tags/index.tsx (A1 #2361). One route per non-default
 // locale; the tag map is computed at render time (locale-first + base merge).
 
+import type { PageContext } from "@takazudo/zfb/content";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import { settings } from "./_context.js";
-import { TagsIndexPageView } from "./_chrome.js";
+import { loadPage } from "./_chrome.js";
 
 export const frontmatter = { title: "All Tags" };
 
@@ -17,6 +18,10 @@ interface PageProps {
   params: { locale: string };
 }
 
-export default function LocaleTagsIndexPage({ params }: PageProps): Child {
-  return <TagsIndexPageView locale={params.locale} />;
+export default async function LocaleTagsIndexPage(
+  { params }: PageProps,
+  { content }: PageContext,
+): Promise<Child> {
+  const { chrome } = await loadPage(content);
+  return <chrome.TagsIndexPageView locale={params.locale} />;
 }

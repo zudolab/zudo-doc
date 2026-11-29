@@ -27,6 +27,7 @@ import {
 import { DocLayout } from "../../doclayout/doc-layout.js";
 import { createRenderDocPage } from "../../doc-page-renderer/index.js";
 import { makeFakeChromeContext } from "../../__tests__/fixtures/fake-chrome-context.js";
+import { makeDocEntry, makePreparedEntry } from "../../__tests__/fixtures/doc-entry.js";
 
 const testGlobal = globalThis as unknown as { __zfb?: Record<string, unknown> };
 const previousZfb = testGlobal.__zfb;
@@ -131,14 +132,8 @@ describe("doc-page-shell wiring — visibility script actually reaches <head>", 
     const vnode = renderDocPage(
       {
         kind: "entry",
-        entry: {
-          slug: "getting-started",
-          id: "getting-started",
-          collection: "docs",
-          data: { title: "Getting Started" },
-          module_specifier: "getting-started.mdx",
-          Content: () => null,
-        },
+        entry: makeDocEntry("getting-started", { title: "Getting Started" }),
+        prepared: makePreparedEntry(makeDocEntry("getting-started")),
         breadcrumbs: [],
         prev: null,
         next: null,

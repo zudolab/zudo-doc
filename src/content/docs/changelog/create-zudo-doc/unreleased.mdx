@@ -3,3 +3,7 @@ title: Unreleased
 description: Changes planned for the next release.
 sidebar_position: 1069
 ---
+
+### Breaking Changes
+
+- Generated doc-route stubs (`pages/docs/[[...slug]].tsx` and the i18n locale stub) read docs from zfb's per-request content view through `createChromeLoader`, and prepare each document in `getStaticProps`. Fresh scaffolds pin `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and, for MCP projects, `@takazudo/zfb-adapter-cloudflare` at 8.0.0. This requires the ZFB 8.0.0 family.

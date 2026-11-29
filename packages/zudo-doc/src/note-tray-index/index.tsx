@@ -18,7 +18,7 @@ export interface NoteTrayIndexNode extends NoteTrayIndexItem {
 }
 
 export interface NoteTrayIndexDoc {
-  slug: string;
+  id: string;
   data: {
     slug?: string;
     tags?: string[];
@@ -93,7 +93,7 @@ export function createNoteTrayIndexWrapper(
     if (!tray || tray.shape !== "note-tray") return null;
 
     const docsBySlug = new Map(
-      source.navDocs.map((doc) => [doc.data.slug ?? deps.toRouteSlug(doc.slug), doc]),
+      source.navDocs.map((doc) => [doc.data.slug ?? deps.toRouteSlug(doc.id), doc]),
     );
     const items = getNoteTrayItems(tray).map((item): NoteTrayIndexItem => {
       const rawTags = docsBySlug.get(item.slug)?.data.tags ?? [];

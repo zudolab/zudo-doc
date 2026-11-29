@@ -53,19 +53,18 @@ export interface SidebarFrontmatter {
 }
 
 /**
- * Minimum current zfb collection-entry shape required by the builder.
+ * Minimum collection-entry shape required by the builder — the `id` and
+ * frontmatter `data` of a zfb content-view `EntryMeta`.
  */
 export interface CollectionEntryLike<
   T extends SidebarFrontmatter = SidebarFrontmatter,
 > {
   /**
-   * Filename without the extension. Canonical route identity is derived by
-   * stripping the root or nested `index` suffix.
+   * Entry id: the collection-relative path without the extension. Canonical
+   * route identity is derived by stripping the root or nested `index` suffix.
    */
-  slug: string;
-  data: T;
-  /** Other native zfb fields are accepted structurally and never read here. */
-  body?: string;
+  readonly id: string;
+  readonly data: T;
 }
 
 /**

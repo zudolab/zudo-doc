@@ -27,8 +27,8 @@ function assertStrictJson(value: unknown, path = "$", seen = new Set<object>()):
 }
 
 const docs: DocEntryLike[] = [
-  { slug: "guides/intro", data: { title: "Intro", description: "First", sidebar_position: 1 } },
-  { slug: "guides/advanced", data: { title: "Advanced", sidebar_position: 2 } },
+  { id: "guides/intro", data: { title: "Intro", description: "First", sidebar_position: 1 } },
+  { id: "guides/advanced", data: { title: "Advanced", sidebar_position: 2 } },
 ];
 
 describe("island nav props strict JSON", () => {

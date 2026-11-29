@@ -78,12 +78,12 @@ function renderWrapperLabel(kind: string, title: unknown, props: AgentComponentT
  */
 export function createAgentComponentRenderer(source: AgentNavLocale): (currentSlug: string) => AgentComponentRenderer {
   const entries = source.entries.map(({ slug, data }) => ({
-    slug,
+    id: slug,
     data: { ...data, date: isoDate(data.date), updated: isoDate(data.updated) } as unknown as SidebarFrontmatter,
   }));
   const hidden = new Set(entries
     .filter(({ data }) => (data as MdDocFrontmatter).search_exclude)
-    .map(({ slug, data }) => data.slug ?? slug));
+    .map(({ id, data }) => data.slug ?? id));
   const tree = buildSidebarTree(entries, source.locale, {
     ...(source.categoryMeta ? { categoryMeta: source.categoryMeta } : {}),
     buildHref: (slug) => slug,

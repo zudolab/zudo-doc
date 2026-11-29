@@ -1,6 +1,6 @@
 // nav-source-docs — identity-stable nav-source resolver factory (epic #2344, S6).
 //
-// Moved from the showcase's `pages/lib/_nav-source-docs.ts` into the shared
+// Moved from the showcase's former `pages/lib/_nav-source-docs.ts` into the shared
 // package. Previously this imported host singletons (`@/config/settings`,
 // `@/config/i18n`, `@/utils/docs`) directly — imports that would not resolve
 // in downstream consumers. The package version accepts all host-specific
@@ -183,21 +183,9 @@ export interface NavSourceDocsAPI {
  *
  * @example
  * ```ts
- * // pages/lib/_nav-source-docs.ts (thin stub)
- * import { createNavSourceDocs } from "@takazudo/zudo-doc/nav-source-docs";
- * import { settings } from "@/config/settings";
- * import { defaultLocale, getLocaleConfig } from "@/config/i18n";
- * import { loadCategoryMeta, isNavVisible } from "@/utils/docs";
- * import { isDefaultLocaleOnlyPath } from "@/utils/base";
- * import { stableDocs } from "./_nav-source-cache";
- *
- * export const {
- *   resolveNavSource,
- *   resolveVersionedLocaleSource,
- *   loadNavSourceDocs,
- *   stableMergeCategoryMeta,
- *   stableNavDocs,
- * } = createNavSourceDocs(routeContext);
+ * // The package's createRouteContext wires it like this:
+ * const { resolveNavSource, resolveVersionedLocaleSource, loadNavSourceDocs } =
+ *   createNavSourceDocs({ ...routeContextParts, stableDocs: corpus.stableDocs });
  * ```
  */
 export function createNavSourceDocs(ctx: NavSourceDocsContext): NavSourceDocsAPI {

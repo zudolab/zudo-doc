@@ -5,8 +5,8 @@
 // it is generic over the entry shape and free of any `@takazudo/zfb`
 // declaration edge. This module re-exports it and pins every type parameter to
 // the zfb-typed `DocPageEntry`, so `./doc-route-entries` consumers — the route
-// entrypoints, `route-context`, `factory-context` — see exactly the types they
-// saw before the split, including `props.entry.Content`.
+// entrypoints, `route-context`, `factory-context` — read `props.entry` as the
+// zfb content-view `EntryMeta`.
 //
 // Prefer `@takazudo/zudo-doc/site-schema` when you do not need the zfb entry:
 // same function, browser-safe graph.

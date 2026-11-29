@@ -1,14 +1,13 @@
 // site-schema/nav-tree — the pure nav-tree / breadcrumb helpers, moved
-// verbatim out of `routes/_docs-helpers.ts` (zudolab/zudo-doc#3395).
+// verbatim out of the former `routes/_docs-helpers.ts` (zudolab/zudo-doc#3395).
 //
 // These reproduce a host project's `buildNavTree` / `buildBreadcrumbs` /
 // `collectAutoIndexNodes` / `groupSatelliteNodes` / `findNode` /
 // `firstRoutedHref` on top of the package primitive `buildSidebarTree`.
 // Faithful to the host derivation (root-index node synthesis, DocNavNode shape,
 // satellite grouping, breadcrumb walk) but without the host-only LRU / identity
-// caches: build-time array-identity stability already comes from the
-// snapshot-anchored `stableDocs` (`routes/_docs-helpers.ts`) plus
-// `memoizeDerived` in the factories.
+// caches: array-identity stability already comes from the revision-stable
+// docs corpus (`../docs-corpus`) plus `memoizeDerived` in the factories.
 //
 // `buildSidebarTree` is imported from `../sidebar-tree/build-tree.js` and NOT
 // from the `../sidebar-tree/index.js` barrel — the barrel also re-exports
@@ -58,7 +57,7 @@ function toNavNode(node: SidebarNode): DocNavNode {
 function findRootIndexDoc(docs: DocEntryLike[]): DocEntryLike | undefined {
   let found: DocEntryLike | undefined;
   for (const d of docs) {
-    const slug = d.data.slug ?? toRouteSlug(d.slug);
+    const slug = d.data.slug ?? toRouteSlug(d.id);
     if (slug === "") found = d;
   }
   return found;

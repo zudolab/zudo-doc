@@ -32,8 +32,8 @@ The full `package.json#exports` keyset is the contract. Any addition or removal 
 | `./settings` | `Settings` / `PresetSettings` type definitions |
 | `./factory-context` | `FactoryContext` / `ChromeContext` / `RouteContext` / `ChromeHostBindings` — the full shared type surface for package factories and chrome wiring (types only, node-free) |
 | `./chrome-bindings` | `defineChromeBindings(input)` — compile-time-checked widening adapter that builds a host's `ChromeHostBindings` object from the narrower, call-site-precise `ChromeBindingsInput` type; component callbacks use zfb `Component<P>` and renderable slot values use `Child`; exports exact props for every component slot, including `HeaderSlotProps`, `FooterSlotProps`, `SidebarSlotProps`, `TocSlotProps`, `BreadcrumbSlotProps`, and `DocPagerSlotProps`; use it instead of a raw object literal or an `as`/`as unknown as` cast on `ChromeHostBindings` (drift detection, #2674) |
-| `./route-context` | `createRouteContext(payload, options?)` — reconstructs the full `RouteContext` callable surface from the serializable `RouteContextPayload`; also re-exports `RouteContext` / `RouteContextPayload` / `TagInfo` / `ContentBridge` types |
-| `./chrome` | `createChrome(context, hostBindings?)` — assembles a `ChromeContext` from a `RouteContext` + `ChromeHostBindings` (stub defaults) and wires all page-chrome factories; returns the `Chrome` surface |
+| `./route-context` | `createRouteContext(payload, { stableDocs })` — reconstructs the full `RouteContext` callable surface from the serializable `RouteContextPayload` and a docs bridge. `createRouteContextLoader(payload)` returns `(content: ContentView) => Promise<RouteContext>`, which loads the docs corpus from a zfb content view (`loadDocsCorpus`) and caches the context per `content.revision`. `getDocPageStaticProps(ctx, toc)` prepares a doc route's entry (`content.prepare(entry.ref)`) and returns `{ props: { prepared, headings } }`. Also exports `docsCollectionNames`, and the `RouteContext` / `RouteContextPayload` / `TagInfo` / `DocsBridge` / `DocsCorpus` types |
+| `./chrome` | `createChrome(context, hostBindings?)` — assembles a `ChromeContext` from a `RouteContext` + `ChromeHostBindings` (stub defaults) and wires all page-chrome factories; returns the `Chrome` surface. `createChromeLoader(payload, hostBindings?)` returns `(content: ContentView) => Promise<{ routeCtx, chrome }>` for page modules; both are reused for every request on the same content revision |
 | `./eject` | `EJECTABLE` map + `eject()` function + `ZudoDocJson` type — ejectable component registry for the `zudo-doc eject` CLI |
 | `./eject-logo` | `ejectLogo()` + config-rewrite/site-name-resolution types — implementation behind the `zudo-doc eject logo` CLI (issue #3050). Not registered in `EJECTABLE` — it renders a fresh SVG and rewrites a config field rather than copying source, so the bin special-cases `eject logo` ahead of the `EJECTABLE` lookup. |
 | `./asset-components` | SSR-only asset authoring factories: `createAssetCard()` for `<Asset>` cards and `createAssetCode()` for requested manifest excerpts. |
@@ -62,7 +62,7 @@ behaviour byte-for-byte.
 | `sidebarsConfig` | `{}` (auto-generated tree only) |
 | `frontmatterRenderers` | `{}` |
 | `buildFrontmatterPreviewEntries` | `() => []` |
-| `loadTagsForLocale` | `() => []` |
+| `loadTagsForLocale` | `() => []`. Called as `loadTagsForLocale(lang, stableDocs)`; `stableDocs(collection)` returns the request's draft-filtered docs (a `DocsBridge`). |
 | `tagVocabulary` | `[]` |
 | `BodyEndIslands` | The package-island subset derived from `settings` |
 | `DocHistory` | A no-op server boundary; use public `DocHistoryBoundary` from `./doc-history-area` for a real fixed-target history mount. It extracts server-only `ssrFallback` before client JSON transport. |
@@ -70,6 +70,7 @@ behaviour byte-for-byte.
 | `mdxExtras` | Package SSR impls + a `PresetGenerator` stub |
 | `docContentHeaderExtras` | Renders nothing. A renderer (not a component) called as `({ entry, slug, locale, isFallback?, version? }) => unknown` for `kind === "entry"` doc pages on all 4 doc routes (including versioned pages — it receives `version` and decides for itself). Renders between the `<h1>` and the metainfo/tags block in `DocContentHeader`. |
 | `homeExtras` | Renders nothing. A renderer called as `({ locale }) => unknown` for the home hero. The `/` home route is never injected by the routes plugin (zfb rejects `/`), so this fires on injected `/[locale]` homes and on any host that threads it through `createChrome`; a `HomePageView` `extras` prop takes precedence when both are present. Rendered INLINE at the end of the links row, `/`-separated (#3012). |
+| `routeBindings` | Absent. `(routeCtx) => ChromeHostBindings`, called by `createChrome` once per route context (one per content revision); the returned slots are spread over the static ones. Use it for replacements that read docs, such as navigation built from `routeCtx.loadNavSourceDocs`. |
 
 `BodyEndIslandsDeps.ThemePackSwitcher` also accepts a fixed-target server boundary.
 Boundaries statically import their client targets and return a Fragment; functions,
@@ -321,7 +322,9 @@ or a non-zfb tool can compute the same answers the SSG build computes.
 `NavSourceDocs` + `DocNavNode` are the nav-manifest types. Every props/route
 type is generic over the entry shape and defaults to the structural
 `DocEntryLike`; `./doc-page-props` and `./doc-route-entries` re-bind them to
-zfb's `CollectionEntry` so engine-side consumers keep `entry.Content`.
+zfb's `EntryMeta`. The rendered entry branch (`DocPageEntryProps`) adds the
+`prepared` document (`PreparedEntry`, whose `Content` renders the body) and its
+TOC `headings`.
 
 **Browser-safety contract, and the three guards that hold it.** Nothing
 reachable from this subpath — through the bundled JS graph OR the transitive

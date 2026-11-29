@@ -197,12 +197,11 @@ export function createEditorialChrome(routeCtx: RouteContext, bindings: ChromeHo
 
 ### バインディングの登録
 
-クロームバインディングのモジュールは、ドキュメントルートと同じシリアライズ可能なペイロードから自前のルートコンテキストを作り、2 つのラッパーを `defineChromeBindings` で登録します。プロジェクトにすでにあるバインディングはすべて `baseBindings` に残してください。ラッパーはそれらをそのまま再利用します。
+ラッパーはドキュメントを読みますが、ドキュメントはコンテンツのリビジョンごとにしか存在しません。そのため `routeBindings` スロットから登録します。パッケージはコンテンツのリビジョンごとに 1 回、そのリビジョンのルートコンテキストを渡してこれを呼び、戻り値をほかのバインディングの上に重ねます。プロジェクトにすでにあるバインディングはすべて `baseBindings` に残してください。ラッパーはそれらをそのまま再利用します。
 
 ```tsx title="src/chrome-bindings.tsx"
-import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext, type RouteContextPayload } from "@takazudo/zudo-doc/route-context";
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
+import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 import { createEditorialChrome } from "./navigation/editorial-chrome";
 
 // The project's other bindings. The editorial chrome reuses them unchanged.
@@ -212,11 +211,10 @@ const baseBindings = defineChromeBindings({
   },
 });
 
-const routeCtx = createRouteContext(routeContext as unknown as RouteContextPayload);
-
-export const chromeBindings = {
+export const chromeBindings: ChromeHostBindings = {
   ...baseBindings,
-  ...defineChromeBindings(createEditorialChrome(routeCtx, baseBindings)),
+  // Called once per content revision with that revision's route context.
+  routeBindings: (routeCtx) => defineChromeBindings(createEditorialChrome(routeCtx, baseBindings)),
 };
 ```
 
@@ -548,9 +546,8 @@ export function createUmbrellaChrome(
 ### 傘のバインディングの登録
 
 ```tsx title="src/chrome-bindings.tsx"
-import { routeContext } from "virtual:zudo-doc-route-context";
-import { createRouteContext, type RouteContextPayload } from "@takazudo/zudo-doc/route-context";
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
+import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 import type { SidebarDefinition } from "@takazudo/zudo-doc/sidebar-utils";
 import { createUmbrellaChrome } from "./lib/learn-chrome";
 import { learnNavigation } from "./lib/learn-navigation";
@@ -569,15 +566,10 @@ const baseBindings = defineChromeBindings({
   },
 });
 
-export const chromeBindings = {
+export const chromeBindings: ChromeHostBindings = {
   ...baseBindings,
-  ...defineChromeBindings(
-    createUmbrellaChrome(
-      createRouteContext(routeContext as unknown as RouteContextPayload),
-      baseBindings,
-      [learnNavigation],
-    ),
-  ),
+  routeBindings: (routeCtx) =>
+    defineChromeBindings(createUmbrellaChrome(routeCtx, baseBindings, [learnNavigation])),
 };
 ```
 

@@ -29,7 +29,7 @@ import { toRouteSlug } from "../slug/index.js";
  * concrete entry arrays and TypeScript preserves the subtype in the result.
  */
 export interface MergeDocsEntry {
-  slug: string;
+  id: string;
   data: {
     slug?: string;
     unlisted?: boolean;
@@ -102,9 +102,9 @@ export interface MergeLocaleDocsOptions<T extends MergeDocsEntry = MergeDocsEntr
  *
  * This contract is intentionally unchanged from the original. The
  * identity-stable layer for nav-source arrays lives ABOVE this helper:
- * `pages/lib/_nav-source-docs.ts` memoizes the merge result on the
- * snapshot-anchored input arrays + option signature (see
- * `pages/lib/_nav-source-cache.ts`), so `mergeLocaleDocs` itself stays a pure,
+ * the route context's nav-source resolvers memoize the merge result on the
+ * corpus's identity-stable input arrays + option signature (see
+ * `nav-source-cache` and `docs-corpus`), so `mergeLocaleDocs` itself stays a pure,
  * memo-free function (#1902).
  *
  * The generic `T` mirrors the parameter on {@link MergeLocaleDocsOptions} so
@@ -131,7 +131,7 @@ export interface MergeLocaleDocsResult<T extends MergeDocsEntry = MergeDocsEntry
  * collection. Optionally excludes default-locale-only paths and/or unlisted pages.
  *
  * **Slug keying**: slug identity uses the explicit frontmatter override or
- * the canonical route form of the current zfb `entry.slug`. This preserves
+ * the canonical route form of the zfb `entry.id`. This preserves
  * root `index` and nested index-page behavior without mutating the entries.
  *
  * **Array identity**: returns a fresh array on each call — see
@@ -157,7 +157,7 @@ export function mergeLocaleDocs<T extends MergeDocsEntry = MergeDocsEntry>(
     : baseDocs.filter((d) => !d.data.unlisted);
 
   const routeSlug = (entry: T): string =>
-    entry.data.slug ?? toRouteSlug(entry.slug);
+    entry.data.slug ?? toRouteSlug(entry.id);
 
   const localeSlugSet = new Set(filteredLocale.map(routeSlug));
 

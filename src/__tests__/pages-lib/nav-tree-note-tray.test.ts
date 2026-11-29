@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
 import { buildNavTree } from "@/utils/docs";
+import { makeDocEntry } from "../fixtures/doc-entry";
 
 function entry(slug: string, data: Record<string, unknown> = {}): DocPageEntry {
-  return { slug, data: { title: slug, ...data }, body: "" } as DocPageEntry;
+  return makeDocEntry(slug, data as Partial<DocPageEntry["data"]>);
 }
 
 describe("host nav-tree note-tray adapter", () => {

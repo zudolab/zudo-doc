@@ -282,7 +282,7 @@ describe("generated chrome customization matrix", () => {
           expect(stub).toContain("...chromeBindings");
           expect(stub).toContain("...defineChromeBindings({ DocHistory })");
         } else {
-          expect(stub).toContain("createChrome(routeCtx, chromeBindings)");
+          expect(stub).toContain("createChromeLoader(payload, chromeBindings)");
         }
       }
       const moduleSource = await fs.readFile(

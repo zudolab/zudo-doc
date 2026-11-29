@@ -18,15 +18,26 @@ it("installed public code-syntax export emits the patched browser import", { tim
     cwd: join(root, "packages/zudo-doc"), stdio: "pipe", timeout: 180_000,
   });
   const tarball = join(temporary, readdirSync(temporary).find((name) => name.endsWith(".tgz"))!);
-  writeFileSync(join(temporary, "package.json"), JSON.stringify({ name: "mermaid-packed-proof", private: true, type: "module" }));
-  execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", tarball], {
+  // zdtp 0.9.10's zfb peer stops at ^7, so a default npm install of this
+  // package selects zfb 7.2.0 and rejects the ^8.0.0 peer. The proof still
+  // needs zfb (the jsx runtime) and zod (theme-pack metadata on the bin
+  // graph). Declare both directly and skip peer auto-solve until zdtp
+  // admits ^8.0.0, then drop --legacy-peer-deps.
+  writeFileSync(join(temporary, "package.json"), JSON.stringify({
+    name: "mermaid-packed-proof",
+    private: true,
+    type: "module",
+    dependencies: { "@takazudo/zfb": "8.0.0", zod: "^4.3.6" },
+  }));
+  const npmArgs = ["--legacy-peer-deps", "--ignore-scripts", "--no-audit", "--no-fund"];
+  execFileSync("npm", ["install", ...npmArgs, tarball], {
     cwd: temporary, stdio: "pipe", timeout: 180_000,
   });
   const hash = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
   const lockfile = join(temporary, "package-lock.json");
   const lockBefore = hash(lockfile);
   for (const command of ["ci", "install"]) {
-    execFileSync("npm", [command, "--ignore-scripts", "--no-audit", "--no-fund"], {
+    execFileSync("npm", [command, ...npmArgs], {
       cwd: temporary, stdio: "pipe", timeout: 180_000,
     });
     expect(hash(lockfile), `${command} must preserve the consumer lock`).toBe(lockBefore);

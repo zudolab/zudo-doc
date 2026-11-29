@@ -7,38 +7,34 @@
  *   (c) Version-route emission — EN-only and JA-fallback versioned content
  *   (d) toRouteSlug applied to category indexes — /index suffix stripped from URLs
  *
- * zfb/content (getCollection) is not available outside the zfb runtime, so
- * the collection loader is mocked via vi.mock. Settings and filesystem
- * utilities (loadCategoryMeta) use the real project values.
+ * The docs come from a stub bridge handed to `createRouteContext` (pages read
+ * them from the request's zfb content view). Settings and filesystem utilities
+ * (loadCategoryMeta) use the real project values.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import { createRouteContext, type RouteContext } from "@takazudo/zudo-doc/route-context";
+import { routeContextPayload } from "../../../pages/lib/_route-context";
+import { makeDocEntry } from "../fixtures/doc-entry";
 
-// ---------------------------------------------------------------------------
-// zfb/content mock
-// zfb/content is a build-time runtime module unavailable in Node test context.
-// Provide a controllable stub so enumerators can be tested in isolation.
-// ---------------------------------------------------------------------------
+// Listed docs per collection name; each test sets its own implementation.
+const mockGetCollection = vi.fn((_name: string): DocPageEntry[] => []);
 
-vi.mock("@takazudo/zfb/content", () => ({
-  getCollection: vi.fn((_name: string) => []),
-  // No installed snapshot in unit tests — the nav-source cache uses its
-  // fresh-each-call fallback path so the per-test mock swaps take effect.
-  getContentSnapshot: vi.fn(() => undefined),
-}));
+// A fresh context per call, so each test's collections are read anew. Drafts
+// are dropped the way the content-view corpus drops them.
+function routeContext(): RouteContext {
+  return createRouteContext(routeContextPayload, {
+    stableDocs: (name) => mockGetCollection(name).filter((entry) => !entry.data.draft),
+  });
+}
 
-// Import the mock handle after vi.mock so it is the mocked version.
-import { getCollection } from "@takazudo/zfb/content";
-const mockGetCollection = getCollection as ReturnType<typeof vi.fn>;
-
-// Import modules under test after the mock is established.
-// The route enumerators ride on the unified route context now (HOSTCOLLAPSE
-// #2427 removed the `pages/lib/route-enumerators.ts` re-export shim). Destructure
-// them off `routeContext` directly — the same instance the deleted shim exposed.
-import { routeContext } from "../../../pages/lib/_route-context";
-
-const { enumerateTagsRoutes, enumerateDocsRoutes, enumerateVersionedRoutes } =
-  routeContext;
+const enumerateTagsRoutes: RouteContext["enumerateTagsRoutes"] = (...args) =>
+  routeContext().enumerateTagsRoutes(...args);
+const enumerateDocsRoutes: RouteContext["enumerateDocsRoutes"] = (...args) =>
+  routeContext().enumerateDocsRoutes(...args);
+const enumerateVersionedRoutes: RouteContext["enumerateVersionedRoutes"] = (...args) =>
+  routeContext().enumerateVersionedRoutes(...args);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -52,9 +48,9 @@ type EntryData = {
   slug?: string;
 };
 
-/** Build a minimal collection entry. slug is the zfb raw slug (pre-bridge). */
-function makeEntry(slug: string, data: EntryData = {}) {
-  return { slug, data: { title: slug, ...data } };
+/** Build a minimal docs entry; `id` is the zfb entry id. */
+function makeEntry(id: string, data: EntryData = {}): DocPageEntry {
+  return makeDocEntry(id, data);
 }
 
 // ---------------------------------------------------------------------------

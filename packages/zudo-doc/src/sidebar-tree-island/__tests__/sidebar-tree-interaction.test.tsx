@@ -468,7 +468,7 @@ it("always hides the global toolbar at the highest scope and transfers focus to 
 it("compares effective disclosure instead of retaining a sticky Restore flag", async () => {
   const unrelated = { ...NODES[0]!, slug: "other", label: "Other", collapsed: undefined,
     children: [{ ...NODES[0]!.children[0]!, slug: "other/page" }] };
-  const data = buildSidebarNavigation([{ slug: "guides/index", data: { sidebar_initial_expansion: "collapsed" } }], "en", "guides", undefined, {}, () => [NODES[0]!, unrelated], ["guides"]);
+  const data = buildSidebarNavigation([{ id: "guides/index", data: { sidebar_initial_expansion: "collapsed" } }], "en", "guides", undefined, {}, () => [NODES[0]!, unrelated], ["guides"]);
   // A narrower authored scope contains both categories under one editorial parent.
   data.nodes = data.navigation.roots;
   data.navigation.roots = [{ slug: "editorial", label: "Editorial", position: 0, hasPage: false, occurrenceId: "editorial", children: data.nodes }];

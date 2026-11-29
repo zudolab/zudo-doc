@@ -14,6 +14,7 @@ import {
 } from "../route-context-payload/index.js";
 import type { ChromeHostBindings } from "../factory-context/index.js";
 import type { DocPageEntry } from "../doc-page-props/index.js";
+import { makeDocEntry, makePreparedEntry } from "./fixtures/doc-entry.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PKG_ROOT = resolve(__dirname, "../..");
@@ -194,14 +195,13 @@ describe("createRouteContextPayload", () => {
   });
 
   it("is accepted by createRouteContext with caller stableDocs and renders a page to string", () => {
-    const entry = {
-      id: "guides/browser",
-      slug: "guides/browser",
-      collection: "docs",
-      module_specifier: "guides/browser.mdx",
-      data: { title: "Browser rendering", description: "Rendered without a build" },
+    const entry: DocPageEntry = makeDocEntry("guides/browser", {
+      title: "Browser rendering",
+      description: "Rendered without a build",
+    });
+    const prepared = makePreparedEntry(entry, {
       Content: () => <article data-browser-content>Browser body</article>,
-    } as unknown as DocPageEntry;
+    });
     const stableDocsCalls: string[] = [];
     const routeContext = createRouteContext(
       createRouteContextPayload({
@@ -230,6 +230,7 @@ describe("createRouteContextPayload", () => {
       {
         kind: "entry",
         entry,
+        prepared,
         breadcrumbs: [{ label: "Browser rendering" }],
         prev: null,
         next: null,
@@ -252,7 +253,7 @@ describe("headerBrand through the serialized route payload (#4631)", () => {
   }
 
   function renderHeader(payload: ReturnType<typeof createRouteContextPayload>): string {
-    const chrome = createChrome(createRouteContext(payload));
+    const chrome = createChrome(createRouteContext(payload, { stableDocs: () => [] }));
     return render(<chrome.HeaderWithDefaults lang="en" currentPath="/docs/intro" />);
   }
 

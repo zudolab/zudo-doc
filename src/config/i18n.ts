@@ -1,7 +1,7 @@
 import { settings } from "./settings";
 import type { LocaleConfig } from "@takazudo/zudo-doc/settings";
 
-// Collection name string used by zfb's content engine (`getCollection(...)`).
+// Collection name string used by zfb's content engine (`content.list(...)`).
 // Kept as a structural string-literal alias so callers don't have to redeclare
 // it; it's a structural type so the underlying engine is interchangeable.
 type CollectionKey = string;
@@ -29,7 +29,7 @@ export function getContentDir(locale: Locale | string): string {
 
 /**
  * Get the zfb content collection name for a locale.
- * Returns a CollectionKey so it can be passed directly to getCollection().
+ * Returns a CollectionKey so it can be passed directly to `content.list()`.
  * The cast is safe because zudoDoc() registers a collection for every locale
  * in settings.locales.
  */

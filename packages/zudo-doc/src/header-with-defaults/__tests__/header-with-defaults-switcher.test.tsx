@@ -44,8 +44,8 @@ function makeVersionedCtx(
       resolveNavSource: ((locale: string, versionSlug: string) => ({
         docs:
           versionSlug === "v1"
-            ? [{ slug: "getting-started", data: {} }]
-            : [{ slug: "other-page", data: {} }],
+            ? [{ id: "getting-started", data: {} }]
+            : [{ id: "other-page", data: {} }],
         navDocs: [],
         categoryMeta: new Map(),
         localeSlugSet: new Set<string>(),
@@ -74,7 +74,7 @@ describe("createHeaderWithDefaults — #3215 unavailableVersions wiring", () => 
   it("returns an empty unavailable set when the slug exists in every version", () => {
     const ctx = makeVersionedCtx({
       resolveNavSource: (() => ({
-        docs: [{ slug: "getting-started", data: {} }],
+        docs: [{ id: "getting-started", data: {} }],
         navDocs: [],
         categoryMeta: new Map(),
         localeSlugSet: new Set<string>(),

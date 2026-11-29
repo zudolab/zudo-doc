@@ -26,8 +26,8 @@ vi.mock("@takazudo/zfb", async (importOriginal) => {
   return { ...actual, Island: () => <div data-zd-test-island /> };
 });
 
-type Doc = { slug: string; data: Record<string, unknown> };
-const doc = (slug: string, data: Record<string, unknown>): Doc => ({ slug, data: { title: slug, ...data } });
+type Doc = { id: string; data: Record<string, unknown> };
+const doc = (id: string, data: Record<string, unknown>): Doc => ({ id, data: { title: id, ...data } });
 
 function blogPosts(count: number): Doc[] {
   return Array.from({ length: count }, (_, i) => {
@@ -45,9 +45,9 @@ const EN_DOCS: Doc[] = [
     category_sort_order: "desc",
   }),
   ...blogPosts(12).map((d) =>
-    d.slug === "blog/post-12"
+    d.id === "blog/post-12"
       ? { ...d, data: { ...d.data, description: "Newest post.", updated: "2026-02-01", tags: ["design", "design"] } }
-      : d.slug === "blog/post-11"
+      : d.id === "blog/post-11"
         ? { ...d, data: { ...d.data, updated: d.data.date } }
         : d,
   ),

@@ -1,6 +1,6 @@
 # @takazudo/zudo-doc
 
-Current workspace state (verified 2026-11-24 against the package manifests, `pnpm-lock.yaml` and npm): `@takazudo/zudo-doc`, `@takazudo/zudo-doc-history-server` and `create-zudo-doc` are 14.0.0 in this tree; npm `latest` remains 13.0.1 until this release is published. This tree pins the ZFB 7.2.0 family; package peer floors are `^7.2.0`, and `create-zudo-doc` scaffolds pin `@takazudo/zfb` 7.2.0 (new projects receive that pin in the next create-zudo-doc release). ZFB 7.2.0 keeps the Linux arm64 npm CLI and CSS carrier (`@takazudo/zfb-linux-arm64-gnu`) that 7.1.0 restored, and updates the `url` crate to 2.5.9 for RUSTSEC-2026-0592. Its other changes are dev-server route recovery and an optional provenance trace; production bundles and the public config surface are unchanged.  Linux x64, macOS and Windows npm installs keep a native carrier. ZFB still bundles natively with Rolldown, including TypeScript config and plugins; removed bundler selectors must stay unset. MCP scaffolds pin Wrangler 4.167.0, the same exact version as the root devDependency; that pin is not applied to every Cloudflare project. `@cloudflare/workers-types` 5.20261124.1 is the workspace devDependency, not a generated-project pin. Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum, and a newer version proceeds. ZDTP is 0.9.10 (workspace pin and design-token-panel scaffold pin), MCP SDK is 1.32.2, and Node 24 remains the minimum. The history-server peer floor is `^14.0.0` under the minimum-supported-version contract in `RELEASE.md`. Changes merged after 14.0.0 are listed in the `unreleased.mdx` changelog pages until the next owner-run release. Earlier version receipts below are historical.
+Current workspace state (verified 2026-11-24 against the package manifests, `pnpm-lock.yaml` and npm): `@takazudo/zudo-doc`, `@takazudo/zudo-doc-history-server` and `create-zudo-doc` are 14.0.0 in this tree; npm `latest` remains 13.0.1 until this release is published. This tree pins the ZFB 8.0.0 family; package peer floors are `^8.0.0` only (the content-view API is incompatible with 7.x), and `create-zudo-doc` scaffolds pin `@takazudo/zfb` 8.0.0. ZFB 8.0.0 removes the global `getCollection` / `getEntry` helpers. Pages read the per-request `ctx.content` view (`list` / `get` / `prepare` / `readSource`), `entry.id` replaces `entry.slug`, `getStaticProps` runs for every route and must return `{ props }`, and `createPageRouter` takes `content`. It exports `HostProviderOptions` / `createHostRuntimeProvider`, and `addVirtualModule` accepts `watchDirectories`. It also ships the persisted-focus scroll fix and still requires Node.js >= 24. Linux arm64 npm installs keep the native carrier (`@takazudo/zfb-linux-arm64-gnu`).  Linux x64, macOS and Windows npm installs keep a native carrier. ZFB still bundles natively with Rolldown, including TypeScript config and plugins; removed bundler selectors must stay unset. MCP scaffolds pin Wrangler 4.167.0, the same exact version as the root devDependency; that pin is not applied to every Cloudflare project. `@cloudflare/workers-types` 5.20261124.1 is the workspace devDependency, not a generated-project pin. Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum, and a newer version proceeds. ZDTP is 0.9.10 (workspace pin and design-token-panel scaffold pin), MCP SDK is 1.32.2, and Node 24 remains the minimum. The history-server peer floor is `^14.0.0` under the minimum-supported-version contract in `RELEASE.md`. Changes merged after 14.0.0 are listed in the `unreleased.mdx` changelog pages until the next owner-run release. Earlier version receipts below are historical.
 
 Shared layout + content-rendering package consumed by both this repo's showcase
 (`workspace:*`) and every project scaffolded by `create-zudo-doc` (published npm).
@@ -312,7 +312,9 @@ spreads it into `defineConfig` and keeps only the shell fields it still owns
   seam spec for the `@takazudo/zudo-doc/plugins/routes` plugin + `routes/*`
   entrypoints (virtual module carries serializable `settings`/`translations`/
   `tagVocabulary`; everything callable is an importable package subpath; package
-  routes use `@takazudo/zfb/content`, not the host `zfb/content` tsconfig alias).
+  routes read docs from the per-request `ctx.content` view that zfb passes to
+  `paths`, `getStaticProps` and the page; they import only types from
+  `@takazudo/zfb/content`, never a module-level collection reader).
 
 <span id="shipped-css-artifacts-six-static-one-compiled" />
 
@@ -536,7 +538,7 @@ specifier end-to-end.
    does this on purpose, unlike the pre-#2656 template which excludes
    `pages/` and so never typechecked it) and `pages/` contains a file that
    imports one of these virtuals directly (e.g. a `pages/index.tsx` re-export
-   stub calling `createRouteContext(routeContext)`).
+   stub calling `createChromeLoader(routeContext, chromeBindings)`).
    - **GENERATED, not hand-authored — no sync duty.** Built from the single
      source of truth `src/routes/_virtual.d.ts` by
      `scripts/copy-virtual-modules.mjs` (tsup `onSuccess`), which prepends a

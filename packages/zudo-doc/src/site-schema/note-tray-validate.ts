@@ -9,7 +9,7 @@ interface Violation {
 }
 
 function entrySlug(entry: DocEntryLike): string {
-  return entry.data.slug ?? toRouteSlug(entry.slug);
+  return entry.data.slug ?? toRouteSlug(entry.id);
 }
 
 function findNode(tree: readonly DocNavNode[], slug: string): DocNavNode | undefined {
@@ -22,7 +22,7 @@ function findNode(tree: readonly DocNavNode[], slug: string): DocNavNode | undef
 }
 
 function isCategoryIndexEntry(entry: DocEntryLike): boolean {
-  return entry.slug === "index" || entry.slug.endsWith("/index");
+  return entry.id === "index" || entry.id.endsWith("/index");
 }
 
 /**

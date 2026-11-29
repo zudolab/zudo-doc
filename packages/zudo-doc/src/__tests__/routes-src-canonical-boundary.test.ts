@@ -40,7 +40,7 @@ describe("published route sources retain canonical boundary identity (#4059)", (
       expect(canonical).toContain("scope.abortSignal");
       // Route paths and sibling imports stay available to native extraction;
       // only the boundary's definition is canonicalized.
-      expect(readFileSync(join(root, "routes-src/docs-slug.tsx"), "utf8")).toContain("export function paths");
+      expect(readFileSync(join(root, "routes-src/docs-slug.tsx"), "utf8")).toContain("export async function paths");
       expect(readFileSync(join(root, "routes-src/_chrome.tsx"), "utf8")).toContain('from "./_design-token-panel-bootstrap.js"');
     } finally {
       rmSync(root, { recursive: true, force: true });

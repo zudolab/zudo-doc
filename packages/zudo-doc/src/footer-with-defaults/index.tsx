@@ -78,7 +78,7 @@ export function createFooterWithDefaults<S extends Settings = Settings>(
   const resolveHref = ctx.resolveHref;
   const withBase = ctx.withBase;
   const loadTagsForLocale = (ctx.hostBindings.loadTagsForLocale ??
-    (() => [])) as (lang: string) => FooterTagInfo[];
+    (() => [])) as (lang: string, stableDocs: ChromeContext<S>["stableDocs"]) => FooterTagInfo[];
 
   /**
    * Prefix an internal href with the locale path for non-default locales,
@@ -142,7 +142,7 @@ export function createFooterWithDefaults<S extends Settings = Settings>(
     let tagColumns: FooterTagColumn[] = [];
 
     if (taglist?.enabled) {
-      const allTags = loadTagsForLocale(lang);
+      const allTags = loadTagsForLocale(lang, ctx.stableDocs);
 
       const vocabularyActive =
         Boolean(settings.tagVocabulary) && settings.tagGovernance !== "off";

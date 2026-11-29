@@ -3,10 +3,10 @@ import { buildSidebarTree } from "../build-tree.js";
 import type { CollectionEntryLike, SidebarFrontmatter } from "../types.js";
 
 function entry(
-  slug: string,
+  id: string,
   data: Partial<SidebarFrontmatter> = {},
 ): CollectionEntryLike {
-  return { slug, data: { title: slug, ...data } };
+  return { id, data: { title: id, ...data } };
 }
 
 describe("buildSidebarTree note-tray fields", () => {
@@ -40,7 +40,7 @@ describe("buildSidebarTree note-tray fields", () => {
 
   it("keeps rank tied to ascending position when display order is descending", () => {
     const descending = docs.map((doc) =>
-      doc.slug === "notes/index"
+      doc.id === "notes/index"
         ? { ...doc, data: { ...doc.data, category_sort_order: "desc" as const } }
         : doc,
     );

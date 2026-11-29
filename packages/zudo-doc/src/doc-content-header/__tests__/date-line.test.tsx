@@ -5,15 +5,10 @@ import { createDocContentHeader } from "../index.js";
 import type { DocPageEntry } from "../../doc-page-props/index.js";
 import type { ChromeContext } from "../../factory-context/index.js";
 import { makeFakeChromeContext } from "../../__tests__/fixtures/fake-chrome-context.js";
+import { makeDocEntry } from "../../__tests__/fixtures/doc-entry.js";
 
 function makeEntry(data: Record<string, unknown> = {}): DocPageEntry {
-  return {
-    slug: "test-page",
-    data: { title: "Test Page", ...data },
-    body: "",
-    module_specifier: "test-page.mdx",
-    Content: () => ({ type: "div", props: {}, key: null }),
-  } as unknown as DocPageEntry;
+  return makeDocEntry("test-page", { title: "Test Page", ...data });
 }
 
 function makeContext(settings: Record<string, unknown> = {}): ChromeContext {

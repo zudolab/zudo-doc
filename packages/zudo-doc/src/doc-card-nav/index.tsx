@@ -24,7 +24,7 @@ export interface DocCardDiagnostic {
 
 /** Minimal document shape read by {@link resolveDocCards}. */
 export interface DocCardSourceDoc {
-  slug: string;
+  id: string;
   data: {
     slug?: string;
     title?: string;
@@ -62,7 +62,7 @@ export function resolveDocCards(
 ): ResolvedDocCards {
   const bySlug = new Map<string, DocCardSourceDoc>();
   for (const doc of options.docs) {
-    const routeSlug = doc.data.slug ?? options.toRouteSlug(doc.slug);
+    const routeSlug = doc.data.slug ?? options.toRouteSlug(doc.id);
     if (!bySlug.has(routeSlug)) bySlug.set(routeSlug, doc);
   }
 

@@ -20,15 +20,10 @@ import {
   type CategoryMeta,
 } from "@/utils/docs";
 import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
+import { makeDocEntry } from "../fixtures/doc-entry";
 
-function entry(slug: string, data: Partial<DocPageEntry["data"]> = {}): DocPageEntry {
-  return {
-    slug,
-    data: { title: data.title ?? slug, ...data },
-    body: "",
-    module_specifier: `mdx://docs/${slug}`,
-    Content: () => ({ type: "div", props: {}, key: null }),
-  };
+function entry(id: string, data: Partial<DocPageEntry["data"]> = {}): DocPageEntry {
+  return makeDocEntry(id, data);
 }
 
 describe("buildNavTree — category frontmatter", () => {
