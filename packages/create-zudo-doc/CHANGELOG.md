@@ -6,9 +6,15 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+## [15.0.0] - 2026-11-29
+
 ### Breaking Changes
 
-- Generated doc-route stubs (`pages/docs/[[...slug]].tsx` and the i18n locale stub) read docs from zfb's per-request content view through `createChromeLoader`, and prepare each document in `getStaticProps`. Fresh scaffolds pin `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and, for MCP projects, `@takazudo/zfb-adapter-cloudflare` at 8.0.0. This requires the ZFB 8.0.0 family.
+- Generated doc-route stubs (`pages/docs/[[...slug]].tsx` and the i18n locale stub) read docs from zfb's per-request content view through `createChromeLoader`, and prepare each document in `getStaticProps`.
+- A fresh scaffold pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and, for MCP projects, `@takazudo/zfb-adapter-cloudflare` at 8.0.0. This requires the ZFB 8.0.0 family. 7.x does not provide the content view.
+- Design-token-panel projects pin `@takazudo/zdtp` 0.10.0. 0.10.0 requires zfb `^8.0.0`.
+- MCP scaffolds pin Wrangler 4.169.1.
+- Scaffold pins for `@takazudo/zudo-doc` and `@takazudo/zudo-doc-history-server` are `^15.0.0`.
 
 ## [14.0.0] - 2026-11-24
 

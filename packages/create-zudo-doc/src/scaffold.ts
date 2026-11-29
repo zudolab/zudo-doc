@@ -68,7 +68,7 @@ export function deriveDocSkillName(projectName: string): string {
  *
  * Bumped in lockstep by scripts/release-create-zudo-doc.sh.
  */
-export const ZUDO_DOC_PIN = "^14.0.0";
+export const ZUDO_DOC_PIN = "^15.0.0";
 
 /**
  * Files in `templates/base/**` that must not be copied by the unconditional
@@ -1128,7 +1128,7 @@ function generatePackageJson(
     // scaffolding itself; preview and deployment remain owner-controlled.
     // `@cloudflare/workers-types` stays a workspace devDependency and is not
     // written here. Adapter-mode `zfb preview` treats 4.85.0 as a minimum.
-    devDeps["wrangler"] = "4.167.0";
+    devDeps["wrangler"] = "4.169.1";
   }
 
   // search ships as @takazudo/zudo-doc's own self-contained generated
@@ -1157,7 +1157,7 @@ function generatePackageJson(
     // zdtp 0.9.0 renders with its own bundled zudo-react runtime and depends on
     // no Preact at all (0.8.6-0.8.7 owned it as a dependency; through 0.8.5 it
     // was a peer), so a generated project never declares Preact.
-    deps["@takazudo/zdtp"] = "0.9.10";
+    deps["@takazudo/zdtp"] = "0.10.0";
   }
 
   if (
@@ -1183,7 +1183,7 @@ function generatePackageJson(
     // `/exclude` at module scope from the always-bundled chrome graph; #3110
     // moved compileExclude into @takazudo/zudo-doc, so projects with both
     // docHistory and assetViewer off no longer need the package at all.
-    deps["@takazudo/zudo-doc-history-server"] = "^14.0.0";
+    deps["@takazudo/zudo-doc-history-server"] = "^15.0.0";
     // tsx is no longer needed here: the relocated package plugin imports the
     // runner directly (no `tsx -e` spawn) since the package ships compiled
     // dist/ — package-first migration #2321 (#2337).

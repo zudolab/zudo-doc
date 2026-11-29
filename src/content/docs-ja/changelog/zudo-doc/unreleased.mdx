@@ -1,23 +1,5 @@
 ---
 title: Unreleased
 description: 次のリリースに向けた変更。
-sidebar_position: 1163
+sidebar_position: 1164
 ---
-
-### 破壊的変更
-
-- ページは、削除された `getCollection` のスナップショットではなく、zfb がリクエストごとに渡すコンテンツビュー（`ctx.content`）からドキュメントを読むようになりました。zfb 8.0.0 ファミリが必要です。peer 下限は `^8.0.0` のみで、7.x にはコンテンツビューがありません。ドキュメントルートは `paths(ctx)` でメタデータを列挙し、`getStaticProps(ctx)` でドキュメントを準備します。目次は準備済みドキュメントの見出しから作ります。手書きのルートでは `@takazudo/zudo-doc/chrome` の `createChromeLoader(payload, hostBindings)`（または `@takazudo/zudo-doc/route-context` の `createRouteContextLoader`）を使い、`getStaticProps` には `getDocPageStaticProps` を使います。`createRouteContext(payload, { stableDocs })` ではドキュメントのブリッジが必須になりました。
-- ドキュメントのエントリーは zfb の `EntryMeta` の形になりました。`entry.slug` は `entry.id` に、`entry.Content` はページの `prepared.Content` に変わります。`DocPageEntryProps` には `prepared` が加わり、`paths()` の props には `DocRouteProps` を使います。
-- `loadTagsForLocale` バインディングは `loadTagsForLocale(lang, stableDocs)` として呼ばれます。新しい `routeBindings` スロットは、コンテンツのリビジョンごとのルートコンテキストからバインディングを作ります。ドキュメントを読む置き換えに使います。
-
-### その他の変更
-
-- persisted-focus の settle スクリプトを削除しました。フォーカスが残った要素の最終スクロール位置は zfb 8 が維持するため、ページは `before-swap` を包まなくなりました。
-- アセットビューアーは、`pnpm dev` の起動時に存在したアセットディレクトリとコンテンツディレクトリを監視します。そこでのファイルの追加、削除、名前変更は再起動なしで閲覧ページに反映されます。起動後に作ったディレクトリは、これまでどおり再起動が必要です。
-- ブラウザーの「戻る」「進む」で別のセクションに移動するとき、履歴の各ページでサイドバーのスクロール位置が復元されるようにしました。
-- Markdownがエクスポートされている記事のヘッダーに、**Markdown をコピー**ボタンを追加しました。サイト全体またはページ単位で表示を切り替えられ、手動コピーにも対応しています。
-- エージェント向け Markdown では、インデントされたタブ内のコードを保持し、標準のアドモニションと SiteTreeNav のグループ化・順序・ロケール規則を反映します。サイトマップには、Git 履歴があるアセットビューアーページの更新日を出力します。
-- メニューを開いたときに、モバイルのサイドバーがヘッダー直下からビューポートの下端まで広がるようにしました。
-- `docSources` でラベルが複数行にまたがるリンクを修正しました。マッピング済みのリンクは生成ページを参照し、未マッピングの参照は読めるテキストとして残してビルド時に警告します。
-- デフォルトの SiteTreeNav のカテゴリーカードに、described バリアントと同じ余白を設定しました。狭いコンテナーでの小さめの余白も同様です。
-- パッケージ提供ルートが、パッケージのコンパイル済みルートモジュールを直接読み込むようになりました。ビルド時にルートのソースをプロジェクトの `.zudo-doc/routes-src/` にコピーしなくなりました。既存の `.zudo-doc/` ディレクトリはそのまま残り、削除しても構いません。`./routes-src/*` のエクスポートは引き続き公開しています。
