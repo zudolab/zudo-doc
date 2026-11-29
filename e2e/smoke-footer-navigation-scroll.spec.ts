@@ -8,9 +8,10 @@
  * where this reproduced (151 and 153). @playwright/test 1.65.1 pins Chromium
  * 159.0.8154.6. The 145 build bundled with 1.58.2 did not queue the reveal.
  * The router's settleLocation() scrollTo(0, 0) can skip that layout, so the reveal used to
- * land afterwards and leave the viewport at the footer. The package-owned
- * persisted-focus-settle bootstrap flushes the reveal between the DOM move and
- * settleLocation().
+ * land afterwards and leave the viewport at the footer. zfb 8
+ * (`@takazudo/zfb-runtime` 8.0.0, 040a95f40) flushes that reveal inside doSwap
+ * and restores focus with preventScroll. These tests run with that runtime and
+ * without the removed settle script.
  *
  * To compare another Chromium, point the pinned Playwright at it via
  * E2E_CHROMIUM_EXECUTABLE (see e2e/CLAUDE.md). The browser version is
@@ -84,6 +85,9 @@ test.beforeEach(async ({ page, browser }, testInfo) => {
 async function openAtFooter(page: Page, from: Target, to: Target): Promise<Locator> {
   await page.goto(from.path);
   await page.waitForFunction(() => window.__zdFooterNav?.events.includes("zfb:page-load"));
+  expect(await page.content(), "zfb 8 settles persisted focus; the swap wrapper stays out").not.toContain(
+    "__zdPersistedFocusSettle",
+  );
   await page.evaluate(() => {
     window.__zdFooterNav!.events.length = 0;
     (document.querySelector("footer") as HTMLElement & { __zdMarker?: string }).__zdMarker = "footer";

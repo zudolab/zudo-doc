@@ -105,15 +105,15 @@ acceptance; those platforms require separate evidence.
 
 ### Footer navigation scroll needs a reproducing browser
 
-`smoke-footer-navigation-scroll.spec.ts` guards the persisted-focus settle
-bootstrap (`packages/zudo-doc/src/transitions/persisted-focus-settle-bootstrap.ts`).
-The underlying Chromium focus-reveal behavior reproduces on 151 and 153. It did
-not reproduce on the Chromium 145 build bundled with `@playwright/test` 1.58.2.
-The workspace pin is now `@playwright/test` 1.65.1, whose bundled Chromium is
-159.0.8154.6, and the CI images in `pr-checks.yml` and `exam.yml` match that
-release. The package unit test pins the guard's layout read. To compare another
-browser, run the spec locally with `E2E_CHROMIUM_EXECUTABLE` (see `e2e/CLAUDE.md`)
-and record the version the spec attaches.
+`smoke-footer-navigation-scroll.spec.ts` guards footer navigation scroll after
+the persisted-focus settle script was removed. zfb 8's runtime flushes the
+Chromium focus reveal inside the swap. The behavior reproduced on Chromium 151
+and 153, and not on the Chromium 145 build bundled with `@playwright/test`
+1.58.2. The workspace pin is `@playwright/test` 1.65.1, whose bundled Chromium
+is 159.0.8154.6, and the CI images in `pr-checks.yml` and `exam.yml` match that
+release. The spec records that browser version on each result and asserts the
+settle script is absent. To compare another browser, run the spec locally with
+`E2E_CHROMIUM_EXECUTABLE` (see `e2e/CLAUDE.md`).
 
 ### Deliberate visual-regression skip
 
