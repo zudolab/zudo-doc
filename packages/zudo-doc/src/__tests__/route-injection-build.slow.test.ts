@@ -2761,8 +2761,8 @@ describe("S1 no-src: published package (no src/) renders injected routes from co
   it("registration: published routes-src/_chrome.tsx imports the real DocHistory island (rewritten specifier)", () => {
     const chromeSrc = readFileSync(join(pkgDest, "routes-src/_chrome.tsx"), "utf-8");
     expect(chromeSrc).toContain('import { DocHistoryBoundary as DocHistory } from "@takazudo/zudo-doc/doc-history-area"');
-    // …and threads it into the chrome builder (not left as a dead import).
-    expect(chromeSrc).toMatch(/createChrome\(routeCtx,\s*\{/);
+    // …and threads it into the content-view chrome loader (not left as a dead import).
+    expect(chromeSrc).toContain("...defineChromeBindings({ DocHistory })");
     // No residual parent-relative form survived the rewrite.
     expect(chromeSrc).not.toContain('from "../doc-history');
   });
