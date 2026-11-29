@@ -35,7 +35,7 @@
 #                              only / skip — computed inside the job, #4037)
 #   Build Doc History        — full clone, pnpm install; doc-history-server generate
 #   E2E Tests                — pnpm install (Playwright container); pnpm test:e2e:ci
-#   Preview Deploy           — needs build-site + build-history; wrangler deploy + smoke gates
+#   Preview Deploy           — needs build-site + build-history + html-validate; same-repo PRs only
 #
 # zfb and zdtp are consumed directly from npm (see package.json):
 #   - @takazudo/zfb + @takazudo/zfb-runtime + @takazudo/zfb-adapter-cloudflare
@@ -1183,9 +1183,11 @@ jobs:
   # ---------------------------------------------------------------------------
   preview:
     name: Preview Deploy
-    needs: [build-site, build-history]
+    needs: [build-site, build-history, html-validate]
     # Skip on fork PRs: CF secrets are not available to fork-originated workflows,
     # so the deploy step would fail with an empty token. Same-repo PRs always run.
+    # This condition has no status function, so GitHub still applies the default
+    # success() check: a failed, cancelled, or skipped html-validate blocks deploy.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # 15 (not 10): the four retrying post-deploy fetches (root-asset gate,
