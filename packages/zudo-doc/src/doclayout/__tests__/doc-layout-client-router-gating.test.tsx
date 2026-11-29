@@ -14,7 +14,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { renderSsr as render } from "../../__tests__/helpers/zudo-react.js";
 import { DocLayoutWithDefaults } from "../doc-layout-with-defaults.js";
-import { buildPersistedFocusSettleBootstrap } from "../../transitions/persisted-focus-settle-bootstrap.js";
 
 const testGlobal = globalThis as unknown as { __zfb?: Record<string, unknown> };
 const previousZfb = testGlobal.__zfb;
@@ -53,7 +52,8 @@ describe("DocLayoutWithDefaults — ClientRouter gating", () => {
 
     expect(html).toContain('name="zfb-view-transitions-enabled"');
     expect(html).toContain('name="zfb-preserve-html-attrs"');
-    expect(html).toContain(buildPersistedFocusSettleBootstrap());
+    // zfb 8 owns the persisted-focus settle. The page must not ship the old swap wrapper.
+    expect(html).not.toContain("__zdPersistedFocusSettle");
   });
 
   it("includes ClientRouter meta when enableClientRouter={true}", () => {
@@ -65,5 +65,6 @@ describe("DocLayoutWithDefaults — ClientRouter gating", () => {
 
     expect(html).toContain('name="zfb-view-transitions-enabled"');
     expect(html).toContain('name="zfb-preserve-html-attrs"');
+    expect(html).not.toContain("__zdPersistedFocusSettle");
   });
 });
