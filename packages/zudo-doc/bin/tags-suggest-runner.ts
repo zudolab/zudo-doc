@@ -116,7 +116,7 @@ function buildPrompt(
 ): string {
   const vocabLines = entries
     .map((e) => {
-      const label = e.label ?? e.id;
+      const label = e.label;
       const desc = e.description ?? "";
       const group = e.group ? ` [${e.group}]` : "";
       return `- ${e.id}${group} — ${label}: ${desc}`.trim();

@@ -169,7 +169,7 @@ function makeProps(overrides: Partial<HomePageViewProps> = {}): HomePageViewProp
 }
 
 const TAG_ITEMS = (locale = "en") => [
-  { tag: "alpha", count: 2, href: locale === "en" ? "/docs/tags/alpha" : `/${locale}/docs/tags/alpha` },
+  { id: "alpha", label: "alpha", count: 2, href: locale === "en" ? "/docs/tags/alpha" : `/${locale}/docs/tags/alpha` },
 ];
 
 const PREPARED_INTRO: PreparedHomeIntro = {
@@ -1004,7 +1004,7 @@ describe("createHomePageView — docTags gating", () => {
     // chip renders the tag with its count.
     expect(html).toContain("doc.tags");
     expect(html).toContain("doc.seeAllTags");
-    expect(html).toContain("#alpha");
+    expect(html).toContain('#</span>alpha');
     expect(html).toContain('href="/docs/tags"');
   });
 
@@ -1058,7 +1058,8 @@ describe("createHomePageView — docTags gating", () => {
 
   it("renders a … overflow indicator when tags exceed tagLimit", () => {
     const manyTags = Array.from({ length: 5 }, (_, i) => ({
-      tag: `t${i}`,
+      id: `t${i}`,
+      label: `t${i}`,
       count: 1,
       href: `/docs/tags/t${i}`,
     }));
@@ -1069,9 +1070,9 @@ describe("createHomePageView — docTags gating", () => {
     );
 
     // Only the first 2 chips render; the rest are elided behind "…".
-    expect(html).toContain("#t0");
-    expect(html).toContain("#t1");
-    expect(html).not.toContain("#t2");
+    expect(html).toContain('#</span>t0');
+    expect(html).toContain('#</span>t1');
+    expect(html).not.toContain('#</span>t2');
     expect(html).toContain("…");
   });
 });

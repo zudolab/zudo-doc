@@ -4,14 +4,15 @@ description: Inspect every frontmatter tag against the project vocabulary — un
 sidebar_position: 5.2
 tags:
   - content
-  - type:guide
+  - type-guide
 ---
 
 ## What the Audit Reports
 
-`pnpm tags:audit` runs the package-owned audit CLI. It walks the content directories declared by the default `TagCliConfig` export in `src/config/tag-vocabulary.ts`, collects the `tags:` arrays from each page's frontmatter, and reports three kinds of finding against that module's named `tagVocabulary` export.
+`pnpm tags:audit` runs the package-owned audit CLI. It walks the content directories declared by the default `TagCliConfig` export in `src/config/tag-vocabulary.ts`, collects the `tags:` arrays from each page's frontmatter, and reports these findings against that module's named `tagVocabulary` export.
 
-- **Unknown tags** — the string does not exactly match a canonical id. Either add a vocabulary entry, replace it with the intended id, or remove it from the page. Under [`tagGovernance: "strict"`](./tag-governance.mdx), unknowns fail the build.
+- **Invalid tag IDs** — the value does not match the tag ID grammar `^[a-z0-9]+(?:-[a-z0-9]+)*$` (for example `type:guide` or `Guide`). Reported in every governance mode and always exits non-zero, because such a tag cannot have a working tag page. Rename it to a valid ID and keep the display text in the vocabulary `label`.
+- **Unknown tags** — a valid ID that the vocabulary does not register. Reported under `"warn"` and `"strict"`; `"off"` reports none. Either add a vocabulary entry, replace it with the intended ID, or remove it from the page. Under [`tagGovernance: "strict"`](./tag-governance.mdx), unknowns fail the build.
 - **Near-duplicates** — two distinct tags that look like variants of each other (high string similarity, or the same singular form). Pick one canonical id and update the content using the other.
 - **Orphan vocabulary entries** — canonical ids that no page references. Remove an entry only after updating or removing every reference.
 

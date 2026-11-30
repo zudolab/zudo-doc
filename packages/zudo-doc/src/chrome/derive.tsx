@@ -671,7 +671,8 @@ export function deriveCategoryListDeps(ctx: ChromeContext): CategoryListDeps {
         ctx.docsUrl(slug, loc),
       )) as never,
     toRouteSlug: ctx.toRouteSlug,
-    resolveTag: (raw) => ctx.resolveTagBound(raw).canonical,
+    resolvePageTags: (ids, where) => ctx.tags.resolvePageTags(ids, where),
+    tagLabel: (id, locale) => ctx.tags.label(id, locale),
     t: (key, locale) => ctx.t(key, locale),
     versionedDocsUrl: ctx.versionedDocsUrl,
     dateFormat: ctx.settings.dateFormat,
@@ -744,13 +745,8 @@ export function deriveMdxComponents(ctx: ChromeContext) {
       )) as never,
     findNode: ctx.findNode as never,
     toRouteSlug: ctx.toRouteSlug,
-    resolveTag: (raw) => ctx.resolveTagBound(raw).canonical,
-    tagHref: (tag, locale) =>
-      ctx.withBase(
-        locale === ctx.defaultLocale
-          ? `/docs/tags/${encodeURIComponent(tag)}`
-          : `/${locale}/docs/tags/${encodeURIComponent(tag)}`,
-      ),
+    resolvePageTags: (ids, where) => ctx.tags.resolvePageTags(ids, where),
+    tagView: (id, locale) => ctx.tagView(id, locale),
     t: (key, locale) => ctx.t(key, locale),
     versionedDocsUrl: ctx.versionedDocsUrl,
     dateFormat: ctx.settings.dateFormat,

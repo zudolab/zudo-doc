@@ -10,7 +10,8 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     await expect(prose).toBeVisible();
     await expect(prose.getByText("Open 09:30 daily. Contrast ratio 3:1. See word:word here.", { exact: true })).toBeVisible();
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("[data-home-rule]")).toHaveCount(2);
+    // The fixture also tags a page (#4852), which adds the separate tags rule.
+    await expect(page.locator('[data-home-rule]:not([data-home-rule="tags"])')).toHaveCount(2);
     await expect(prose.locator(".hash-link")).toHaveCount(0);
     await expect(prose.locator("pre.hi-root")).toHaveCount(1);
     await expect(prose.locator(".hi-kw").first()).toBeVisible();
@@ -92,7 +93,7 @@ test("localized whitespace suppresses fallback prose and its upper separator", a
   await page.goto("/ja/");
   await expect(page.locator(".zd-compact-prose")).toHaveCount(0);
   await expect(page.locator("[data-zd-home-intro]")).toHaveCount(0);
-  await expect(page.locator("[data-home-rule]")).toHaveCount(1);
+  await expect(page.locator('[data-home-rule]:not([data-home-rule="tags"])')).toHaveCount(1);
   await expect(page.locator('[data-home-rule="lower"]')).toBeVisible();
   await expect(page.locator("[data-zd-home-sitemap] > h2")).toHaveText("ドキュメントを探す");
   await expect(page.locator("h1")).toHaveCount(1);

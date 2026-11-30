@@ -173,15 +173,15 @@ try {
 
 const retiredTag = resolveTag(
   "cf-worker",
-  [{ id: "cloudflare-worker" }],
-  "strict",
+  [{ id: "cloudflare-worker", label: "Cloudflare Worker" }],
+  "warn",
 );
 if (retiredTag.known || retiredTag.canonical !== "cf-worker") {
   failures.push("retired tag alias cf-worker was rewritten instead of remaining unknown");
 }
 const strictTagResult = buildDocsSchema({
   tagGovernance: "strict",
-  tagVocabulary: [{ id: "cloudflare-worker" }],
+  tagVocabulary: [{ id: "cloudflare-worker", label: "Cloudflare Worker" }],
 }).safeParse({ title: "Contract proof", tags: ["cf-worker"] });
 if (strictTagResult.success) {
   failures.push("strict docs schema accepted the retired cf-worker tag alias");

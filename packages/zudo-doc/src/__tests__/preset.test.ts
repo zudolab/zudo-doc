@@ -872,7 +872,7 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
       buildDocsSchema: buildFixtureSchema,
       directiveVocabulary: fixtureDirectives,
       translations: { en: { "doc.allTags": "All Tags" } },
-      tagVocabulary: [{ id: "ai" }],
+      tagVocabulary: [{ id: "ai", label: "AI" }],
     });
     const routes = r.plugins.find((p) => p.name === "@takazudo/zudo-doc/plugins/routes");
     expect(routes).toBeDefined();
@@ -881,7 +881,7 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
     // Options carry serializable settings/translations/tagVocabulary only.
     expect(routes?.options).toMatchObject({
       translations: { en: { "doc.allTags": "All Tags" } },
-      tagVocabulary: [{ id: "ai" }],
+      tagVocabulary: [{ id: "ai", label: "AI" }],
     });
     expect((routes?.options as { settings: { packageOwnedRoutes?: boolean } }).settings.packageOwnedRoutes).toBe(true);
   });

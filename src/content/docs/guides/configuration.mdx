@@ -836,13 +836,13 @@ Type: `"after-title" | "before-pager"` · Default: `"after-title"`
 
 ### tagGovernance
 
-Tag-governance enforcement level when the vocabulary is consulted (`"off"` / `"warn"` / `"strict"`).
+What happens to a valid tag ID that the vocabulary does not register: `"off"` allows it, `"warn"` allows it and `pnpm tags:audit` reports it, `"strict"` rejects it at build time (when `tagVocabulary` is on). Invalid tag IDs fail in every mode.
 
 Default: `"off"`
 
 ### tagVocabulary
 
-Whether the tag vocabulary is consulted at runtime (exact-id recognition and grouped footer). **Orthogonal to `tagGovernance`.** This is the boolean gate — the entries themselves come from `tagVocabularyEntries`.
+Whether tag vocabulary metadata — localized labels, descriptions and groups — is used. **Independent of `tagGovernance`**: governance `"off"` still shows labels and groups. With `false`, tags display their IDs. This is the boolean gate — the entries themselves come from `tagVocabularyEntries`.
 
 Default: `false`
 

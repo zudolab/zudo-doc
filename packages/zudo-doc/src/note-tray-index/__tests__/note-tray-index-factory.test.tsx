@@ -42,14 +42,18 @@ function deps(overrides: Partial<NoteTrayIndexDeps> = {}): NoteTrayIndexDeps {
     defaultLocale: "en",
     docTags: true,
     resolveNavSource: () => ({
-      navDocs: [{ id: "notes/one", data: { tags: ["AI", "ai"] } }],
+      navDocs: [{ id: "notes/one", data: { tags: ["ai", "ai"] } }],
       categoryMeta: new Map(),
     }),
     buildNavTree: () => tree,
     findNode: find,
     toRouteSlug: (slug) => slug.replace(/\/index$/, ""),
-    resolveTag: (tag) => tag.toLowerCase(),
-    tagHref: (tag, locale) => `/${locale}/docs/tags/${tag}`,
+    resolvePageTags: (ids) => [...new Set(ids)],
+    tagView: (id, locale) => ({
+      id,
+      label: id === "ai" ? "AI label" : id,
+      href: `/${locale}/docs/tags/${id}`,
+    }),
     t: (key) => key === "doc.updated" ? "Updated" : key,
     versionedDocsUrl: (slug, version, locale) => `/v/${version}/${locale}/docs/${slug}`,
     ...overrides,
@@ -61,7 +65,8 @@ describe("createNoteTrayIndexWrapper", () => {
     const result = createNoteTrayIndexWrapper(deps())({ style: "cards", currentSlug: "notes/one" });
     const root = renderNav(result);
     expect(root.querySelectorAll("article")).toHaveLength(2);
-    expect(root.querySelector('a[href="/en/docs/tags/ai"]')?.textContent).toContain("#ai");
+    expect(root.querySelector('a[href="/en/docs/tags/ai"]')?.textContent).toContain("#AI label");
+    expect(root.querySelectorAll('a[href="/en/docs/tags/ai"]')).toHaveLength(1);
     expect(root.querySelector('a[href="/en/docs/tags/ai"]')).not.toBeNull();
   });
 

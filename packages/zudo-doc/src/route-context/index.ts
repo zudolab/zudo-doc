@@ -27,8 +27,8 @@ import { defaultTranslations } from "../i18n-defaults/index.js";
 import { makeUrlHelpers } from "../url-helpers/index.js";
 import { extractHeadings as extractHeadingsBase } from "../extract-headings/index.js";
 import { toRouteSlug, toSlugParams } from "../slug/index.js";
-import { resolveTag } from "../tag-helpers/index.js";
-import type { TagVocabularyEntry } from "../settings.js";
+import { createTagResolver, tagPagePath } from "../tag-helpers/index.js";
+import type { TagView } from "../tag-helpers/index.js";
 import {
   getCategoryOrder as getCategoryOrderBase,
   getNavSectionForSlug as getNavSectionForSlugBase,
@@ -172,13 +172,24 @@ export function createRouteContext<S extends Settings = Settings>(
     });
   }
 
-  // ── tag-helpers (collectTags reconstructed from vocabulary + governance) ──
-  function getVocab(): readonly TagVocabularyEntry[] | false {
-    return settings.tagVocabulary ? tagVocabulary : false;
-  }
+  // ── tags (#4852): one resolver for identity, labels, groups and hrefs ────
+  // Vocabulary metadata is available whenever `settings.tagVocabulary` is on,
+  // independent of governance; governance only decides membership.
+  const tags = createTagResolver({
+    vocabulary: settings.tagVocabulary ? tagVocabulary : false,
+    governance: settings.tagGovernance,
+  });
 
   function resolveTagBound(raw: string) {
-    return resolveTag(raw, getVocab(), settings.tagGovernance);
+    return tags.resolve(raw);
+  }
+
+  function tagHref(id: string, locale: string): string {
+    return withBase(tagPagePath(id, locale, defaultLocale));
+  }
+
+  function tagView(id: string, locale: string): TagView {
+    return { id, label: tags.label(id, locale), href: tagHref(id, locale) };
   }
 
   function collectTags(
@@ -190,21 +201,14 @@ export function createRouteContext<S extends Settings = Settings>(
   ): Map<string, TagInfo> {
     const tagMap = new Map<string, TagInfo>();
     for (const entry of entries) {
-      const rawTags = entry.data.tags ?? [];
+      const ids = tags.resolvePageTags(entry.data.tags ?? [], `the frontmatter of "${entry.id}"`);
       const slug = slugFn(entry.id, entry.data);
-      const seen = new Set<string>();
-      for (const raw of rawTags) {
-        const resolved = resolveTagBound(raw);
-        if (seen.has(resolved.canonical)) continue;
-        seen.add(resolved.canonical);
-        if (!tagMap.has(resolved.canonical)) {
-          tagMap.set(resolved.canonical, {
-            tag: resolved.canonical,
-            count: 0,
-            docs: [],
-          });
+      for (const id of ids) {
+        let info = tagMap.get(id);
+        if (!info) {
+          info = { id, count: 0, docs: [] };
+          tagMap.set(id, info);
         }
-        const info = tagMap.get(resolved.canonical)!;
         info.count++;
         info.docs.push({
           slug,
@@ -242,7 +246,10 @@ export function createRouteContext<S extends Settings = Settings>(
     getNavSectionForSlug,
     getNavSubtree,
     extractHeadings,
+    tags,
     resolveTagBound,
+    tagHref,
+    tagView,
     collectTags,
     buildNavTree,
     groupSatelliteNodes,

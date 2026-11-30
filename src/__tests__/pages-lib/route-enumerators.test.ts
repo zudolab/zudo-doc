@@ -67,8 +67,8 @@ describe("enumerateTagsRoutes", () => {
     mockGetCollection.mockImplementation((name: string) => {
       if (name === "docs") {
         return [
-          makeEntry("intro", { tags: ["type:guide"] }),
-          makeEntry("advanced", { tags: ["type:guide", "type:reference"] }),
+          makeEntry("intro", { tags: ["type-guide"] }),
+          makeEntry("advanced", { tags: ["type-guide", "type-reference"] }),
         ];
       }
       return [];
@@ -78,32 +78,31 @@ describe("enumerateTagsRoutes", () => {
     expect(urls.some((u) => u.endsWith("/docs/tags/"))).toBe(true);
   });
 
-  it("emits per-tag URLs for each tag in the EN collection (URL-encoded)", () => {
+  it("emits per-tag URLs using the tag ID verbatim as the segment", () => {
     mockGetCollection.mockImplementation((name: string) => {
       if (name === "docs") {
         return [
-          makeEntry("intro", { tags: ["type:guide"] }),
-          makeEntry("advanced", { tags: ["type:guide", "type:reference"] }),
+          makeEntry("intro", { tags: ["type-guide"] }),
+          makeEntry("advanced", { tags: ["type-guide", "type-reference"] }),
         ];
       }
       return [];
     });
 
     const urls = enumerateTagsRoutes("en");
-    // Tag segments are emitted percent-encoded (sitemap-safe URLs); the
-    // built output dir keeps the raw tag name and servers decode on lookup.
-    expect(urls.some((u) => u.endsWith("/docs/tags/type%3Aguide/"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/docs/tags/type%3Areference/"))).toBe(true);
-    // No raw (unencoded) variant alongside the encoded one.
-    expect(urls.some((u) => u.includes("/docs/tags/type:"))).toBe(false);
+    // Tag IDs are URL-safe by grammar, so the segment is the ID itself —
+    // the same path every tag link uses and the directory the build writes.
+    expect(urls.some((u) => u.endsWith("/docs/tags/type-guide/"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/docs/tags/type-reference/"))).toBe(true);
+    expect(urls.some((u) => u.includes("%"))).toBe(false);
   });
 
   it("does not emit duplicate tag URLs", () => {
     mockGetCollection.mockImplementation((name: string) => {
       if (name === "docs") {
         return [
-          makeEntry("intro", { tags: ["type:guide"] }),
-          makeEntry("advanced", { tags: ["type:guide"] }),
+          makeEntry("intro", { tags: ["type-guide"] }),
+          makeEntry("advanced", { tags: ["type-guide"] }),
         ];
       }
       return [];
@@ -117,10 +116,10 @@ describe("enumerateTagsRoutes", () => {
   it("emits /{locale}/docs/tags/ index URL for non-default locale (JA)", () => {
     mockGetCollection.mockImplementation((name: string) => {
       if (name === "docs-ja") {
-        return [makeEntry("intro-ja", { tags: ["type:guide"] })];
+        return [makeEntry("intro-ja", { tags: ["type-guide"] })];
       }
       if (name === "docs") {
-        return [makeEntry("intro", { tags: ["type:guide"] })];
+        return [makeEntry("intro", { tags: ["type-guide"] })];
       }
       return [];
     });
@@ -132,16 +131,16 @@ describe("enumerateTagsRoutes", () => {
   it("emits /{locale}/docs/tags/{tag}/ for non-default locale tags", () => {
     mockGetCollection.mockImplementation((name: string) => {
       if (name === "docs-ja") {
-        return [makeEntry("intro-ja", { tags: ["type:guide"] })];
+        return [makeEntry("intro-ja", { tags: ["type-guide"] })];
       }
       if (name === "docs") {
-        return [makeEntry("intro", { tags: ["type:guide"] })];
+        return [makeEntry("intro", { tags: ["type-guide"] })];
       }
       return [];
     });
 
     const urls = enumerateTagsRoutes("ja");
-    expect(urls.some((u) => u.endsWith("/ja/docs/tags/type%3Aguide/"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/ja/docs/tags/type-guide/"))).toBe(true);
   });
 });
 

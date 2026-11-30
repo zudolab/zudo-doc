@@ -642,7 +642,7 @@ describe("zudoDoc() serializability split", () => {
         directives: { note: "Note" },
         translations: { en: {} },
         colorSchemes: {},
-        tagVocabularyEntries: [{ id: "ai" }],
+        tagVocabularyEntries: [{ id: "ai", label: "AI" }],
         port: 3000,
         adapter: "@takazudo/zfb-adapter-cloudflare",
         bundle: { exclude: [] },
@@ -737,7 +737,7 @@ describe("zudoDoc() escape-hatch overrides", () => {
       zudoDoc({
         translations: { en: { "doc.allTags": "Every tag" } },
         colorSchemes: { "Custom": defaultColorSchemes["Default Dark"]! },
-        tagVocabularyEntries: [{ id: "ai" }],
+        tagVocabularyEntries: [{ id: "ai", label: "AI" }],
       }),
     );
     expect(opts?.translations).toMatchObject({
@@ -748,20 +748,29 @@ describe("zudoDoc() escape-hatch overrides", () => {
       ja: { "asset.indexBadge": "インデックス" },
       de: { "nav.gettingStarted": "Erste Schritte" },
     });
-    expect(opts?.tagVocabulary).toEqual([{ id: "ai" }]);
+    expect(opts?.tagVocabulary).toEqual([{ id: "ai", label: "AI" }]);
     expect(opts?.colorSchemes).toHaveProperty("Custom");
   });
 
   it("`tagVocabularyEntries` + strict governance tightens the docs schema `tags`", () => {
     const strict = zudoDoc({
+      tagVocabulary: true,
       tagGovernance: "strict",
-      tagVocabularyEntries: [{ id: "ai" }, { id: "guide" }],
+      tagVocabularyEntries: [
+        { id: "ai", label: "AI" },
+        { id: "guide", label: "Guide" },
+      ],
     });
     const loose = zudoDoc({});
-    // Strict enum schema differs from the loose string-array schema.
-    expect(strict.collections?.[0]?.schema).not.toEqual(
-      loose.collections?.[0]?.schema,
-    );
+    const tagsJson = (config: typeof strict) =>
+      JSON.stringify(
+        (config.collections?.[0]?.schema as { properties?: { tags?: unknown } })?.properties?.tags,
+      );
+    // The JSON Schema zfb validates against carries the membership enum (strict)
+    // and the ID grammar pattern (every mode).
+    expect(tagsJson(strict)).toContain('"enum":["ai","guide"]');
+    expect(tagsJson(loose)).toContain("^[a-z0-9]+(?:-[a-z0-9]+)*$");
+    expect(tagsJson(loose)).not.toContain("enum");
   });
 
   it("`buildDocsSchema` override replaces the schema builder", () => {

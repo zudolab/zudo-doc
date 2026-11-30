@@ -45,7 +45,6 @@ export type {
   DocHistorySlotProps,
   DocPagerSlotProps,
   FooterSlotProps,
-  FooterTagEntry,
   FrontmatterRendererSlotProps,
   HeaderSlotProps,
   SearchWidgetSlotProps,

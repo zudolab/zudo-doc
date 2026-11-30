@@ -10,22 +10,12 @@
 
 import type { Child } from "@takazudo/zfb/zudo-react";
 import { Footer } from "../footer/index.js";
-import type { FooterLinkColumn, FooterTagColumn } from "../footer/index.js";
+import type { FooterLinkColumn, FooterTagColumn, FooterTagItem } from "../footer/index.js";
 import type { ChromeContext } from "../factory-context/index.js";
 import type { Settings } from "../settings.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
-
-/** Tag info returned by the host's `collectTags` (what the factory sees). */
-export interface FooterTagInfo {
-  tag: string;
-  count: number;
-}
-
-/** Tag vocabulary entry subset the factory reads. */
-export interface FooterVocabularyEntry {
-  id: string;
-  group?: string;
-}
+import { compareTagViews } from "../tag-helpers/index.js";
+import { createTagMapForLocale } from "../tag-map/index.js";
 
 /** The `settings.footer` subset the factory reads. */
 export interface FooterConfig {
@@ -51,8 +41,6 @@ export interface FooterConfig {
 /** Settings subset read by {@link createFooterWithDefaults}. */
 export interface FooterWithDefaultsSettings {
   footer?: FooterConfig | false | null;
-  tagVocabulary?: unknown;
-  tagGovernance?: string;
 }
 
 /**
@@ -60,11 +48,9 @@ export interface FooterWithDefaultsSettings {
  * (epic Collapse Wiring Shells #2420, FACTORIES #2424 — breaking signature).
  *
  * Derives its old deps bag from the context: `settings`/`defaultLocale` and the
- * `isExternal`/`resolveHref`/`withBase` URL helpers read directly; the footer
- * tag vocabulary + `loadTagsForLocale` are HOST-bound slots
- * (`ctx.hostBindings.tagVocabulary` / `ctx.hostBindings.loadTagsForLocale`) that
- * default to `[]` / `() => []` — the package stub renders no tag columns,
- * byte-identical to the pre-collapse injected path.
+ * `isExternal`/`resolveHref` URL helpers read directly. Tag columns use the
+ * same per-locale tag map as the tag pages and the bound tag resolver for
+ * labels, groups and hrefs (#4852).
  */
 export function createFooterWithDefaults<S extends Settings = Settings>(
   ctx: ChromeContext<S>,
@@ -72,13 +58,10 @@ export function createFooterWithDefaults<S extends Settings = Settings>(
   assertChromeContext(ctx, "createFooterWithDefaults");
   const settings = ctx.settings as unknown as FooterWithDefaultsSettings;
   const defaultLocale = ctx.defaultLocale;
-  const tagVocabulary = (ctx.hostBindings.tagVocabulary ??
-    []) as readonly FooterVocabularyEntry[];
   const isExternal = ctx.isExternal;
   const resolveHref = ctx.resolveHref;
-  const withBase = ctx.withBase;
-  const loadTagsForLocale = (ctx.hostBindings.loadTagsForLocale ??
-    (() => [])) as (lang: string, stableDocs: ChromeContext<S>["stableDocs"]) => FooterTagInfo[];
+  const tags = ctx.tags;
+  const collectTagMapForLocale = createTagMapForLocale(ctx);
 
   /**
    * Prefix an internal href with the locale path for non-default locales,
@@ -91,18 +74,6 @@ export function createFooterWithDefaults<S extends Settings = Settings>(
       return resolveHref(`/${lang}${path}`);
     }
     return resolveHref(href);
-  }
-
-  /**
-   * Build the base-prefixed tag detail page href for the given locale.
-   */
-  function tagHref(tag: string, lang: string): string {
-    const encoded = encodeURIComponent(tag);
-    const path =
-      lang === defaultLocale
-        ? `/docs/tags/${encoded}`
-        : `/${lang}/docs/tags/${encoded}`;
-    return withBase(path);
   }
 
   /**
@@ -142,12 +113,16 @@ export function createFooterWithDefaults<S extends Settings = Settings>(
     let tagColumns: FooterTagColumn[] = [];
 
     if (taglist?.enabled) {
-      const allTags = loadTagsForLocale(lang, ctx.stableDocs);
+      // Every tag of the locale as view data, sorted by localized label with
+      // the ID as tie-breaker. Identity (grouping, keys) stays on the ID.
+      const allTags: FooterTagItem[] = [...collectTagMapForLocale(lang).values()]
+        .map(({ id, count }) => ({ ...ctx.tagView(id, lang), count }))
+        .sort(compareTagViews(lang));
 
-      const vocabularyActive =
-        Boolean(settings.tagVocabulary) && settings.tagGovernance !== "off";
+      // Grouping needs vocabulary metadata, not enforcement: governance "off"
+      // still groups when the vocabulary is enabled.
       const requestedGroupBy = taglist.groupBy ?? "group";
-      const effectiveGroupBy = vocabularyActive ? requestedGroupBy : "flat";
+      const effectiveGroupBy = tags.vocabularyEnabled ? requestedGroupBy : "flat";
 
       const localeOverrides = (taglist.locales as Record<string, { title?: string; groupTitles?: Record<string, string> }> | undefined)?.[lang];
       const groupTitles: Record<string, string> = {
@@ -156,71 +131,39 @@ export function createFooterWithDefaults<S extends Settings = Settings>(
       };
       const flatTitle = localeOverrides?.title ?? taglist.title ?? "Tags";
 
-      if (effectiveGroupBy === "flat" || !vocabularyActive) {
+      if (effectiveGroupBy === "flat") {
         if (allTags.length > 0) {
-          tagColumns = [
-            {
-              group: "__flat__",
-              title: flatTitle,
-              tags: allTags.map(({ tag, count }) => ({
-                tag,
-                count,
-                href: tagHref(tag, lang),
-              })),
-            },
-          ];
+          tagColumns = [{ group: "__flat__", title: flatTitle, tags: allTags }];
         }
       } else {
-        // Grouped mode: one column per vocabulary group, in declaration order.
-        const groupByCanonical = new Map<string, string>();
+        // Grouped mode: one column per explicit vocabulary group, in
+        // declaration order. The group is never parsed from the ID.
         const groupOrder: string[] = [];
-        const seenGroups = new Set<string>();
-        for (const entry of tagVocabulary) {
-          if (!entry.group) continue;
-          groupByCanonical.set(entry.id, entry.group);
-          if (!seenGroups.has(entry.group)) {
-            seenGroups.add(entry.group);
-            groupOrder.push(entry.group);
-          }
+        for (const entry of tags.entries()) {
+          if (entry.group && !groupOrder.includes(entry.group)) groupOrder.push(entry.group);
         }
 
-        const buckets = new Map<string, typeof allTags>();
+        const buckets = new Map<string, FooterTagItem[]>();
         for (const group of groupOrder) buckets.set(group, []);
-        const ungrouped: typeof allTags = [];
+        const ungrouped: FooterTagItem[] = [];
 
-        for (const info of allTags) {
-          const group = groupByCanonical.get(info.tag);
-          if (group && buckets.has(group)) {
-            buckets.get(group)!.push(info);
-          } else {
-            ungrouped.push(info);
-          }
+        for (const item of allTags) {
+          const group = tags.group(item.id);
+          const bucket = group === undefined ? undefined : buckets.get(group);
+          if (bucket) bucket.push(item);
+          else ungrouped.push(item);
         }
 
         tagColumns = groupOrder
           .filter((g) => (buckets.get(g)?.length ?? 0) > 0)
           .map((g) => ({
             group: g,
-            title:
-              groupTitles[g] ??
-              g.charAt(0).toUpperCase() + g.slice(1),
-            tags: buckets.get(g)!.map(({ tag, count }) => ({
-              tag,
-              count,
-              href: tagHref(tag, lang),
-            })),
+            title: groupTitles[g] ?? g.charAt(0).toUpperCase() + g.slice(1),
+            tags: buckets.get(g)!,
           }));
 
         if (ungrouped.length > 0) {
-          tagColumns.push({
-            group: "__flat__",
-            title: flatTitle,
-            tags: ungrouped.map(({ tag, count }) => ({
-              tag,
-              count,
-              href: tagHref(tag, lang),
-            })),
-          });
+          tagColumns.push({ group: "__flat__", title: flatTitle, tags: ungrouped });
         }
       }
     }

@@ -16,31 +16,64 @@
 import { z } from "zod";
 import { isRootAbsoluteSitePath } from "../config-assertions/index.js";
 import type { PresetTagVocabularyEntry } from "../preset.js";
+import {
+  assertValidTagVocabulary,
+  invalidTagIdMessage,
+  isValidTagId,
+  TAG_ID_PATTERN,
+  unregisteredTagIdMessage,
+} from "../tag-helpers/index.js";
 
 export interface BuildDocsSchemaOptions {
   tagGovernance?: "off" | "warn" | "strict";
-  tagVocabulary?: readonly PresetTagVocabularyEntry[];
+  /**
+   * Vocabulary entries, or `false` / omitted when vocabulary metadata is
+   * disabled (`tagVocabulary: false`). An array — even an empty one — is an
+   * enabled vocabulary: under `"strict"` an enabled empty vocabulary permits
+   * omitted/empty `tags` and rejects any nonempty tag reference.
+   */
+  tagVocabulary?: readonly PresetTagVocabularyEntry[] | false;
 }
 
 // ---------------------------------------------------------------------------
-// Tags schema builder — governance-aware.
+// Tags schema builder — ID grammar always, membership under strict.
 // ---------------------------------------------------------------------------
 
 /**
- * Build the `tags` schema based on governance mode. `"strict"` tightens to a
- * `z.enum` containing the exact canonical ids from the vocabulary.
+ * Build the `tags` schema. Every tag must match the tag ID grammar in every
+ * governance mode (IDs are URL segments; nothing is trimmed or slugified).
+ * `"strict"` with an enabled vocabulary additionally requires membership.
+ *
+ * Every constraint is JSON-Schema-expressible (`pattern`, `enum`, `maxItems`)
+ * because the preset hands zfb `z.toJSONSchema(...)` — a zod `.refine` would
+ * silently vanish from the content validation zfb actually runs.
  */
 function buildTagsSchema(opts?: BuildDocsSchemaOptions) {
-  const vocabulary = opts?.tagVocabulary ?? [];
-  const vocabularyActive = vocabulary.length > 0 && opts?.tagGovernance === "strict";
-  if (!vocabularyActive) return z.array(z.string()).optional();
-  const allowed = new Set(vocabulary.map((entry) => entry.id));
-  const allowedList = [...allowed];
-  if (allowedList.length === 0) return z.array(z.string()).optional();
-  const [first, ...rest] = allowedList;
-  return z
-    .array(z.enum([first, ...rest] as [string, ...string[]]))
-    .optional();
+  const id = z.string().regex(TAG_ID_PATTERN, {
+    error: (issue) => invalidTagIdMessage(String(issue.input)),
+  });
+  const vocabulary = opts?.tagVocabulary;
+  if (opts?.tagGovernance !== "strict" || !Array.isArray(vocabulary)) {
+    return z.array(id).optional();
+  }
+  assertValidTagVocabulary(vocabulary);
+  const [first, ...rest] = vocabulary.map((entry) => entry.id);
+  if (first === undefined) {
+    return z
+      .array(id)
+      .max(0, {
+        error: (issue) =>
+          `Tag vocabulary is empty under strict governance, so no tags are allowed (got ${JSON.stringify(issue.input)})`,
+      })
+      .optional();
+  }
+  const member = z.enum([first, ...rest] as [string, ...string[]], {
+    error: (issue) =>
+      isValidTagId(issue.input)
+        ? unregisteredTagIdMessage(String(issue.input))
+        : invalidTagIdMessage(issue.input),
+  });
+  return z.array(member).optional();
 }
 
 // ---------------------------------------------------------------------------
@@ -53,10 +86,9 @@ function buildTagsSchema(opts?: BuildDocsSchemaOptions) {
  *
  * Returns a single `z.object(...).passthrough()` reused for every docs
  * collection (default + per-locale + per-version + per-version-per-locale).
- * The `tags` field is governance-aware: `buildTagsSchema()` returns a plain
- * `z.array(z.string())` when governance is off (or `opts` is omitted), or a
- * restricted `z.enum` when `opts.tagGovernance: "strict"` plus a non-empty
- * `opts.tagVocabulary` is supplied.
+ * The `tags` field always validates the tag ID grammar; with
+ * `opts.tagGovernance: "strict"` and an enabled `opts.tagVocabulary` it also
+ * rejects IDs the vocabulary does not register.
  *
  * `.passthrough()` keeps custom frontmatter keys (e.g. `author`, `status`)
  * available downstream — the frontmatter-preview UI relies on this to
