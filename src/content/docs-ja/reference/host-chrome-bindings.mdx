@@ -144,7 +144,7 @@ export const chromeBindings = defineChromeBindings({
 | `mdxExtras` | パッケージの SSR コンポーネント（`Details`、`HtmlPreview`、`Island`）と no-op の `PresetGenerator` |
 | `docContentHeaderExtras` | 未指定 — 何も描画されない |
 | `homeExtras` | 未指定 — 何も描画されない |
-| `routeBindings` | 未指定。`(routeCtx) => bindings` で、コンテンツのリビジョンごとに 1 回呼ばれ、戻り値のスロットがほかのスロットの上に重なる。`routeCtx.loadNavSourceDocs` から作るナビゲーションなど、ドキュメントを読む置き換えに使う |
+| `routeBindings` | 未指定。`(routeCtx) => bindings` で、ルートコンテキストごと（ドキュメントのコーパスごと）に 1 回呼ばれ、戻り値のスロットがほかのスロットの上に重なる。`routeCtx.loadNavSourceDocs` から作るナビゲーションなど、ドキュメントを読む置き換えに使う |
 
 つまり、`docContentHeaderExtras` のために作成するモジュールは、たとえば以前はホスト所有ルートでしか機能しなかったカスタムフロントマターレンダラーを登録する場所でもあります。
 

@@ -125,7 +125,7 @@ export function createChrome<S extends Settings = Settings>(
 /** The wired page-chrome surface returned by {@link createChrome}. */
 export type Chrome = ReturnType<typeof createChrome>;
 
-/** A page's route context and chrome for one content revision. */
+/** A page's route context and chrome for one docs corpus. */
 export interface PageChrome<S extends Settings = Settings> {
   routeCtx: RouteContext<S>;
   chrome: Chrome;
@@ -134,8 +134,8 @@ export interface PageChrome<S extends Settings = Settings> {
 /**
  * Create a loader for page modules: `await loadPage(ctx.content)` returns the
  * route context for the request's content view plus the chrome built over it.
- * Both are reused for every view of the same content revision (see
- * `createRouteContextLoader`).
+ * Both are reused only for views whose docs corpus is identical — same
+ * revision, collection names and listed arrays (see `createRouteContextLoader`).
  */
 export function createChromeLoader<S extends Settings = Settings>(
   payload: RouteContextPayload<S>,

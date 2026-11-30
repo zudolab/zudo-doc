@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Other Changes
+
+- Fixed `createRouteContextLoader` and `createChromeLoader` sharing a route context across independent content providers that report the same revision (for example two memory providers both at `memory@m1`). A context is now reused only when the revision, the docs collection names and the arrays `content.list()` returned all match. Views over the same snapshot still share one context, and at most four contexts are kept. zfb's native host provider, which the `zfb dev` server uses, opens a new generation per view, so in development the context is rebuilt on every request.
+
 ## [15.0.1] - 2026-11-30
 
 ### Other Changes

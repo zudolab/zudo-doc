@@ -80,8 +80,10 @@ export async function paths({ content }: PathsContext) {
 
 The array is frozen, and the same view returns the same array for a collection.
 zfb memoizes `paths()` results per route and content revision. If you derive your
-own indexes from the lists, key their caches on `content.revision`, and read the
-lists on every request. In dev, zfb records which collections a page read from
+own indexes from the lists, key their caches on the list arrays themselves (for
+example a `WeakMap` keyed by the array), and read the lists on every request. Do
+not key a shared cache on `content.revision` alone: two independent content
+providers can report the same revision string. In dev, zfb records which collections a page read from
 those calls; a value cached at module level and never read again is invisible to
 that tracing.
 

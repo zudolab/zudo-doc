@@ -9,8 +9,8 @@
 // CONTENT: the context reads docs through an explicit `DocsCorpus` loaded from
 // the zfb `ContentView` a page receives as `ctx.content` (see
 // `../docs-corpus`). Pages normally use `createRouteContextLoader(payload)`,
-// which loads the corpus from the view and returns one context per content
-// revision; `createRouteContext` itself is synchronous and takes the corpus
+// which loads the corpus from the view and reuses one context per identical
+// docs corpus (see `sameDocsCorpus`); `createRouteContext` itself is synchronous and takes the corpus
 // (or any `{ stableDocs }` bridge, e.g. a test fixture) directly.
 //
 // This builder is NOT in the preset eval graph (preset.ts does not import it).
@@ -54,7 +54,12 @@ import type {
   PreparedDocEntry,
 } from "../doc-page-props/index.js";
 import { selectTocHeadings } from "../extract-headings/index.js";
-import { loadDocsCorpus, type DocsBridge, type DocsCorpus } from "../docs-corpus/index.js";
+import {
+  loadDocsCorpus,
+  sameDocsCorpus,
+  type DocsBridge,
+  type DocsCorpus,
+} from "../docs-corpus/index.js";
 import {
   isNavVisible,
   buildNavTree,
@@ -86,7 +91,7 @@ export interface RouteContextDocs {
  * Reconstruct the full runtime route context from the serializable payload and
  * one docs corpus. Every memoized closure inside (`createNavSourceDocs` /
  * `createDocRouteEntries` / `createRouteEnumerators`) is scoped to the
- * returned context, so build one context per content revision — which
+ * returned context, so build one context per docs corpus — which
  * {@link createRouteContextLoader} does.
  */
 export function createRouteContext<S extends Settings = Settings>(
@@ -272,30 +277,41 @@ export function createRouteContext<S extends Settings = Settings>(
   } as unknown as RouteContext<S>;
 }
 
-/** How many content revisions a route-context loader keeps contexts for. */
-const LOADER_REVISIONS = 4;
+/** How many docs corpora a route-context loader keeps contexts for. */
+const LOADER_CONTEXTS = 4;
 
 /**
  * Create a loader that returns the route context for a page's content view:
  * `const routeCtx = await loadRouteContext(ctx.content)`. The docs corpus is
  * re-listed from the view on every call (so the dev content observer records
- * the page's collection reads), and the context is reused for every view of
- * the same revision, so the per-context memos stay warm across a build.
+ * the page's collection reads), and a context is reused only for a view whose
+ * corpus is identical: same revision, same docs collection names and the same
+ * listed arrays (`sameDocsCorpus`). Views over one provider generation (the
+ * build snapshot, an uncommitted memory provider) therefore share a context and
+ * keep its memos warm, while independent providers that happen to report the
+ * same revision string never do. The loader keeps the four most recently used
+ * contexts.
+ *
+ * zfb's native `createHostRuntimeProvider` (which the `zfb dev` server uses)
+ * opens a new generation on every view, so its lists are new arrays each time and the loader rebuilds the
+ * context. Nothing in the public content API proves two such generations hold
+ * the same data, so that miss is intentional.
  */
 export function createRouteContextLoader<S extends Settings = Settings>(
   payload: RouteContextPayload<S>,
 ): (content: ContentView) => Promise<RouteContext<S>> {
-  const byRevision = new Map<string, RouteContext<S>>();
+  const entries: { corpus: DocsCorpus; routeCtx: RouteContext<S> }[] = [];
   return async (content) => {
     const corpus = await loadDocsCorpus(content, payload.settings);
-    const cached = byRevision.get(corpus.revision);
-    if (cached !== undefined) return cached;
-    const routeCtx = createRouteContext(payload, corpus);
-    byRevision.set(corpus.revision, routeCtx);
-    if (byRevision.size > LOADER_REVISIONS) {
-      const oldest = byRevision.keys().next().value;
-      if (oldest !== undefined) byRevision.delete(oldest);
+    const index = entries.findIndex((entry) => sameDocsCorpus(entry.corpus, corpus));
+    if (index !== -1) {
+      const [hit] = entries.splice(index, 1);
+      entries.push(hit!);
+      return hit!.routeCtx;
     }
+    const routeCtx = createRouteContext(payload, corpus);
+    entries.push({ corpus, routeCtx });
+    if (entries.length > LOADER_CONTEXTS) entries.shift();
     return routeCtx;
   };
 }
