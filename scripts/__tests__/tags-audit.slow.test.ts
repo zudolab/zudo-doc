@@ -118,6 +118,20 @@ describe("tags-audit — detection", () => {
     },
   );
 
+  it("reports a scalar tags value as invalid instead of wrapping it", async () => {
+    writeDoc("docs/a.mdx", "title: A\ntags: type-guide");
+    const report = await audit({
+      rootDir: tmpDir,
+      contentDirs: [join(tmpDir, "docs")],
+      vocabulary: FIXTURE_VOCAB,
+      governance: "off",
+      vocabularyActive: true,
+    });
+    expect(report.invalid).toEqual([{ file: "docs/a.mdx", raw: "type-guide", reason: "not-a-list" }]);
+    expect(report.frequency).toEqual({});
+    expect(hasHardIssues(report)).toBe(true);
+  });
+
   it("reports no membership findings for valid unknown IDs under governance off", async () => {
     writeDoc("docs/a.mdx", "title: A\ntags:\n  - totally-made-up");
     const report = await audit({

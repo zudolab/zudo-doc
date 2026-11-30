@@ -18,12 +18,16 @@ import type { TagInfo } from "../factory-context/index.js";
 import { mergeLocaleDocs } from "../locale-merge/index.js";
 import { memoizeDerived } from "../nav-source-cache/index.js";
 import { toRouteSlug } from "../slug/index.js";
+import type { TagResolver } from "../tag-helpers/index.js";
 
 /** Context subset the per-locale tag aggregation reads. */
 export interface TagMapContext {
   defaultLocale: string;
   stableDocs(collectionName: string): DocPageEntry[];
   isDefaultLocaleOnlyPath(path: string): boolean;
+  /** The bound resolver; part of the cache key so a new vocabulary or
+   *  governance mode re-runs `collectTags`' validation. */
+  tags: TagResolver;
   collectTags(
     entries: DocPageEntry[],
     slugFn: (entryId: string, data: { slug?: string }) => string,
@@ -38,7 +42,7 @@ export function createTagMapForLocale(
   return function collectTagMapForLocale(locale: string): Map<string, TagInfo> {
     const baseDocs = ctx.stableDocs("docs");
     if (locale === ctx.defaultLocale) {
-      return memoizeDerived([baseDocs], "tagMap;default", () =>
+      return memoizeDerived([baseDocs, ctx.tags], "tagMap;default", () =>
         ctx.collectTags(
           baseDocs.filter(
             (doc) => !doc.data.unlisted && !doc.data.draft && !doc.data.category_no_page,
@@ -48,7 +52,7 @@ export function createTagMapForLocale(
       );
     }
     const localeDocs = ctx.stableDocs(`docs-${locale}`);
-    return memoizeDerived([baseDocs, localeDocs], `tagMap;${locale}`, () => {
+    return memoizeDerived([baseDocs, localeDocs, ctx.tags], `tagMap;${locale}`, () => {
       const { docs } = mergeLocaleDocs({
         baseDocs: baseDocs.filter((d) => !d.data.draft),
         localeDocs: localeDocs.filter((d) => !d.data.draft),

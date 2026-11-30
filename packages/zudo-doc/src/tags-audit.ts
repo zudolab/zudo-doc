@@ -45,6 +45,8 @@ export interface UnknownIssue {
 export interface InvalidIssue {
   file: string;
   raw: unknown;
+  /** Set when the problem is the `tags` value's shape rather than one ID. */
+  reason?: "not-a-list";
 }
 
 export interface NearDuplicatePair {
@@ -142,10 +144,10 @@ export function normalizeTags(value: unknown): string[] {
   return value.filter((v): v is string => typeof v === "string");
 }
 
-/** Frontmatter `tags` values as authored (non-array → none). */
-function rawTagValues(value: unknown): unknown[] {
+/** Frontmatter `tags` values as authored; `null` when `tags` is not a list. */
+function rawTagValues(value: unknown): unknown[] | null {
   if (value === undefined || value === null) return [];
-  return Array.isArray(value) ? value : [value];
+  return Array.isArray(value) ? value : null;
 }
 
 /** Return the Sørensen–Dice similarity of two whitespace-insensitive bigram sets. */
@@ -231,7 +233,13 @@ export async function audit(opts: AuditOptions): Promise<AuditReport> {
       const parsed = matter(raw);
       const rel = relative(opts.rootDir, file);
 
-      for (const tag of rawTagValues(parsed.data.tags)) {
+      const tagValues = rawTagValues(parsed.data.tags);
+      if (tagValues === null) {
+        // The docs schema requires a list, so a scalar fails the build too.
+        invalid.push({ file: rel, raw: parsed.data.tags, reason: "not-a-list" });
+        continue;
+      }
+      for (const tag of tagValues) {
         if (!isValidTagId(tag)) {
           invalid.push({ file: rel, raw: tag });
           continue;
@@ -301,8 +309,9 @@ export function formatTextReport(
 
   if (report.invalid.length > 0) {
     lines.push(pc.bold(pc.red(`✗ Invalid tag IDs (${report.invalid.length})`)));
-    for (const { file, raw } of report.invalid) {
-      lines.push(`  ${pc.red("•")} ${file}  ${pc.yellow(JSON.stringify(raw))}`);
+    for (const { file, raw, reason } of report.invalid) {
+      const note = reason === "not-a-list" ? pc.dim("  (`tags` must be a list)") : "";
+      lines.push(`  ${pc.red("•")} ${file}  ${pc.yellow(JSON.stringify(raw))}${note}`);
     }
     lines.push(
       pc.dim("  Tag IDs must match ^[a-z0-9]+(?:-[a-z0-9]+)*$ — put display text in the vocabulary label."),

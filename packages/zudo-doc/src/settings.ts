@@ -20,9 +20,9 @@ import type { CategoryListOptions } from "./category-list/model.js";
  * - `"warn"`   — tag audit reports unknown tags but the build still passes.
  * - `"strict"` — unknown tags fail `pnpm check` / `pnpm build` via Zod.
  *
- * Orthogonal to `tagVocabulary`. `tagGovernance` controls the enforcement
- * level when the vocabulary is consulted; `tagVocabulary` controls whether
- * it is consulted at all.
+ * Independent of `tagVocabulary`: `tagGovernance` decides membership only,
+ * while `tagVocabulary` decides whether vocabulary metadata (labels, locale
+ * labels, groups) is available. The tag ID grammar applies in every mode.
  */
 export type TagGovernanceMode = "off" | "warn" | "strict";
 
@@ -164,8 +164,8 @@ export interface FooterTaglistLocaleConfig {
  *   `groupTitles[group]`, falling back to a capitalised version of the group
  *   name.
  * - `groupBy: "flat"` — a single column titled `title` listing every tag
- *   alphabetically. This is also the fallback used when the vocabulary is
- *   inactive (`tagVocabulary: false` or `tagGovernance: "off"`).
+ *   sorted by label. This is also the fallback when vocabulary metadata is
+ *   disabled (`tagVocabulary: false`); `tagGovernance` does not affect it.
  */
 export interface FooterTaglistConfig {
   enabled: boolean;

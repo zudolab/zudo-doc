@@ -16,6 +16,7 @@ import type { TagPagesDocsEntry, TagInfo } from "../index.js";
 import type { ChromeContext } from "../../factory-context/index.js";
 import { makeFakeChromeContext } from "../../__tests__/fixtures/fake-chrome-context.js";
 import { renderNav } from "../../nav-indexing/__tests__/helpers.js";
+import { createTagResolver } from "../../tag-helpers/index.js";
 
 // This factory test covers tag-page content. Static head serialization is
 // covered by the separate head port (#4458), so return only the page children.
@@ -209,6 +210,36 @@ describe("createTagPages — localized labels", () => {
     const link = root.querySelector('a[href="/docs/tags/type-guide"]');
     expect(link?.textContent).toContain("#Guide");
     expect(link?.getAttribute("aria-label") ?? "").toContain("Guide");
+  });
+
+  it("re-validates a cached tag map when the resolver changes", () => {
+    const sameDocs = [makeEntry("intro", ["not-registered"])];
+    const real = (governance: "off" | "strict") =>
+      makeFakeChromeContext({
+        collections: { docs: sameDocs },
+        tagVocabulary,
+        tagGovernance: governance,
+        collectTags: (entries, slugFn) => {
+          const map = new Map<string, TagInfo>();
+          for (const e of entries) {
+            for (const id of ctxTags(governance).resolvePageTags(e.data.tags ?? [])) {
+              map.set(id, { id, count: 1, docs: [{ slug: slugFn(e.id, e.data), title: "" }] });
+            }
+          }
+          return map;
+        },
+      });
+    const resolvers = new Map<string, ReturnType<typeof createTagResolver>>();
+    function ctxTags(governance: "off" | "strict") {
+      if (!resolvers.has(governance)) {
+        resolvers.set(governance, createTagResolver({ vocabulary: tagVocabulary, governance }));
+      }
+      return resolvers.get(governance)!;
+    }
+    const offCtx = real("off");
+    const strictCtx = real("strict");
+    expect(createTagPages(offCtx).collectTagMapForLocale("en").has("not-registered")).toBe(true);
+    expect(() => createTagPages(strictCtx).collectTagMapForLocale("en")).toThrow(/not-registered/);
   });
 
   it("counts by ID regardless of label changes", () => {
