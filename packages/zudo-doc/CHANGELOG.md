@@ -6,6 +6,13 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+## [15.0.1] - 2026-11-30
+
+### Other Changes
+
+- The zfb peer floors move to `^8.1.0` (`@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`). zfb 8.1.0 only adds the opt-in `injectHeadAssets = false` page export; no project change is needed beyond installing the 8.1.0 family.
+- The workspace uses `@takazudo/zdtp` 0.10.1. The optional peer stays `^0.10.0`.
+
 ## [15.0.0] - 2026-11-29
 
 ### Breaking Changes

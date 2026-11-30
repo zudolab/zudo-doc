@@ -1519,6 +1519,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // attributes). Raw asset names move islands-a7f5a26f.js ->
   // islands-733bfbd5.js; styles-44b6f341.css is unchanged. Normalized HTML
   // strips the islands hash, so the fingerprint change is that identity.
+  // 2026-11-30 re-baseline (zudolab/zudo-doc#4849, 15.0.1 release with ZFB
+  // 8.1.0 + zdtp 0.10.1): CI capture (run 46368315720) against the 15.0.0
+  // reference (run 46301138184). Lengths are unchanged. Native build identity
+  // moves 6826b00e7921a10c -> 4dc9f22e4aec4f3b (1/2/4 attributes); raw asset
+  // names move islands-733bfbd5.js -> islands-337c8949.js. Substituting both
+  // back reproduces the accepted bytes. See
+  // docs/findings/4849-release-15.0.1-a2-causal-review.md.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);

@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@takazudo/zfb':
-        specifier: 8.0.0
-        version: 8.0.0
+        specifier: 8.1.0
+        version: 8.1.0
       '@takazudo/zfb-runtime':
-        specifier: 8.0.0
-        version: 8.0.0(@takazudo/zfb@8.0.0)
+        specifier: 8.1.0
+        version: 8.1.0(@takazudo/zfb@8.1.0)
     devDependencies:
       '@playwright/test':
         specifier: 1.58.2
@@ -29,43 +29,43 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@takazudo/zfb-darwin-arm64@8.0.0':
-    resolution: {integrity: sha512-GKkwKBAJu2bz7i/Y7fgT7IEb4ZTrCjXhvu361GDe67ZEoPh9wHea0HQcvT1QbBM2IrjCzybTep5CcVcczw6BBQ==}
+  '@takazudo/zfb-darwin-arm64@8.1.0':
+    resolution: {integrity: sha512-hy0E5pwmJoeAcRO8eDZm7JQcLEf75Is+9kF8QjSBt/zCPoIvhX3dKT9o1Ky1rD5GAbR84pNd6OFNqowYQB7p7Q==}
     cpu: [arm64]
     os: [darwin]
 
-  '@takazudo/zfb-darwin-x64@8.0.0':
-    resolution: {integrity: sha512-RojYNQ0ac9hV1pIqCR6a0lCAj5OSkoekZqFwf1YdTuu14F3KldAYhVzP+P9IS7hA3HxepausTAyyJKN8PPfgHQ==}
+  '@takazudo/zfb-darwin-x64@8.1.0':
+    resolution: {integrity: sha512-yA5zoV8rYfRQTpLBVSSVYKizMDGPqB4KW78a8n6x9723Yb+wZZzIgtXZRefI+3tRC0lsshtD3mbSUX22f97EgQ==}
     cpu: [x64]
     os: [darwin]
 
-  '@takazudo/zfb-linux-arm64-gnu@8.0.0':
-    resolution: {integrity: sha512-7dy9Ss3fjMgt6TyBUDxPf8Y12ojgFrAo+qvxYbWINppWh8Q//K1+VNsYq1V0mYIwFbuvJGus2S1FGwwNwzcohw==}
+  '@takazudo/zfb-linux-arm64-gnu@8.1.0':
+    resolution: {integrity: sha512-N+njjf8mRjYVF9g8Q2piIxOTkYl/Zy1YmnpLUx48wTm4+RmVvTb26y7ak/n2vZ6jFTLVysSXaMjOOYxhewIMhw==}
     cpu: [arm64]
     os: [linux]
 
-  '@takazudo/zfb-linux-x64-gnu@8.0.0':
-    resolution: {integrity: sha512-JlQckPvRhG2Fw6dm5oLKs5LzKNWRgfhi+VJGBVCpguqdmFJldww44vlh+3tVlRVFSrENUye3LYw3IRVfDxkWdQ==}
+  '@takazudo/zfb-linux-x64-gnu@8.1.0':
+    resolution: {integrity: sha512-kvKQFtPcec3+6GXPJLgoUz1rZKt6p9jxcvcALSf37c6Kay5l0410Fv2ujzeoMpqEYBgRUcZwPWUAhBhk4ubogA==}
     cpu: [x64]
     os: [linux]
 
-  '@takazudo/zfb-runtime@8.0.0':
-    resolution: {integrity: sha512-QsfbrWgyvV0lsNygAy4DQW6JfH+LQVgESRJQxZoExp13cA8EckB5ky2NU72MjjuFf2AHs2uHcS17aZZDLrCP5Q==}
+  '@takazudo/zfb-runtime@8.1.0':
+    resolution: {integrity: sha512-QbU4zBWiA1eUoZBhCRBPvY1a0PYQYCbs3LnhiQjaF4UYMXNlvKUT/6KXZX1GRfcZzaU38vm+qspb/nNbGBDY8A==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
     peerDependencies:
-      '@takazudo/zfb': 8.0.0
+      '@takazudo/zfb': 8.1.0
 
-  '@takazudo/zfb-slugify@8.0.0':
-    resolution: {integrity: sha512-uCpyMxxyIIV4D0JfTEoPX7bKRgQzNcN4bbF+pGEOSug3PuqJR1ZUcEuENGiPquXCsHzZWk+H2uZWdMIAJ4MHCA==}
+  '@takazudo/zfb-slugify@8.1.0':
+    resolution: {integrity: sha512-MhLPVBam8gU1n10PZO0uCwfnlxbe/dzGQB6h8d8cYhSxFVbCXyzJdfTJFbSk2TqUa1EEB6DrOtKUNvTa2yg7pg==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
 
-  '@takazudo/zfb-win32-x64-msvc@8.0.0':
-    resolution: {integrity: sha512-KhSWRZe0rRcy9mznMxtWhLMOxfcCBzVnOh55PiCj8HjbH44Gy9hIZ0up2unBHfu8ljjpy9VNs3GzI6Jh6blKng==}
+  '@takazudo/zfb-win32-x64-msvc@8.1.0':
+    resolution: {integrity: sha512-y/x5ryITzzML2tXsmItA3nRscSGWPv7FE0LT71RU/vtd+UCYIyFhg9XgIxIyB/fXpc7YH7Oeq9ECSHBeaxPBxQ==}
     cpu: [x64]
     os: [win32]
 
-  '@takazudo/zfb@8.0.0':
-    resolution: {integrity: sha512-oQB6DSCH3/ZyMDBAhACOoS1oPrxlC7aboQL8FboXXTB3AgIC5ljMJ9opjSzpAh7zYwOKF264ykUYdC0Pj3BWSA==}
+  '@takazudo/zfb@8.1.0':
+    resolution: {integrity: sha512-Dvl47+jlvf9S3bWDs9n3kaKHsm7Bx14tmjAXWnmY0KbOJrpT80XKRMCDLqESV/cxJu+EE7Rqb8CMwPJ7SluAfg==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
     hasBin: true
 
@@ -99,37 +99,37 @@ snapshots:
     dependencies:
       playwright: 1.58.2
 
-  '@takazudo/zfb-darwin-arm64@8.0.0':
+  '@takazudo/zfb-darwin-arm64@8.1.0':
     optional: true
 
-  '@takazudo/zfb-darwin-x64@8.0.0':
+  '@takazudo/zfb-darwin-x64@8.1.0':
     optional: true
 
-  '@takazudo/zfb-linux-arm64-gnu@8.0.0':
+  '@takazudo/zfb-linux-arm64-gnu@8.1.0':
     optional: true
 
-  '@takazudo/zfb-linux-x64-gnu@8.0.0':
+  '@takazudo/zfb-linux-x64-gnu@8.1.0':
     optional: true
 
-  '@takazudo/zfb-runtime@8.0.0(@takazudo/zfb@8.0.0)':
+  '@takazudo/zfb-runtime@8.1.0(@takazudo/zfb@8.1.0)':
     dependencies:
-      '@takazudo/zfb': 8.0.0
+      '@takazudo/zfb': 8.1.0
       hono: 4.13.13
 
-  '@takazudo/zfb-slugify@8.0.0': {}
+  '@takazudo/zfb-slugify@8.1.0': {}
 
-  '@takazudo/zfb-win32-x64-msvc@8.0.0':
+  '@takazudo/zfb-win32-x64-msvc@8.1.0':
     optional: true
 
-  '@takazudo/zfb@8.0.0':
+  '@takazudo/zfb@8.1.0':
     dependencies:
-      '@takazudo/zfb-slugify': 8.0.0
+      '@takazudo/zfb-slugify': 8.1.0
     optionalDependencies:
-      '@takazudo/zfb-darwin-arm64': 8.0.0
-      '@takazudo/zfb-darwin-x64': 8.0.0
-      '@takazudo/zfb-linux-arm64-gnu': 8.0.0
-      '@takazudo/zfb-linux-x64-gnu': 8.0.0
-      '@takazudo/zfb-win32-x64-msvc': 8.0.0
+      '@takazudo/zfb-darwin-arm64': 8.1.0
+      '@takazudo/zfb-darwin-x64': 8.1.0
+      '@takazudo/zfb-linux-arm64-gnu': 8.1.0
+      '@takazudo/zfb-linux-x64-gnu': 8.1.0
+      '@takazudo/zfb-win32-x64-msvc': 8.1.0
 
   fsevents@2.3.2:
     optional: true
