@@ -5,14 +5,14 @@ sidebar_position: 5.4
 tags:
   - content
   - customization
-  - type:guide
+  - type-guide
 ---
 
 ## 概要
 
 フッタータグリストは、既存のフッターグリッドの中にレンダリングされるタグの索引です。読者は今開いているドキュメントから離れずに、常にすべてのタグページへアクセスできるようになります。
 
-この機能は**デフォルトでオフ**です。`zfb.config.ts`で`footer.taglist.enabled`を`true`にするまで、フッターの見た目は従来と変わりません。新しいscaffoldでは、この設定だけでは空のタグリストになります。chrome にタグローダーとボキャブラリの binding がないためです。ページごとのタグバッジ行やトップページの"All Tags"セクションも影響を受けません。
+この機能は**デフォルトでオフ**です。`zfb.config.ts`で`footer.taglist.enabled`を`true`にするまで、フッターの見た目は従来と変わりません。ページごとのタグバッジ行やトップページの"All Tags"セクションも影響を受けません。
 
 ## 有効化
 
@@ -49,34 +49,7 @@ footer: {
 
 `enabled`以外のフィールドはすべて任意です。省略した項目には妥当なデフォルトが適用されます。
 
-<Warning title="タグデータ binding が必要です">
-
-`loadTagsForLocale` と `tagVocabulary` のデフォルトは no-op データです。`chromeBindingsModule` を両スロットをバインドするモジュールへ向けてください。新しいルートスタブはそれをすでに消費するため編集しません。詳しくは [Custom Components](./custom-components.mdx) と [ホストクロームバインディング](../reference/host-chrome-bindings.mdx)を参照してください。
-
-</Warning>
-
-ボキャブラリとロケール対応の件数ローダーを提供するbindingsモジュールを追加します。ローダーの
-契約は正確に`(lang: string) => readonly { tag: string; count: number }[]`です。静的なリストを
-返すのではなく、コンテンツコレクションからエントリーを導出してください。
-
-```ts title="src/chrome-bindings.ts"
-import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
-import { tagVocabulary } from "./tag-vocabulary";
-import { collectTagsForLocale } from "./tag-data";
-
-function loadTagsForLocale(
-  lang: string,
-): readonly { tag: string; count: number }[] {
-  return collectTagsForLocale(lang).map(({ tag, count }) => ({ tag, count }));
-}
-
-export const chromeBindings = defineChromeBindings({
-  loadTagsForLocale,
-  tagVocabulary,
-});
-```
-
-`zudoDoc()`からそのモジュールを指定し、同じボキャブラリをビルド時のタグ設定に渡します。
+タグリストは`/docs/tags/`ページと同じロケールごとのタグデータを読むため、chrome binding は不要です。ロケールごとのラベルとグループ別カラムを表示するには、ボキャブラリを`zudoDoc()`に渡します。
 
 ```ts title="zfb.config.ts"
 import { defineConfig } from "zfb/config";
@@ -88,7 +61,6 @@ export default defineConfig(
     // ...your settings, including footer.taglist.enabled: true
     tagVocabulary: true,
     tagVocabularyEntries: tagVocabulary,
-    chromeBindingsModule: "./src/chrome-bindings.ts",
   }),
 );
 ```
@@ -97,12 +69,14 @@ export default defineConfig(
 
 タグリストは2つのモードでレンダリングできます。
 
-- **`groupBy: "group"`** — バインドしたボキャブラリの`group`ごとに1カラム。順序はその group が最初に登場する順です。ボキャブラリが有効なとき(`tagVocabulary: true`かつ`tagGovernance !== "off"`)のデフォルトです。各カラムのタイトルは`groupTitles[<group>]`から取られ、未指定なら group 名を先頭大文字にしたもの(`topic` → `Topic`)にフォールバックします。
-- **`groupBy: "flat"`** — `title`を見出しにした単一のアルファベット順カラム。ボキャブラリが無効のときは強制的にこれになります。タグがほんの少ししかなくグループ表示ではスカスカになる場合にも便利です。
+- **`groupBy: "group"`** — ボキャブラリの`group`ごとに1カラム。順序はその group が最初に登場する順です。ボキャブラリのメタデータが有効なとき(`tagVocabulary: true`)は、どの`tagGovernance`モードでもこれがデフォルトです。各カラムのタイトルは`groupTitles[<group>]`から取られ、未指定なら group 名を先頭大文字にしたもの(`topic` → `Topic`)にフォールバックします。`group`のないタグや、ボキャブラリに登録されていない有効な ID は、`title`を見出しにした最後のカラムに入ります。
+- **`groupBy: "flat"`** — `title`を見出しにした単一のカラム。`tagVocabulary`が`false`のときは強制的にこれになります。タグがほんの少ししかなくグループ表示ではスカスカになる場合にも便利です。
+
+各カラム内のタグは、ページのロケールでのラベル順に並び、同じラベルは ID 順になります。
 
 タグが増えてグループ表示で topic と type が実際に分離されるようになったら`"group"`へ切り替えます。それまでは`"flat"`で十分です。
 
-このリポジトリの`src/config/tag-vocabulary.ts`はショーケース専用の実装例です。新しいscaffoldには`src/config/`ディレクトリがありません。プロジェクトに合う場所にボキャブラリを作成し、上記のように`tagVocabularyEntries`と`chromeBindings`を通して配線してください。
+このリポジトリの`src/config/tag-vocabulary.ts`はショーケース専用の実装例です。新しいscaffoldには`src/config/`ディレクトリがありません。プロジェクトに合う場所にボキャブラリを作成し、上記のように`tagVocabularyEntries`を通して配線してください。
 
 ## ロケールオーバーライド
 
@@ -122,11 +96,11 @@ taglist: {
 },
 ```
 
-ロケールオブジェクトに存在するキーだけがデフォルトロケールの文字列を上書きし、無いキーはフォールバックします。タグ id そのものは**翻訳されません**——理由は[tags ガイドの i18n セクション](./tags.mdx#i18n-の挙動)を参照してください。
+ロケールオブジェクトに存在するキーだけがデフォルトロケールの文字列を上書きし、無いキーはフォールバックします。タグのラベルはここではなくボキャブラリ自体(`locales.<code>.label`)で翻訳します。タグ ID と URL は翻訳されません——[タグガバナンス](./tag-governance.mdx#id-とラベル)を参照してください。
 
 ## 読者に見える内容
 
-少なくとも1つのドラフトでも unlisted でもないページから参照されているボキャブラリタグは、そのタグのインデックスページ(`/docs/tags/<id>/`または`/{locale}/docs/tags/<id>/`)へのリンクとして表示されます。空のグループは折りたたまれ、埋めたカラムぶんだけ場所を取ります。
+少なくとも1つのドラフトでも unlisted でもないページから参照されているタグは、`#<ラベル>`としてページ数とともに表示され、そのタグのページ(`/docs/tags/<id>/`または`/{locale}/docs/tags/<id>/`)へリンクします。空のグループは折りたたまれ、埋めたカラムぶんだけ場所を取ります。
 
 ## 関連
 

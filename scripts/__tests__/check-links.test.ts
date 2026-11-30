@@ -675,30 +675,30 @@ describe("check-links", () => {
       expect(await resolveLinkDetail("/pj/zudo-doc/_astro/nope.css", tmpDir, BASE)).toBe("missing");
     });
 
-    // Tag hrefs are emitted percent-encoded (e.g. /docs/tags/type%3Aguide/)
-    // while the built output dir keeps the raw tag name — the checker must
+    // Hrefs may be emitted percent-encoded (e.g. /docs/tags/with%3Acolon/)
+    // while the built output dir keeps the raw segment — the checker must
     // decode like a static server before the filesystem lookup.
     it("decodes percent-encoded path segments before resolving (with trailing slash)", async () => {
-      mkdirSync(join(tmpDir, "docs", "tags", "type:guide"), { recursive: true });
-      writeFileSync(join(tmpDir, "docs", "tags", "type:guide", "index.html"), "");
+      mkdirSync(join(tmpDir, "docs", "tags", "with:colon"), { recursive: true });
+      writeFileSync(join(tmpDir, "docs", "tags", "with:colon", "index.html"), "");
       expect(
-        await resolveLinkDetail("/pj/zudo-doc/docs/tags/type%3Aguide/", tmpDir, BASE),
+        await resolveLinkDetail("/pj/zudo-doc/docs/tags/with%3Acolon/", tmpDir, BASE),
       ).toBe("directoryIndex");
     });
 
     it("resolves build outputs that preserve encoded path segments", async () => {
-      mkdirSync(join(tmpDir, "docs", "tags", "type%3Aguide"), { recursive: true });
-      writeFileSync(join(tmpDir, "docs", "tags", "type%3Aguide", "index.html"), "");
+      mkdirSync(join(tmpDir, "docs", "tags", "with%3Acolon"), { recursive: true });
+      writeFileSync(join(tmpDir, "docs", "tags", "with%3Acolon", "index.html"), "");
       expect(
-        await resolveLinkDetail("/pj/zudo-doc/docs/tags/type%3Aguide/", tmpDir, BASE),
+        await resolveLinkDetail("/pj/zudo-doc/docs/tags/with%3Acolon/", tmpDir, BASE),
       ).toBe("directoryIndex");
     });
 
     it("decodes percent-encoded path segments before resolving (no trailing slash)", async () => {
-      mkdirSync(join(tmpDir, "docs", "tags", "type:guide"), { recursive: true });
-      writeFileSync(join(tmpDir, "docs", "tags", "type:guide", "index.html"), "");
+      mkdirSync(join(tmpDir, "docs", "tags", "with:colon"), { recursive: true });
+      writeFileSync(join(tmpDir, "docs", "tags", "with:colon", "index.html"), "");
       expect(
-        await resolveLinkDetail("/pj/zudo-doc/docs/tags/type%3Aguide", tmpDir, BASE),
+        await resolveLinkDetail("/pj/zudo-doc/docs/tags/with%3Acolon", tmpDir, BASE),
       ).toBe("directoryIndex");
     });
 

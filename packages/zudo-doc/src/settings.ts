@@ -26,7 +26,10 @@ import type { CategoryListOptions } from "./category-list/model.js";
  */
 export type TagGovernanceMode = "off" | "warn" | "strict";
 
-export type { TagVocabularyEntry } from "./route-context-payload/types.js";
+export type {
+  TagVocabularyEntry,
+  TagVocabularyLocaleEntry,
+} from "./route-context-payload/types.js";
 
 export interface HeaderNavChildItem {
   label: string;

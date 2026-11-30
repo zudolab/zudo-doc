@@ -43,11 +43,9 @@ export function _positiveCompileAssertions(): void {
     DesignTokenPanelBootstrap: () => null, // zero-prop component
     docHistoryMeta: {} as Record<string, unknown>,
     sidebarsConfig: concreteSidebars, // concrete object, no index signature — no cast
-    tagVocabulary: [{ id: "topic" }],
     frontmatterRenderers: { badge: (props) => String(props.value) }, // reads a SUBSET of the renderer props
     mdxExtras: { Stub: (_p: unknown) => null }, // MdxStub edge — `unknown` props accepted
     buildFrontmatterPreviewEntries: (data) => Object.entries(data),
-    loadTagsForLocale: (lang) => [{ tag: lang, count: 1 }], // (lang: string) => Tag[]
     docContentHeaderExtras: ({ locale }) => locale,
     homeExtras: ({ locale }) => locale,
   });
@@ -57,12 +55,6 @@ export function _positiveCompileAssertions(): void {
 
   // A `(props: { slug: string }) => unknown` component in `DocHistory`.
   defineChromeBindings({ DocHistory: (props: { slug: string }) => props.slug });
-
-  // A `(lang: string) => Tag[]` callable in `loadTagsForLocale`. Extra per-entry
-  // fields (here `docs`, mirroring `collectTags`' `TagInfo`) are allowed.
-  defineChromeBindings({
-    loadTagsForLocale: (lang: string) => [{ tag: lang, count: 2, docs: [] }],
-  });
 
   // A concrete typed sidebars object in `sidebarsConfig`.
   defineChromeBindings({ sidebarsConfig: concreteSidebars });
@@ -144,8 +136,8 @@ export function _negativeCompileAssertions(): void {
 
   // (3) a function slot with an incompatible RETURN type.
   defineChromeBindings({
-    // @ts-expect-error loadTagsForLocale must return a tag array, not a number
-    loadTagsForLocale: (_lang: string) => 123,
+    // @ts-expect-error SearchWidget must render, not return a symbol
+    SearchWidget: () => Symbol("x"),
   });
 
   // (4) a record-slot with a NON-callable value — `frontmatterRenderers` has a

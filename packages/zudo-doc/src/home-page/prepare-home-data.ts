@@ -24,6 +24,7 @@ import type { RouteContext } from "../factory-context/index.js";
 import type { NavSourceOptions } from "../nav-source-docs/index.js";
 import type { DocNavNode, DocPageEntry } from "../doc-page-props/index.js";
 import type { TagItem } from "../nav-indexing/types.js";
+import { compareTagViews } from "../tag-helpers/index.js";
 import { loadCategoryMeta, type CategoryMeta } from "../sidebar-tree/index.js";
 
 /** Default nav-source filter for non-default locales (locale-first merge with
@@ -122,19 +123,13 @@ export function prepareHomeData(
     navDocs.filter((d) => !d.data.category_no_page),
     (entryId, data) => data.slug ?? ctx.toRouteSlug(entryId),
   );
-  // Sorted alphabetically (page-locale collation) with pre-resolved,
-  // locale-prefixed hrefs — mirrors the /docs/tags index page's TagItem[]
-  // construction (tag-pages/index.tsx) so the home chips link to the exact
+  // Sorted by localized label (page-locale collation, ID tie-break) with
+  // pre-resolved, locale-prefixed hrefs — the same view data the /docs/tags
+  // index page builds (tag-pages/index.tsx), so home chips link to the exact
   // same targets.
-  const tagPrefix = locale === ctx.defaultLocale ? "" : `/${locale}`;
   const tags: TagItem[] = [...tagMap.values()]
-    .sort((a, b) => a.tag.localeCompare(b.tag, locale))
-    .map((info) => ({
-      tag: info.tag,
-      count: info.count,
-      // Tag segment URL-encoded — href sites only; route params stay raw.
-      href: ctx.withBase(`${tagPrefix}/docs/tags/${encodeURIComponent(info.tag)}`),
-    }));
+    .map((info) => ({ ...ctx.tagView(info.id, locale), count: info.count }))
+    .sort(compareTagViews(locale));
 
   return { tree: grouped, categoryOrder, tagCount: tagMap.size, tags };
 }

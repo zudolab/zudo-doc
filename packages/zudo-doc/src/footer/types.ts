@@ -37,8 +37,10 @@ export interface FooterLinkColumn {
 
 /** A single tag rendered inside a {@link FooterTagColumn}. */
 export interface FooterTagItem {
-  /** Canonical tag id (rendered as `#<tag>`). */
-  tag: string;
+  /** Stable tag ID (identity and component key). */
+  id: string;
+  /** Display label resolved for the footer locale (rendered as `#<label>`). */
+  label: string;
   /** Document count shown next to the tag. */
   count: number;
   /** Resolved href to the tag's index page. */

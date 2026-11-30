@@ -64,6 +64,7 @@ import { zudoDocWindPreset } from "./wind/index.js";
 import { defaultColorSchemes } from "./color-schemes-defaults/index.js";
 import { resolveConfiguredThemePack } from "./theme-packs-registry/configured-theme-pack.js";
 import { getCategoryOrder } from "./nav-scope/index.js";
+import { assertValidTagVocabulary } from "./tag-helpers/index.js";
 
 // ---------------------------------------------------------------------------
 // Input contract — structurally typed so the preset is portable to every
@@ -411,6 +412,9 @@ export function zudoDocPreset({
   tagVocabulary,
   colorSchemes,
 }: ZudoDocPresetArgs): ZudoDocPresetResult {
+  // Reject a malformed vocabulary (invalid/duplicate IDs, blank labels, bad
+  // locale overrides) at config resolution, before any route is generated.
+  assertValidTagVocabulary(tagVocabulary ?? []);
   // Direct preset callers get the same omitted-pack normalization as
   // `zudoDoc()` (which already hands over a concrete slug). Any colorSchemes
   // map other than the package defaults counts as authored data.

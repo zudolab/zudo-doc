@@ -13,7 +13,7 @@ function makeContext(tagGovernance: "off" | "warn" | "strict" = "warn") {
       },
       translations: {},
       tagVocabulary: [
-        { id: "type:tutorial", label: "Tutorial", group: "type" },
+        { id: "type-tutorial", label: "Tutorial", group: "type" },
         { id: "ai", label: "AI", group: "topic" },
       ],
       colorSchemes: null,
@@ -130,26 +130,104 @@ describe("createRouteContext canonical tag aggregation", () => {
           id: "guide",
           data: {
             title: "Guide",
-            tags: ["type:tutorial", "tutorials", "type:tutorial"],
+            tags: ["type-tutorial", "tutorials", "type-tutorial"],
           },
         },
       ],
       (slug) => slug,
     );
 
-    expect([...tags.keys()]).toEqual(["type:tutorial", "tutorials"]);
-    expect(tags.get("type:tutorial")).toMatchObject({
-      tag: "type:tutorial",
-      count: 1,
-    });
-    expect(tags.get("tutorials")).toMatchObject({ tag: "tutorials", count: 1 });
+    expect([...tags.keys()]).toEqual(["type-tutorial", "tutorials"]);
+    expect(tags.get("type-tutorial")).toMatchObject({ id: "type-tutorial", count: 1 });
+    expect(tags.get("tutorials")).toMatchObject({ id: "tutorials", count: 1 });
+  });
+
+  it("rejects colon IDs while collecting, naming the page", () => {
+    const ctx = makeContext("off");
+    expect(() =>
+      ctx.collectTags([{ id: "guides/a", data: { title: "A", tags: ["type:guide"] } }], (s) => s),
+    ).toThrow(/Invalid tag ID "type:guide".*guides\/a/s);
   });
 
   it("reports exact vocabulary membership through the bound helper", () => {
-    const ctx = makeContext("strict");
-    expect(ctx.resolveTagBound("ai")).toEqual({ canonical: "ai", known: true });
-    expect(ctx.resolveTagBound("artificial-intelligence")).toEqual({
+    const warn = makeContext("warn");
+    expect(warn.resolveTagBound("ai")).toEqual({ canonical: "ai", known: true });
+    expect(warn.resolveTagBound("artificial-intelligence")).toEqual({
       canonical: "artificial-intelligence",
+      known: false,
+    });
+    const strict = makeContext("strict");
+    expect(strict.resolveTagBound("ai")).toEqual({ canonical: "ai", known: true });
+    expect(() => strict.resolveTagBound("artificial-intelligence")).toThrow(
+      /artificial-intelligence/,
+    );
+  });
+
+  it("knows registered IDs even when governance is off", () => {
+    expect(makeContext("off").resolveTagBound("ai")).toEqual({ canonical: "ai", known: true });
+  });
+});
+
+describe("createRouteContext tag views", () => {
+  function localizedContext(base: string) {
+    return createRouteContext(
+      {
+        settings: {
+          ...DEFAULT_SETTINGS,
+          base,
+          locales: { ja: { label: "JA", dir: "src/content/docs-ja" } },
+          tagVocabulary: true,
+          tagGovernance: "off",
+        },
+        translations: {},
+        tagVocabulary: [
+          { id: "type-guide", label: "Guide", group: "type", locales: { ja: { label: "ガイド" } } },
+        ],
+        colorSchemes: null,
+        themePackRegistry: null,
+      },
+      { stableDocs: () => [] },
+    );
+  }
+
+  it("builds ID-based hrefs under a non-root base for default and other locales", () => {
+    const ctx = localizedContext("/sub/");
+    expect(ctx.tagView("type-guide", "en")).toEqual({
+      id: "type-guide",
+      label: "Guide",
+      href: "/sub/docs/tags/type-guide",
+    });
+    expect(ctx.tagView("type-guide", "ja")).toEqual({
+      id: "type-guide",
+      label: "ガイド",
+      href: "/sub/ja/docs/tags/type-guide",
+    });
+  });
+
+  it("falls back to the ID label for a valid unregistered tag", () => {
+    const ctx = localizedContext("/");
+    expect(ctx.tagView("unregistered-tag", "ja")).toEqual({
+      id: "unregistered-tag",
+      label: "unregistered-tag",
+      href: "/ja/docs/tags/unregistered-tag",
+    });
+  });
+
+  it("hides labels when vocabulary metadata is disabled", () => {
+    const ctx = createRouteContext(
+      {
+        settings: { ...DEFAULT_SETTINGS, tagVocabulary: false, tagGovernance: "strict" },
+        translations: {},
+        tagVocabulary: [{ id: "type-guide", label: "Guide" }],
+        colorSchemes: null,
+        themePackRegistry: null,
+      },
+      { stableDocs: () => [] },
+    );
+    expect(ctx.tags.vocabularyEnabled).toBe(false);
+    expect(ctx.tags.label("type-guide", "en")).toBe("type-guide");
+    expect(ctx.resolveTagBound("anything-goes")).toEqual({
+      canonical: "anything-goes",
       known: false,
     });
   });

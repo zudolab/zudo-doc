@@ -11,6 +11,7 @@ import { buildThemePackRegistry } from "../theme-packs-registry/build-registry.j
 import { resolveConfiguredThemePack } from "../theme-packs-registry/configured-theme-pack.js";
 import type { ThemePacksCatalogManifest } from "../theme-packs-registry/build-registry.js";
 import type { HeaderNavItem, LocaleConfig, Settings } from "../settings.js";
+import { assertValidTagVocabulary } from "../tag-helpers/index.js";
 import type {
   AssetManifest,
   ColorScheme,
@@ -165,7 +166,7 @@ export function createRouteContextPayload(
   return {
     settings,
     translations: mergeTranslations(input.translations),
-    tagVocabulary: input.tagVocabulary ?? [],
+    tagVocabulary: validatedTagVocabulary(input.tagVocabulary ?? []),
     colorSchemes:
       input.colorSchemes === undefined
         ? defaultColorSchemes
@@ -174,4 +175,11 @@ export function createRouteContextPayload(
     assetManifest: input.assetManifest ?? null,
     homeIntros: input.homeIntros ?? {},
   };
+}
+
+function validatedTagVocabulary(
+  vocabulary: readonly TagVocabularyEntry[],
+): readonly TagVocabularyEntry[] {
+  assertValidTagVocabulary(vocabulary);
+  return vocabulary;
 }

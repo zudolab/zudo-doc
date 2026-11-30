@@ -6,6 +6,14 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Tag IDs and display labels are now separate. A tag ID must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` in frontmatter and in the vocabulary, in every governance mode, and is used verbatim as the tag-page URL segment. Each vocabulary entry needs a nonblank `label` and may add `locales.<code>.label` / `.description`. Chips, tag pages, breadcrumbs, the home tag list, the footer taglist, `` and accessible names show the label resolved for the page locale; IDs drive membership, counts and URLs. Duplicate vocabulary IDs, blank labels and malformed entries fail at config resolution. Colon IDs such as `type:guide` are no longer valid; rename them in the vocabulary and frontmatter together (no aliases or redirects). This also fixes tag links such as `/docs/tags/type%3Aguide/` returning 404 on Cloudflare.
+- `tagVocabulary: true` now provides labels, translations and groups in every `tagGovernance` mode, including `"off"`. Governance only decides whether valid unregistered IDs are allowed; under `"strict"` an enabled empty vocabulary rejects any tag reference.
+- The footer taglist now builds its columns from the same per-locale tag data as the tag pages. The `loadTagsForLocale` and `tagVocabulary` chrome bindings, and the `FooterTagEntry` type, are removed; pass the vocabulary through `tagVocabularyEntries` instead.
+- Tag view data uses `{ id, label, href }`: `TagItem`, `TagLink`, `ResolvedTag` (DocTags), `FooterTagItem` and `CategoryListItem.tags` changed shape, `TagInfo.tag` is now `TagInfo.id`, and `TagDetailPageView` takes `id` instead of `tag`.
+- The tag audit reports invalid tag IDs in every mode (always a non-zero exit) and reports unknown IDs only under `"warn"` / `"strict"`.
+
 ### Other Changes
 
 - Fixed `createRouteContextLoader` and `createChromeLoader` sharing a route context across independent content providers that report the same revision (for example two memory providers both at `memory@m1`). A context is now reused only when the revision, the docs collection names and the arrays `content.list()` returned all match. Views over the same snapshot still share one context, and at most four contexts are kept. zfb's native host provider, which the `zfb dev` server uses, opens a new generation per view, so in development the context is rebuilt on every request.

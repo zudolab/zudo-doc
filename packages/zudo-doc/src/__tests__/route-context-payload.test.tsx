@@ -102,7 +102,7 @@ describe("createRouteContextPayload", () => {
         fr: { "search.label": "Rechercher" },
       },
       settings: { base: "/preview/", siteDescription: "settings wins" },
-      tagVocabulary: [{ id: "browser" }],
+      tagVocabulary: [{ id: "browser", label: "Browser" }],
       colorSchemes: customSchemes,
       assetManifest: {
         dir: "assets",
@@ -126,7 +126,7 @@ describe("createRouteContextPayload", () => {
     expect(payload.translations.en?.["nav.next"]).toBe("Next");
     expect(payload.translations.ja?.["nav.next"]).toBe("次へ");
     expect(payload.translations.fr).toEqual({ "search.label": "Rechercher" });
-    expect(payload.tagVocabulary).toEqual([{ id: "browser" }]);
+    expect(payload.tagVocabulary).toEqual([{ id: "browser", label: "Browser" }]);
     expect(payload.colorSchemes).toBe(customSchemes);
     expect(payload.themePackRegistry?.map((entry) => entry.slug)).toEqual([
       "graphite",

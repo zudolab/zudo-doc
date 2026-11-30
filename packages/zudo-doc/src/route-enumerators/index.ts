@@ -20,6 +20,7 @@
 //   - toRouteSlug() is applied to all current zfb entry slugs.
 //   - Auto-generated category index pages are emitted via collectAutoIndexNodes.
 
+import { tagIndexPath, tagPagePath } from "../tag-helpers/index.js";
 import type { NavSourceDocs } from "../nav-source-docs/index.js";
 import type { DocPageEntry, DocNavNode } from "../doc-page-props/index.js";
 import type { CategoryMeta } from "../sidebar-tree/index.js";
@@ -59,7 +60,8 @@ export interface VersionConfigForEnum {
  * Minimal tag info shape — only the keys the tag URL enumerator needs.
  */
 export interface TagInfoForEnum {
-  tag: string;
+  /** Tag ID — the route segment. */
+  id: string;
   count: number;
 }
 
@@ -208,7 +210,7 @@ export interface RouteEnumeratorsAPI {
   /**
    * Enumerate tag-index and per-tag URLs for a locale.
    *
-   * Returns `/docs/tags/` and `/docs/tags/{tag}/` for each unique tag.
+   * Returns `/docs/tags/` and `/docs/tags/{id}/` for each unique tag ID.
    */
   enumerateTagsRoutes: (locale: string) => string[];
 
@@ -442,9 +444,7 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
 
     const urls: string[] = [];
 
-    const tagsBase =
-      locale === defaultLocale ? "/docs/tags" : `/${locale}/docs/tags`;
-    urls.push(withBase(tagsBase));
+    urls.push(withBase(tagIndexPath(locale, defaultLocale)));
 
     // Collect tags from the same merged doc set the tag pages use.
     // Filter unlisted + draft + category_no_page — mirrors the tag [tag].tsx
@@ -469,13 +469,9 @@ export function createRouteEnumerators(ctx: RouteEnumeratorsContext): RouteEnume
       (entryId, data) => data.slug ?? toRouteSlug(entryId),
     );
 
-    for (const tag of tagMap.keys()) {
-      const encoded = encodeURIComponent(tag);
-      const tagPath =
-        locale === defaultLocale
-          ? `/docs/tags/${encoded}`
-          : `/${locale}/docs/tags/${encoded}`;
-      urls.push(withBase(tagPath));
+    // Same path builder as every tag link (tag-helpers `tagPagePath`).
+    for (const id of tagMap.keys()) {
+      urls.push(withBase(tagPagePath(id, locale, defaultLocale)));
     }
 
     return urls;

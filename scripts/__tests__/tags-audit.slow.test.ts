@@ -27,9 +27,9 @@ const NEAR_DUP_HELPERS = {
 };
 
 const FIXTURE_VOCAB: readonly TagVocabularyEntry[] = [
-  { id: "ai", group: "topic" },
-  { id: "type:tutorial", group: "type" },
-  { id: "content", group: "topic" },
+  { id: "ai", label: "AI", group: "topic" },
+  { id: "type-tutorial", label: "Type: Tutorial", group: "type" },
+  { id: "content", label: "Content", group: "topic" },
 ];
 
 describe("tags-audit — string similarity", () => {
@@ -86,7 +86,7 @@ describe("tags-audit — detection", () => {
       expect.objectContaining({ raw: "tutorials" }),
     ]);
     expect(report.frequency).toMatchObject({ tutorials: 1 });
-    expect(report.frequency["type:tutorial"]).toBeUndefined();
+    expect(report.frequency["type-tutorial"]).toBeUndefined();
   });
 
   it("reports orphan vocabulary entries", async () => {
@@ -98,7 +98,66 @@ describe("tags-audit — detection", () => {
       governance: "warn",
       vocabularyActive: true,
     });
-    expect(report.orphans.sort()).toEqual(["content", "type:tutorial"]);
+    expect(report.orphans.sort()).toEqual(["content", "type-tutorial"]);
+  });
+
+  it.each(["off", "warn", "strict"] as const)(
+    "reports invalid and empty tag IDs as hard issues under governance %s",
+    async (governance) => {
+      writeDoc("docs/a.mdx", 'title: A\ntags:\n  - "type:tutorial"\n  - ""\n  - Guide\n  - ai');
+      const report = await audit({
+        rootDir: tmpDir,
+        contentDirs: [join(tmpDir, "docs")],
+        vocabulary: FIXTURE_VOCAB,
+        governance,
+        vocabularyActive: true,
+      });
+      expect(report.invalid.map((issue) => issue.raw)).toEqual(["type:tutorial", "", "Guide"]);
+      expect(report.frequency).toEqual({ ai: 1 });
+      expect(hasHardIssues(report)).toBe(true);
+    },
+  );
+
+  it("reports no membership findings for valid unknown IDs under governance off", async () => {
+    writeDoc("docs/a.mdx", "title: A\ntags:\n  - totally-made-up");
+    const report = await audit({
+      rootDir: tmpDir,
+      contentDirs: [join(tmpDir, "docs")],
+      vocabulary: FIXTURE_VOCAB,
+      governance: "off",
+      vocabularyActive: true,
+    });
+    expect(report.unknowns).toEqual([]);
+    expect(report.invalid).toEqual([]);
+    expect(hasHardIssues(report)).toBe(false);
+  });
+
+  it("reports every tag as unknown for an active empty strict vocabulary", async () => {
+    writeDoc("docs/a.mdx", "title: A\ntags:\n  - ai");
+    writeDoc("docs/b.mdx", "title: B");
+    const report = await audit({
+      rootDir: tmpDir,
+      contentDirs: [join(tmpDir, "docs")],
+      vocabulary: [],
+      governance: "strict",
+      vocabularyActive: true,
+    });
+    expect(report.unknowns).toEqual([expect.objectContaining({ raw: "ai" })]);
+  });
+
+  it("rejects a vocabulary with duplicate IDs", async () => {
+    await expect(
+      audit({
+        rootDir: tmpDir,
+        contentDirs: [join(tmpDir, "docs")],
+        vocabulary: [
+          { id: "ai", label: "AI" },
+          { id: "ai", label: "Artificial intelligence" },
+        ],
+        governance: "warn",
+        vocabularyActive: true,
+      }),
+    ).rejects.toThrow(/Duplicate tag ID "ai"/);
   });
 
   it("detects plural-vs-singular near-duplicate pairs", () => {
@@ -137,8 +196,7 @@ describe("tags-audit — CLI exit codes", () => {
     join(REPO_ROOT, l.dir),
   );
   const contentDirs = [docsDir, ...localeDirs];
-  const vocabularyActive =
-    Boolean(settings.tagVocabulary) && settings.tagGovernance !== "off";
+  const vocabularyActive = Boolean(settings.tagVocabulary);
 
   it("finds no hard issues auditing the live repo content in-process", async () => {
     const report = await audit({
@@ -149,6 +207,7 @@ describe("tags-audit — CLI exit codes", () => {
       vocabularyActive,
     });
     expect(report.unknowns).toEqual([]);
+    expect(report.invalid).toEqual([]);
     expect(hasHardIssues(report)).toBe(false);
   });
 
@@ -167,6 +226,29 @@ describe("tags-audit — CLI exit codes", () => {
     expect(result.status).toBe(0);
     const report = JSON.parse(result.stdout);
     expect(report.unknowns).toEqual([]);
+    expect(report.invalid).toEqual([]);
+  });
+
+  it("fails clearly when the config vocabulary carries an invalid tag ID", () => {
+    const invalidConfig = join(tmpdir(), `colon-tag-config-${process.pid}.ts`);
+    writeFileSync(
+      invalidConfig,
+      'export default { contentDirs: ["src/content/docs"], vocabulary: [{ id: "type:guide", label: "Guide" }], governance: "warn", vocabularyActive: true };\n',
+      "utf-8",
+    );
+    try {
+      const result = spawnSync(process.execPath, [CLI, "--config", invalidConfig, "--json"], {
+        cwd: REPO_ROOT,
+        encoding: "utf-8",
+        env: { ...process.env, NO_COLOR: "1" },
+        timeout: 30_000,
+      });
+      if (result.error) throw result.error;
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('Invalid tag ID "type:guide"');
+    } finally {
+      rmSync(invalidConfig, { force: true });
+    }
   });
 
   it("fails clearly when the explicit config input is missing", () => {

@@ -62,8 +62,6 @@ behaviour byte-for-byte.
 | `sidebarsConfig` | `{}` (auto-generated tree only) |
 | `frontmatterRenderers` | `{}` |
 | `buildFrontmatterPreviewEntries` | `() => []` |
-| `loadTagsForLocale` | `() => []`. Called as `loadTagsForLocale(lang, stableDocs)`; `stableDocs(collection)` returns the request's draft-filtered docs (a `DocsBridge`). |
-| `tagVocabulary` | `[]` |
 | `BodyEndIslands` | The package-island subset derived from `settings` |
 | `DocHistory` | A no-op server boundary; use public `DocHistoryBoundary` from `./doc-history-area` for a real fixed-target history mount. It extracts server-only `ssrFallback` before client JSON transport. |
 | `DesignTokenPanelBootstrap` | The settings-gated package bootstrap. Custom panel data belongs in `designTokenPanelConfigModule`; an implementation override is a fixed-target server boundary that owns its static Island mount and accepts no required props. |
@@ -402,7 +400,7 @@ reachable from this subpath — through the bundled JS graph OR the transitive
 | `./island-types` | Shared island prop types |
 | `./robots` | Robots.txt generation utilities (`renderRobots`, `renderContentSignal`, `CONTENT_SIGNAL_KEYS`) |
 | `./tags-audit` | Tag audit utilities |
-| `./tag-helpers` | Tag helper functions |
+| `./tag-helpers` | The tag ID contract: `TAG_ID_PATTERN` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), `isValidTagId`, `tagVocabularyProblems` / `assertValidTagVocabulary`, `createTagResolver({ vocabulary, governance })` (`resolve`, `resolvePageTags`, `label(id, locale)`, `description`, `group`, `entries`), `tagPagePath` / `tagIndexPath`, `compareTagViews`, and the `ResolvedTag` / `TagView` / `TagResolver` types. IDs are identity and URL segments; labels are presentation only. Tag pages, the footer taglist, page chips and the home tag list all read the route context's resolver (`ctx.tags`, `ctx.tagView`), so no chrome binding carries tag data. |
 | `./github-helpers` | GitHub autolink helpers |
 | `./compose-meta-title` | Meta title composition utilities |
 | `./frontmatter-preview-data` | Frontmatter preview data extraction |

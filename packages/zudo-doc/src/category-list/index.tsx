@@ -62,7 +62,10 @@ export interface CategoryListDeps {
     categoryMeta: Map<string, unknown>,
   ) => CategoryListNode[];
   toRouteSlug: (entrySlug: string) => string;
-  resolveTag?: (raw: string) => string;
+  /** Validate + de-duplicate a doc's tag IDs. Omitted → IDs pass through. */
+  resolvePageTags?: (ids: readonly string[], where?: string) => string[];
+  /** Locale label for a tag ID. Omitted → the ID itself. */
+  tagLabel?: (id: string, locale: string) => string;
   t: (key: string, locale: string) => string;
   versionedDocsUrl?: (slug: string, versionSlug: string, lang: string) => string;
   dateFormat?: DateFormatSetting;
@@ -135,13 +138,20 @@ export function createCategoryListRenderer(deps: CategoryListDeps): CategoryList
       const routeSlug = doc.data.slug ?? deps.toRouteSlug(doc.id);
       if (!bySlug.has(routeSlug)) bySlug.set(routeSlug, doc);
     }
-    const resolveTag = deps.resolveTag ?? ((raw: string) => raw);
+    const resolvePageTags =
+      deps.resolvePageTags ?? ((ids: readonly string[]) => [...new Set(ids)]);
+    const tagLabel = deps.tagLabel ?? ((id: string) => id);
 
     const resolution = resolveCategoryList(tree as CategoryListNode[], options.category, {
       ...(options.scope !== undefined ? { scope: options.scope } : {}),
       limit: options.limit,
-      tagsFor: (slug) =>
-        deps.docTags === false ? [] : (bySlug.get(slug)?.data.tags ?? []).map(resolveTag),
+      tagsFor: (slug) => {
+        if (deps.docTags === false) return [];
+        const doc = bySlug.get(slug);
+        return resolvePageTags(doc?.data.tags ?? [], `the frontmatter of "${doc?.id ?? slug}"`).map(
+          (id) => ({ id, label: tagLabel(id, lang) }),
+        );
+      },
       isCategoryIndex: (slug) => {
         const doc = bySlug.get(slug);
         return doc === undefined || doc.id === "index" || doc.id.endsWith("/index");

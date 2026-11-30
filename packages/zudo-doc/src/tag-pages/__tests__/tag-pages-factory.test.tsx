@@ -52,7 +52,7 @@ function makeCollectTags(
     const slug = slugFn(entry.id, entry.data);
     for (const tag of rawTags) {
       if (!tagMap.has(tag)) {
-        tagMap.set(tag, { tag, count: 0, docs: [] });
+        tagMap.set(tag, { id: tag, count: 0, docs: [] });
       }
       const info = tagMap.get(tag)!;
       info.count++;
@@ -63,6 +63,8 @@ function makeCollectTags(
 }
 
 interface MakeDepsOptions {
+  /** Active tag vocabulary (labels) for the fake context. */
+  tagVocabulary?: { id: string; label: string; locales?: Record<string, { label?: string }> }[];
   /** Docs to use for the "docs" collection. */
   docs?: TagPagesDocsEntry[];
   /** Locale-specific docs collections (key = collection name, e.g. "docs-ja"). */
@@ -72,8 +74,9 @@ interface MakeDepsOptions {
 // Builds the unified ChromeContext the refactored createTagPages now derives
 // from (FACTORIES #2424). The chrome sub-components are rebuilt from the context
 // internally, so the fixture supplies stub callables + empty host bindings.
-function makeDeps({ docs = [], collections = {} }: MakeDepsOptions = {}): ChromeContext {
+function makeDeps({ docs = [], collections = {}, tagVocabulary }: MakeDepsOptions = {}): ChromeContext {
   return makeFakeChromeContext({
+    tagVocabulary,
     settings: { docTags: true, docHistory: false },
     collections: { docs, ...collections },
     collectTags: makeCollectTags as unknown as ChromeContext["collectTags"],
@@ -122,16 +125,13 @@ describe("createTagPages — collectTagMapForLocale", () => {
     expect(map.get("guide")?.count).toBe(1);
   });
 
-  it("preserves canonical namespaced ids in the tag-page map", () => {
+  it("keys the tag-page map by hyphenated canonical ids", () => {
     const { collectTagMapForLocale } = createTagPages(
-      makeDeps({ docs: [makeEntry("doc/tutorial", ["type:tutorial"])] }),
+      makeDeps({ docs: [makeEntry("doc/tutorial", ["type-tutorial"])] }),
     );
     const map = collectTagMapForLocale("en");
-    expect([...map.keys()]).toEqual(["type:tutorial"]);
-    expect(map.get("type:tutorial")).toMatchObject({
-      tag: "type:tutorial",
-      count: 1,
-    });
+    expect([...map.keys()]).toEqual(["type-tutorial"]);
+    expect(map.get("type-tutorial")).toMatchObject({ id: "type-tutorial", count: 1 });
   });
 
   it("excludes category_no_page docs from tag aggregation (default locale)", () => {
@@ -166,11 +166,11 @@ describe("createTagPages — TagDetailPageView SSR", () => {
   it("renders a tag detail page for the default locale", () => {
     const { TagDetailPageView } = createTagPages(makeDeps({ docs: [makeEntry("intro", ["typescript"])] }));
     const tagInfo: TagInfo = {
-      tag: "typescript",
+      id: "typescript",
       count: 1,
       docs: [{ slug: "intro", title: "Introduction" }],
     };
-    const root = renderNav(TagDetailPageView({ locale: "en", tag: "typescript", tagInfo }));
+    const root = renderNav(TagDetailPageView({ locale: "en", id: "typescript", tagInfo }));
     expect(root.querySelector("h1")?.textContent).toContain("typescript");
     expect(root.querySelector('a[href="/docs/intro"]')?.textContent).toContain("Introduction");
   });
@@ -178,12 +178,44 @@ describe("createTagPages — TagDetailPageView SSR", () => {
   it("renders a tag detail page for a non-default locale", () => {
     const { TagDetailPageView } = createTagPages(makeDeps({ docs: [makeEntry("intro", ["typescript"])] }));
     const tagInfo: TagInfo = {
-      tag: "typescript",
+      id: "typescript",
       count: 1,
       docs: [{ slug: "intro", title: "Introduction" }],
     };
-    const root = renderNav(TagDetailPageView({ locale: "ja", tag: "typescript", tagInfo }));
+    const root = renderNav(TagDetailPageView({ locale: "ja", id: "typescript", tagInfo }));
     expect(root.querySelector('a[href="/ja/docs/intro"]')?.textContent).toContain("Introduction");
+  });
+});
+
+describe("createTagPages — localized labels", () => {
+  const tagVocabulary = [
+    { id: "type-guide", label: "Guide", locales: { ja: { label: "ガイド" } } },
+  ];
+  const docs = [makeEntry("intro", ["type-guide"])];
+
+  it("titles the detail page with the locale label while the URL keeps the ID", () => {
+    const { TagDetailPageView } = createTagPages(makeDeps({ docs, tagVocabulary }));
+    const tagInfo: TagInfo = { id: "type-guide", count: 1, docs: [{ slug: "intro", title: "Intro" }] };
+    const en = renderNav(TagDetailPageView({ locale: "en", id: "type-guide", tagInfo }));
+    expect(en.querySelector("h1")?.textContent).toContain("Guide");
+    const ja = renderNav(TagDetailPageView({ locale: "ja", id: "type-guide", tagInfo }));
+    expect(ja.querySelector("h1")?.textContent).toContain("ガイド");
+    expect(ja.querySelector("h1")?.textContent).not.toContain("type-guide");
+  });
+
+  it("links index chips to the ID URL and shows the label", () => {
+    const { TagsIndexPageView } = createTagPages(makeDeps({ docs, tagVocabulary }));
+    const root = renderNav(TagsIndexPageView({ locale: "en" }));
+    const link = root.querySelector('a[href="/docs/tags/type-guide"]');
+    expect(link?.textContent).toContain("#Guide");
+    expect(link?.getAttribute("aria-label") ?? "").toContain("Guide");
+  });
+
+  it("counts by ID regardless of label changes", () => {
+    const relabeled = [{ id: "type-guide", label: "Walkthrough" }];
+    const a = createTagPages(makeDeps({ docs, tagVocabulary })).collectTagMapForLocale("en");
+    const b = createTagPages(makeDeps({ docs, tagVocabulary: relabeled })).collectTagMapForLocale("en");
+    expect([...a.entries()]).toEqual([...b.entries()]);
   });
 });
 

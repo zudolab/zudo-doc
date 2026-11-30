@@ -4,7 +4,7 @@ description: Inject host-owned content into the doc-content header and home hero
 sidebar_position: 9
 tags:
   - customization
-  - level:advanced
+  - level-advanced
 ---
 
 When a project sets `packageOwnedRoutes: true`, `@takazudo/zudo-doc` injects the doc routes itself and the project ships an almost-empty `pages/` directory. That is convenient, but it removes the host files where you would normally hang project-specific rendering. **Host chrome bindings** are the seam that gives it back: a small, typed set of slots (`ChromeHostBindings`) that let the host inject its own content and callables into the package-owned chrome without ejecting anything.
@@ -136,8 +136,6 @@ The live DOM governs the opt-out; adding the attribute only to the incoming page
 | `sidebarsConfig` | `{}` — auto-generated tree only |
 | `frontmatterRenderers` | `{}` — no custom [frontmatter preview](./frontmatter-preview.mdx) renderers |
 | `buildFrontmatterPreviewEntries` | `() => []` — the preview table never renders |
-| `loadTagsForLocale` | `() => []` — no footer tag entries. Called as `loadTagsForLocale(lang, stableDocs)`; `stableDocs(collection)` returns the request's draft-filtered docs |
-| `tagVocabulary` | `[]` — no footer tag vocabulary |
 | `BodyEndIslands` | Package island subset derived from settings |
 | `DocHistory` | No-op stub — renders nothing |
 | `DesignTokenPanelBootstrap` | Package fixed-target server boundary; it mounts when `designTokenPanel: true`, with no host wiring. This slot only replaces which builder mounts while the package panel is ON — it stays unmounted with `designTokenPanel: false` regardless of what you pass here. To mount your OWN panel with the package panel off, call `runDesignTokenPanelBootstrapOnce` from your own island (e.g. wired through the `BodyEndIslands` slot below) and set `bundleZdtp: true`, or the real loader stays shadowed by a throwing stub. See [Mounting your own panel](./design-token-panel.mdx#implementation-mounting-your-own-panel). |
