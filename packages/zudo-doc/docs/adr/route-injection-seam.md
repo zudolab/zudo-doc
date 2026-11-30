@@ -54,7 +54,7 @@ package-side **without `@/`** (all already exist as package factories/pure fns):
 | `getNavSectionForSlug`, `getNavSubtree`, `getCategoryOrder` | `@takazudo/zudo-doc/nav-scope`, parameterized by `settings.headerNav` |
 | URL helpers (`withBase`, `docsUrl`, `versionedDocsUrl`, `navHref`, `isDefaultLocaleOnlyPath`) | `makeUrlHelpers(settings, i18n)` from `@takazudo/zudo-doc/url-helpers` |
 | `mergeLocaleDocs` | `@takazudo/zudo-doc/locale-merge` (pure) |
-| `stableDocs` / identity-stable docs (content bridge) | `loadDocsCorpus(ctx.content, settings)` lists every docs collection from the request's zfb content view; `createChromeLoader` / `createRouteContextLoader` build the route context per content revision (Decision 5) |
+| `stableDocs` / identity-stable docs (content bridge) | `loadDocsCorpus(ctx.content, settings)` lists every docs collection from the request's zfb content view; `createChromeLoader` / `createRouteContextLoader` build the route context per docs corpus — revision, collection names and listed-array identity (Decision 5) |
 | `resolveNavSource`, `resolveVersionedLocaleSource`, `loadNavSourceDocs` | `createNavSourceDocs(ctx)` from `@takazudo/zudo-doc/nav-source-docs` |
 | `buildDocRouteEntries` | `createDocRouteEntries(ctx)` from `@takazudo/zudo-doc/doc-route-entries` |
 | route enumeration (sitemap) | `createRouteEnumerators(ctx)` from `@takazudo/zudo-doc/route-enumerators` |
@@ -135,8 +135,10 @@ mirrored into fixtures.)
 > `ctx.content.list(name)` returns, which is identity-stable per (content
 > revision, collection). `loadDocsCorpus` memoizes the draft-filtered array on
 > it and lists every collection on each request so zfb's dev tracing records
-> the dependency. The route context is cached per `content.revision` (last
-> four revisions). The snapshot text below is historical.
+> the dependency. The route context is reused only for an identical corpus:
+> same `content.revision`, same docs collection names and the same listed
+> arrays (`sameDocsCorpus`; the four most recently used contexts). The revision
+> string alone is not an identity — independent providers can share it (#4850). The snapshot text below is historical.
 
 The entrypoint's content bridge must reproduce the **snapshot-anchored
 `WeakMap`** pattern (`pages/lib/_nav-source-cache.ts` `stableDocs`): anchor the

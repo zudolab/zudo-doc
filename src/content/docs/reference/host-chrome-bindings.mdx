@@ -144,7 +144,7 @@ The live DOM governs the opt-out; adding the attribute only to the incoming page
 | `mdxExtras` | Package SSR components (`Details`, `HtmlPreview`, `Island`) plus a no-op `PresetGenerator` |
 | `docContentHeaderExtras` | Absent — nothing renders |
 | `homeExtras` | Absent — nothing renders |
-| `routeBindings` | Absent. `(routeCtx) => bindings`, called once per content revision; its slots are spread over the others. Use it for replacements that read docs, such as navigation built from `routeCtx.loadNavSourceDocs` |
+| `routeBindings` | Absent. `(routeCtx) => bindings`, called once per route context (one per docs corpus); its slots are spread over the others. Use it for replacements that read docs, such as navigation built from `routeCtx.loadNavSourceDocs` |
 
 So the same module you create for `docContentHeaderExtras` is also where you would, for example, register the custom frontmatter renderers that previously only worked on host-owned routes.
 

@@ -8,11 +8,18 @@
 // tag and route-enumeration helpers then read the corpus, never zfb.
 //
 // IDENTITY: `content.list(name)` returns a frozen array whose identity is
-// stable per (view revision, collection). The draft-filtered array is
-// memoized on that identity, so every request that captured the same revision
-// receives the SAME filtered instance and the derived-array memos
-// (`memoizeDerived`, `buildNavTree`) keep hitting. A new revision returns new
-// list arrays, so everything derived from the old revision misses naturally.
+// stable per (provider generation, collection): zfb 8.1 caches the list on the
+// generation object a provider's `open()` returned. The draft-filtered array is
+// memoized on that identity, so every view over the same generation receives
+// the SAME filtered instance and the derived-array memos (`memoizeDerived`,
+// `buildNavTree`) keep hitting. A new generation returns new list arrays, so
+// everything derived from the old one misses naturally.
+//
+// The revision STRING is not a global identity: it is `<provider name>@<generation
+// revision>`, and two independent providers can report the same one (two memory
+// providers both at `memory@m1`). `sameDocsCorpus` therefore compares the
+// revision, the docs collection names the view carries and the identity of each
+// listed array — never the revision alone.
 //
 // OBSERVATION: `loadDocsCorpus` lists every docs collection on EVERY call. The
 // lists are cheap (no document preparation) and each one is reported to zfb's
@@ -65,6 +72,39 @@ export interface DocsCorpus {
   readonly stableDocs: DocsBridge;
 }
 
+/**
+ * What makes two corpora interchangeable: the view revision, the docs
+ * collection names the view carries (in `docsCollectionNames` order, so a
+ * missing collection differs from an empty one) and the array each
+ * `content.list(name)` returned.
+ */
+interface DocsCorpusIdentity {
+  readonly revision: string;
+  readonly names: readonly string[];
+  readonly lists: readonly object[];
+}
+
+const corpusIdentity = new WeakMap<DocsCorpus, DocsCorpusIdentity>();
+
+/**
+ * Whether two corpora loaded by {@link loadDocsCorpus} carry the same docs:
+ * same revision, same collection names and the same listed arrays. Corpora not
+ * created by `loadDocsCorpus` never match.
+ */
+export function sameDocsCorpus(a: DocsCorpus, b: DocsCorpus): boolean {
+  if (a === b) return true;
+  const left = corpusIdentity.get(a);
+  const right = corpusIdentity.get(b);
+  if (left === undefined || right === undefined) return false;
+  if (left.revision !== right.revision) return false;
+  if (left.names.length !== right.names.length) return false;
+  for (let index = 0; index < left.names.length; index += 1) {
+    if (left.names[index] !== right.names[index]) return false;
+    if (left.lists[index] !== right.lists[index]) return false;
+  }
+  return true;
+}
+
 const draftFiltered = new WeakMap<object, DocPageEntry[]>();
 
 function withoutDrafts(listed: readonly DocPageEntry[]): DocPageEntry[] {
@@ -79,7 +119,7 @@ function withoutDrafts(listed: readonly DocPageEntry[]): DocPageEntry[] {
 /**
  * Load the docs corpus of `content`. Lists every docs collection the view
  * carries (see the module header for why this happens on every call) and
- * returns the draft-filtered arrays, memoized per view revision.
+ * returns the draft-filtered arrays, memoized per listed array.
  */
 export async function loadDocsCorpus(
   content: ContentView,
@@ -95,7 +135,7 @@ export async function loadDocsCorpus(
     byName.set(name, withoutDrafts(lists[index] as readonly DocPageEntry[]));
   });
   const missing = new Map<string, DocPageEntry[]>();
-  return {
+  const corpus: DocsCorpus = {
     revision: content.revision,
     stableDocs(collectionName) {
       const docs = byName.get(collectionName);
@@ -108,4 +148,6 @@ export async function loadDocsCorpus(
       return empty;
     },
   };
+  corpusIdentity.set(corpus, { revision: content.revision, names, lists });
+  return corpus;
 }
