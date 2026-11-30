@@ -292,8 +292,8 @@ const LOADER_CONTEXTS = 4;
  * same revision string never do. The loader keeps the four most recently used
  * contexts.
  *
- * zfb's native `createHostRuntimeProvider` opens a new generation on every
- * view, so its lists are new arrays each time and the loader rebuilds the
+ * zfb's native `createHostRuntimeProvider` (which the `zfb dev` server uses)
+ * opens a new generation on every view, so its lists are new arrays each time and the loader rebuilds the
  * context. Nothing in the public content API proves two such generations hold
  * the same data, so that miss is intentional.
  */
