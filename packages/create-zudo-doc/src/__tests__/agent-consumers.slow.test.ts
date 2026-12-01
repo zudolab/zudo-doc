@@ -439,6 +439,8 @@ describe("packed generated agent consumers", () => {
     const project = await build(name, ["agentExport", "llmsTxt"], "en", ["ja"], base);
     const configPath = path.join(project, "zfb.config.ts");
     const packagePath = path.join(project, "package.json");
+    const buildApprovalsPath = path.join(project, "pnpm-workspace.yaml");
+    const originalBuildApprovals = await fs.readFile(buildApprovalsPath, "utf8");
     const authoredConfig = (await fs.readFile(configPath, "utf8"))
       .replace("zudoDoc({", 'zudoDoc({\n    siteUrl: "https://docs.example.test",');
     await fs.writeFile(configPath, authoredConfig);
@@ -480,9 +482,15 @@ describe("packed generated agent consumers", () => {
     const wrangler = await fs.readJson(path.join(reference, "wrangler.jsonc"));
     wrangler.name = name;
     await fs.writeJson(path.join(project, "wrangler.jsonc"), wrangler, { spaces: 2 });
+    // The fixture has untouched scaffold defaults. Its MCP reference also
+    // carries the existing sharp and workerd build approvals.
+    await fs.copyFile(path.join(reference, "pnpm-workspace.yaml"), buildApprovalsPath);
     const originalIgnore = await fs.readFile(path.join(project, ".gitignore"), "utf8");
     await fs.writeFile(path.join(project, ".gitignore"), `${originalIgnore}\n.wrangler/\n`);
     installScaffoldedDeps(project, false, { manifestEdited: true });
+
+    const installedPackage = await fs.realpath(path.join(project, "node_modules/@takazudo/zudo-doc"));
+    expect(installedPackage).toContain("@takazudo+zudo-doc@file+");
 
     // Positive omission control: the adapter build succeeds but prerendered
     // HTML is flat, so literal Wrangler assets lack the base-prefixed page.
@@ -567,6 +575,7 @@ describe("packed generated agent consumers", () => {
     await fs.remove(path.join(project, "wrangler.jsonc"));
     await fs.remove(path.join(project, "scripts/stage-cloudflare-base.mjs"));
     await fs.writeFile(path.join(project, ".gitignore"), originalIgnore);
+    await fs.writeFile(buildApprovalsPath, originalBuildApprovals);
     installScaffoldedDeps(project, false, { manifestEdited: true });
     runOrThrow("pnpm build", project, { SKIP_DOC_HISTORY: "1" });
     const restored = await artifacts(project, base.slice(1));
