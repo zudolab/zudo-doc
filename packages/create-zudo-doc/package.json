@@ -1,6 +1,6 @@
 {
   "name": "create-zudo-doc",
-  "version": "15.0.1",
+  "version": "15.0.2",
   "description": "Create a new zudo-doc documentation site",
   "license": "MIT",
   "author": "Takeshi Takatsudo",

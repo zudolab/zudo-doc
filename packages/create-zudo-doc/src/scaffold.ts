@@ -68,7 +68,7 @@ export function deriveDocSkillName(projectName: string): string {
  *
  * Bumped in lockstep by scripts/release-create-zudo-doc.sh.
  */
-export const ZUDO_DOC_PIN = "^15.0.1";
+export const ZUDO_DOC_PIN = "^15.0.2";
 
 /**
  * Files in `templates/base/**` that must not be copied by the unconditional
@@ -754,7 +754,7 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 8.1.1 package
+    // @takazudo/zfb-<platform>); pinned to the exact stable 8.1.2 package
     // family. 8.1.1 bundles leading .well-known routes and serves injected
     // SSR routes in dev.
     // 8.0.0 removed the global content helpers. Pages read
@@ -762,7 +762,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^8.1.1. Linux
+    // watchDirectories on addVirtualModule. Peers are ^8.1.2. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -1040,9 +1040,9 @@ function generatePackageJson(
     // 2.22.1: zfb fixes dev live reload and lazy boot; md-wasm retains
     // workerd-specific parse/highlight exports while retaining browser paths.
     // No scaffold config migration is required.
-    "@takazudo/zfb": "8.1.1",
-    "@takazudo/zfb-runtime": "8.1.1",
-    "@takazudo/zfb-md-wasm": "8.1.1",
+    "@takazudo/zfb": "8.1.2",
+    "@takazudo/zfb-runtime": "8.1.2",
+    "@takazudo/zfb-md-wasm": "8.1.2",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1108,7 +1108,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "8.1.1";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "8.1.2";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.2";
@@ -1159,7 +1159,7 @@ function generatePackageJson(
     // zdtp 0.9.0 renders with its own bundled zudo-react runtime and depends on
     // no Preact at all (0.8.6-0.8.7 owned it as a dependency; through 0.8.5 it
     // was a peer), so a generated project never declares Preact.
-    deps["@takazudo/zdtp"] = "0.10.1";
+    deps["@takazudo/zdtp"] = "0.10.2";
   }
 
   if (
@@ -1185,7 +1185,7 @@ function generatePackageJson(
     // `/exclude` at module scope from the always-bundled chrome graph; #3110
     // moved compileExclude into @takazudo/zudo-doc, so projects with both
     // docHistory and assetViewer off no longer need the package at all.
-    deps["@takazudo/zudo-doc-history-server"] = "^15.0.1";
+    deps["@takazudo/zudo-doc-history-server"] = "^15.0.2";
     // tsx is no longer needed here: the relocated package plugin imports the
     // runner directly (no `tsx -e` spawn) since the package ships compiled
     // dist/ — package-first migration #2321 (#2337).

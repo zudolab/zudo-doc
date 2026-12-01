@@ -26,7 +26,6 @@ import type { ZfbBuildHookContext, ZfbDevMiddlewareContext, ZfbPlugin } from "@t
 import type { LlmsTxtEmitOptions, LlmsTxtDevMiddlewareOptions } from "./internal/llms-txt/index.js";
 import { emitLlmsTxt, createLlmsTxtDevMiddleware } from "./internal/llms-txt/index.js";
 import { connectToZfbHandler } from "./connect-adapter.js";
-import { getBasePrefix } from "./plugin-utils.js";
 
 const plugin: ZfbPlugin = {
   name: "llms-txt",
@@ -58,23 +57,16 @@ const plugin: ZfbPlugin = {
     );
     const handler = connectToZfbHandler(middleware);
 
-    // zfb's `register(path, handler)` matches against the FULL request
-    // URL (no base-stripping). For a non-root base (e.g. "/my-docs/"),
-    // requests arrive as `/my-docs/llms.txt` (etc.), so we register
-    // every route with the base prefix. For base="/", the prefix is
-    // empty and routes are `/llms.txt` etc. as expected. The middleware
-    // accepts base-prefixed URLs via the matcher (see `matchLlmsRoute`
-    // in `dev-middleware.ts`).
-    const basePrefix = getBasePrefix(ctx.options["base"]);
-    ctx.register(`${basePrefix}/llms.txt`, handler);
-    ctx.register(`${basePrefix}/llms-full.txt`, handler);
+    // ZFB mounts project-relative registrations under the configured site base.
+    ctx.register("/llms.txt", handler);
+    ctx.register("/llms-full.txt", handler);
     const locales = ctx.options["locales"];
     if (Array.isArray(locales)) {
       for (const locale of locales) {
         if (locale && typeof locale === "object" && typeof (locale as Record<string, unknown>)["code"] === "string") {
           const code = (locale as Record<string, unknown>)["code"] as string;
-          ctx.register(`${basePrefix}/${code}/llms.txt`, handler);
-          ctx.register(`${basePrefix}/${code}/llms-full.txt`, handler);
+          ctx.register(`/${code}/llms.txt`, handler);
+          ctx.register(`/${code}/llms-full.txt`, handler);
         } else {
           const repr = JSON.stringify(locale);
           if (ctx.logger?.warn) {
