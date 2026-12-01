@@ -102,7 +102,7 @@ cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflar
 
 Choose your installed version instead of `6.0.0` for later releases. Inspect the reference's `package.json` and `wrangler.jsonc`; copy only the helper and merge the deployment settings into your project. If that helper path already exists, compare it rather than overwriting it. Keep the reference until the setup is verified. It supplies version-matched build glue without replacing authored configuration.
 
-Install the MCP dependencies from the reference. For the current supported tuple:
+Install the MCP dependencies from the version-matched reference. For a project already using ZFB 8.1.1:
 
 ```bash
 pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.1
@@ -111,7 +111,7 @@ pnpm add -D wrangler@4.170.0
 
 Wrangler 4.170.0 is the MCP scaffold pin only. A Cloudflare project that does not enable MCP does not receive it. `@cloudflare/workers-types` 5.20261129.1 is this repository's workspace devDependency, not a pin written into a generated `package.json`. Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum; a newer version logs that it is above the tested baseline and proceeds.
 
-Match the adapter to your project's supported zfb version. Inside the existing `zudoDoc({ ... })` call, enable these fields, retaining all other settings:
+For an older release, use its matching reference pins. When upgrading to ZFB 8.1.1, update `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and the Cloudflare adapter together. Inside the existing `zudoDoc({ ... })` call, enable these fields, retaining all other settings:
 
 ```ts
 agentExport: true,

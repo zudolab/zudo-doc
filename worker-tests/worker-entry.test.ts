@@ -137,9 +137,8 @@ describe("custom Worker entry", () => {
       remotes: [{ type: "streamable-http", url: "https://zudo-doc.takazudomodular.com/mcp" }],
     });
 
-    const catalog = await exports.default.fetch(
-      new Request("https://example.com/.well-known/ai-catalog.json"),
-    );
+    const catalogUrl = "https://example.com/.well-known/ai-catalog.json";
+    const catalog = await exports.default.fetch(new Request(catalogUrl));
     expect(catalog.status).toBe(200);
     expect(catalog.headers.get("content-type")).toBe("application/ai-catalog+json");
     await expect(catalog.json()).resolves.toEqual({
@@ -156,9 +155,27 @@ describe("custom Worker entry", () => {
         url: "https://zudo-doc.takazudomodular.com/mcp/server-card",
       }],
     });
-    // The catalog route matches any first segment (zfb drops dot-directory pages); only `.well-known` serves it.
-    const elsewhere = await exports.default.fetch(new Request("https://example.com/ja/ai-catalog.json"));
-    expect(elsewhere.status).toBe(404);
+    for (const segment of ["ja", "other", "plain"]) {
+      const elsewhere = await exports.default.fetch(new Request(`https://example.com/${segment}/ai-catalog.json`));
+      expect(elsewhere.status, segment).toBe(404);
+      await elsewhere.body?.cancel();
+    }
+
+    expect(catalog.headers.get("cache-control")).toBe("public, max-age=3600");
+    const catalogEtag = catalog.headers.get("etag");
+    expect(catalogEtag).toMatch(/^"[0-9a-f]{32}"$/);
+    const catalogHead = await exports.default.fetch(new Request(catalogUrl, { method: "HEAD" }));
+    expect(catalogHead.status).toBe(200);
+    expect(catalogHead.headers.get("etag")).toBe(catalogEtag);
+    expect(await catalogHead.text()).toBe("");
+    const catalogRevalidated = await exports.default.fetch(
+      new Request(catalogUrl, { headers: { "if-none-match": catalogEtag! } }),
+    );
+    expect(catalogRevalidated.status).toBe(304);
+    expect((await exports.default.fetch(new Request(catalogUrl, { method: "OPTIONS" }))).status).toBe(204);
+    const catalogPost = await exports.default.fetch(new Request(catalogUrl, { method: "POST", body: "{}" }));
+    expect(catalogPost.status).toBe(405);
+    await catalogPost.body?.cancel();
 
     const etag = card.headers.get("etag");
     expect(etag).toMatch(/^"[0-9a-f]{32}"$/);

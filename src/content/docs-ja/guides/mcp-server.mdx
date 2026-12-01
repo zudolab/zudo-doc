@@ -102,7 +102,7 @@ cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflar
 
 後のリリースを使う場合は`6.0.0`をインストール済みバージョンに置き換えます。参照プロジェクトの`package.json`と`wrangler.jsonc`を確認し、ヘルパーだけをコピーして、デプロイ設定は既存プロジェクトに統合します。同じヘルパーパスが存在する場合は上書きせず比較してください。検証が終わるまで参照プロジェクトを残します。これにより、作成済みの設定を置き換えずに、バージョンに合ったビルド処理を入手できます。
 
-参照プロジェクトに記載されたMCP依存関係をインストールします。現在対応する組み合わせは次のとおりです。
+使用中のリリースに対応する参照プロジェクトからMCP依存関係をインストールします。すでに ZFB 8.1.1 を使用しているプロジェクトでは次のコマンドを実行します。
 
 ```bash
 pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.1
@@ -111,7 +111,7 @@ pnpm add -D wrangler@4.170.0
 
 Wrangler 4.170.0 は MCP スキャフォールド専用のピンです。MCP を有効にしない Cloudflare プロジェクトには入りません。`@cloudflare/workers-types` 5.20261129.1 はこのリポジトリのワークスペース devDependency であり、生成される `package.json` に書き込まれるピンではありません。アダプターモードの `zfb preview` は Wrangler 4.85.0 を下限として扱い、それより新しい版はテスト済みベースラインを上回るとログして続行します。
 
-アダプターはプロジェクトが対応するzfbバージョンに合わせます。既存の`zudoDoc({ ... })`内で、他の設定を維持して次のフィールドを有効にします。
+以前のリリースでは、そのリリースの参照プロジェクトに記載されたバージョンを使用します。ZFB 8.1.1 へ更新するときは、`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、Cloudflare アダプターを一緒に更新します。既存の`zudoDoc({ ... })`内で、他の設定を維持して次のフィールドを有効にします。
 
 ```ts
 agentExport: true,

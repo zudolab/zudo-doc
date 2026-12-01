@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Root-hosted MCP sites register the AI Catalog at the literal `/.well-known/ai-catalog.json` URL using ZFB 8.1.1.
+
 ### Other Changes
 
 - The minimum supported versions of `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` are now 8.1.1.

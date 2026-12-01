@@ -498,6 +498,32 @@ describe("packed generated agent consumers", () => {
     try {
       const proof = manifest.documents.find((document: any) => document.title === "Agent Proof");
       await assertLocalAssets(origin, base, proof);
+      const catalogPath = "/.well-known/ai-catalog.json";
+      const catalog = await fetch(`${origin}${catalogPath}`);
+      if (base) {
+        expect(catalog.status).toBe(404);
+        await catalog.body?.cancel();
+        const prefixed = await fetch(`${origin}${base}${catalogPath}`);
+        expect(prefixed.status).toBe(404);
+        await prefixed.body?.cancel();
+      } else {
+        expect(catalog.status).toBe(200);
+        expect(catalog.headers.get("content-type")).toBe("application/ai-catalog+json");
+        expect(await catalog.json()).toMatchObject({
+          specVersion: "1.0",
+          host: { identifier: "docs.example.test", documentationUrl: "https://docs.example.test/" },
+          entries: [{
+            identifier: "urn:air:docs.example.test:mcp:docs",
+            type: "application/mcp-server-card+json",
+            url: "https://docs.example.test/mcp/server-card",
+          }],
+        });
+        for (const segment of ["ja", "other", "plain"]) {
+          const lookalike = await fetch(`${origin}/${segment}/ai-catalog.json`);
+          expect(lookalike.status, segment).toBe(404);
+          await lookalike.body?.cancel();
+        }
+      }
       expect(await (await fetch(`${origin}${base}/authored-postbuild.txt`)).text()).toBe("preserved");
       for (const url of [`${base}/llms.txt`, `${base}/agent/v1/manifest.json`, manifest.searchIndex.url,
         proof.markdownUrl, manifest.items.find((item: any) => item.pageId === proof.id).artifactUrl]) {
