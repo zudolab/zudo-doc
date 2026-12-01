@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { test, expect } from "@playwright/test";
 
 const root = resolve(import.meta.dirname, "..");
@@ -32,7 +33,7 @@ test("zfb dev serves project middleware under the site base exactly once", async
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => { output += chunk.toString(); });
     child.stderr.on("data", (chunk: Buffer) => { output += chunk.toString(); });
-    return () => output;
+    return () => stripVTControlCharacters(output);
   };
 
   try {
