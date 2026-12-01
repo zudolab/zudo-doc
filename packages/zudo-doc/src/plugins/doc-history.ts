@@ -29,7 +29,6 @@ import {
   createDocHistoryDevMiddleware,
 } from "./internal/doc-history/index.js";
 import { connectToZfbHandler } from "./connect-adapter.js";
-import { getBasePrefix } from "./plugin-utils.js";
 
 const plugin: ZfbPlugin = {
   name: "doc-history",
@@ -104,15 +103,8 @@ const plugin: ZfbPlugin = {
       options,
       ctx.logger,
     );
-    // zfb's `register(path, handler)` matches against the FULL request
-    // URL (no base-stripping). For a non-root base (e.g. "/my-docs/"),
-    // requests arrive as `/my-docs/doc-history/foo.json`, so we register
-    // at the full base-prefixed route. For base="/", the prefix is empty
-    // and the route is `/doc-history` as expected. The v2 middleware
-    // itself is base-tolerant (matches via `url.includes("/doc-history/")`)
-    // and slices from `/doc-history/` onward when proxying upstream.
-    const basePrefix = getBasePrefix(options.base);
-    ctx.register(`${basePrefix}/doc-history`, connectToZfbHandler(middleware));
+    // ZFB mounts project-relative registrations under the configured site base.
+    ctx.register("/doc-history", connectToZfbHandler(middleware));
   },
 };
 

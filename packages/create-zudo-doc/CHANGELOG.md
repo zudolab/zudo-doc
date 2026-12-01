@@ -6,9 +6,14 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [15.0.2] - 2026-12-01
+
 ### Other Changes
 
-- New projects pin the ZFB family to 8.1.1. The MCP preset also pins Wrangler 4.170.0.
+- New projects pin the ZFB family to 8.1.2. The MCP preset also pins Wrangler 4.170.0.
+- New projects with the design token panel enabled pin ZDTP 0.10.2.
 
 ## [15.0.1] - 2026-11-30
 
