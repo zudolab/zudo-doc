@@ -751,9 +751,19 @@ Keep clean, unsupported-utility and invalid-config controls. Exit status alone d
 not establish emitted utility or authored selector coverage; the manifest and
 built-output contracts retain that separate responsibility.
 
-## Migration source resolution and verification tiers (#4438, #4470)
+## Current ZFB verification
 
-Use exact zfb family 5.2.0 and pnpm 10.30.3. On a cold migration worktree install
+Use the pnpm version from the root `packageManager` field and the exact ZFB
+family from the root `dependencies`. On a cold checkout run
+`corepack pnpm install --frozen-lockfile` and `pnpm check:pin-parity`.
+Run `pnpm test` to rebuild the workspace packages in dependency order and
+execute the root and package unit suites. Run `pnpm verify:worker-contract`
+for the generated Worker and see the T1 CI gates for A2 input selection.
+
+## Historical migration source resolution recipes (#4438, #4470)
+
+These commands record the ZFB 5.2.0 and pnpm 10.30.3 migration baseline.
+On a cold migration worktree the historical procedure installed
 with `corepack pnpm@10.30.3 install --frozen-lockfile --ignore-scripts`. Source-only
 focused units use `ZFB3_SOURCE_RESOLVE=1 corepack pnpm@10.30.3 exec vitest run
 --project scripts <spec>` or the package test command. The port helper interface is

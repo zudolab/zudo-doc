@@ -109,11 +109,9 @@ describe("MCP route injection", () => {
   it("injects the Server Card beside the endpoint and the AI Catalog only at a root base", async () => {
     const root = makeCtx(makeProjectRoot(), { base: "/", mcp: true }, { packageOwnedRoutes: false });
     await routesPlugin.setup!(root.ctx as never);
-    // zfb leaves pages under a dot-directory out of the bundle, so the catalog uses a parameter segment.
-    for (const [pattern, entrypoint] of [["/mcp", /[\\/]dist[\\/]routes[\\/]mcp\.js$/], ["/mcp/server-card", /[\\/]dist[\\/]routes[\\/]mcp-server-card\.js$/], ["/[wellKnown]/ai-catalog.json", /[\\/]dist[\\/]routes[\\/]ai-catalog\.js$/]] as const) {
+    for (const [pattern, entrypoint] of [["/mcp", /[\\/]dist[\\/]routes[\\/]mcp\.js$/], ["/mcp/server-card", /[\\/]dist[\\/]routes[\\/]mcp-server-card\.js$/], ["/.well-known/ai-catalog.json", /[\\/]dist[\\/]routes[\\/]ai-catalog\.js$/]] as const) {
       expect(root.injectedRoutes).toContainEqual({ pattern, entrypoint: expect.stringMatching(entrypoint), opts: { prerender: false } });
     }
-    expect(root.injectedRoutes.some(route => route.pattern.split("/").some(segment => segment.startsWith(".")))).toBe(false);
     const subpath = makeCtx(makeProjectRoot(), { base: "/manual/", mcp: true }, { packageOwnedRoutes: false });
     await routesPlugin.setup!(subpath.ctx as never);
     expect(subpath.injectedRoutes).toContainEqual(expect.objectContaining({ pattern: "/manual/mcp/server-card", opts: { prerender: false } }));
@@ -979,7 +977,7 @@ describe("compiled route entrypoints (#4838)", () => {
     locales: { ja: { dir: "src/content/docs-ja" } },
     versions: [{ slug: "1.0", docsDir: "src/content/docs-v1" }],
   };
-  const SSR_PATTERNS = ["/mcp", "/mcp/server-card", "/[wellKnown]/ai-catalog.json", "/api/ai-chat"];
+  const SSR_PATTERNS = ["/mcp", "/mcp/server-card", "/.well-known/ai-catalog.json", "/api/ai-chat"];
 
   it("injects all 20 catalog entries as existing compiled dist/routes/*.js modules and stages nothing", async () => {
     const projectRoot = makeProjectRoot();

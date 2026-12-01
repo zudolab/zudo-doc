@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Other Changes
+
+- New projects pin the ZFB family to 8.1.1. The MCP preset also pins Wrangler 4.170.0.
+
 ## [15.0.1] - 2026-11-30
 
 ### Other Changes

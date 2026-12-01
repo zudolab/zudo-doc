@@ -13,7 +13,7 @@ export const prerender = false;
 
 export default async function AiCatalogRoute(): Promise<Response> {
   const { request } = getCloudflareContext();
-  // Injected as `/[wellKnown]/ai-catalog.json` (see plugins/routes.ts); every other first segment is not this resource.
+  // Keep the RFC 8615 path exact even if the router admits a variant of the injected URL.
   if (new URL(request.url).pathname !== AI_CATALOG_WELL_KNOWN_PATH) {
     return new Response("Not Found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
