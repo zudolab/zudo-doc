@@ -50,7 +50,7 @@ test("zfb dev serves project middleware under the site base exactly once", async
     writeFileSync(join(project, "zfb.config.ts"), `import { zudoDoc } from "@takazudo/zudo-doc/config";
 const config = zudoDoc({
   siteName: "Mounted test",
-  base: "/sample",
+  base: "/ja",
   port: ${port},
   llmsTxt: true,
   docHistory: true,
@@ -72,30 +72,31 @@ export default config;
 
     const origin = `http://127.0.0.1:${port}`;
     const get = (path: string) => request.get(origin + path, { maxRedirects: 0 });
-    const index = await get("/sample/search-index.json");
+    const index = await get("/ja/search-index.json");
     expect(index.status()).toBe(200);
     expect(await index.json()).toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: "Example", url: "/sample/docs/example" }),
-      expect.objectContaining({ title: "Localized", url: "/sample/ja/docs/example" }),
+      expect.objectContaining({ title: "Example", url: "/ja/docs/example" }),
+      expect.objectContaining({ title: "Localized", url: "/ja/ja/docs/example" }),
     ]));
 
-    for (const [locale, docPath] of [["", "/sample/docs/example"], ["/ja", "/sample/ja/docs/example"]]) {
+    for (const [locale, docPath] of [["", "/ja/docs/example"], ["/ja", "/ja/ja/docs/example"]]) {
       for (const file of ["llms.txt", "llms-full.txt"]) {
-        const response = await get(`/sample${locale}/${file}`);
+        const response = await get(`/ja${locale}/${file}`);
         expect(response.status()).toBe(200);
         expect(response.headers()["content-type"]).toContain("text/plain");
         expect(await response.text()).toContain(docPath);
       }
     }
 
-    const history = await get("/sample/doc-history/example.json");
+    const history = await get("/ja/doc-history/example.json");
     expect(history.status()).toBe(200);
     expect(await history.json()).toMatchObject({
       slug: "example",
       entries: [expect.objectContaining({ message: "Add test documents" })],
     });
-    for (const route of ["search-index.json", "llms.txt", "doc-history/example.json"]) {
-      expect((await get(`/sample/sample/${route}`)).status()).toBe(404);
+    for (const path of ["/search-index.json", "/llms.txt", "/doc-history/example.json",
+      "/ja/ja/search-index.json", "/ja/ja/ja/llms.txt", "/ja/ja/doc-history/example.json"]) {
+      expect((await get(path)).status(), path).toBe(404);
     }
   } finally {
     await Promise.all(processes.map(async (child) => {
