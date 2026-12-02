@@ -113,7 +113,7 @@ export function generateCLAUDEFile(
       );
     }
     lines.push(
-      `- \`run-parallel\` does not forward trailing args — it rejects them with an error rather than silently ignoring them, so pass other zfb flags directly instead: \`${pm} run dev:zfb -- <flags>\``,
+      `- \`run-parallel\` does not forward trailing args — it rejects them with an error. Pass other zfb flags directly: \`${pm} run dev:zfb${pm === "npm" ? " --" : ""} <flags>\``,
     );
   } else {
     lines.push(`- \`${pmRunCommand(pm, "dev")}\` — zfb dev server (port 4321)`);

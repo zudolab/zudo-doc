@@ -276,6 +276,8 @@ describe("run-parallel", () => {
     const result = run("--continue-on-error", "ok:a");
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("flags are not supported");
+    expect(result.stderr).toContain("npm run <script> -- <flags>");
+    expect(result.stderr).toContain("<pnpm|yarn|bun> run <script> <flags>");
     // #3129 rejects continue-on-error outright; failing loudly here keeps a
     // stale invocation from being mistaken for a script of that name.
   });

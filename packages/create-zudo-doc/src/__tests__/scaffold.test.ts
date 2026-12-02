@@ -1858,7 +1858,7 @@ describe("scaffold — CLAUDE.md generation", () => {
     expect(withDocHistory).toContain(
       "UNPUBLISHED local commits — to anyone on the LAN via the `/doc-history/*` proxy",
     );
-    expect(withDocHistory).toContain("pnpm run dev:zfb -- <flags>");
+    expect(withDocHistory).toContain("pnpm run dev:zfb <flags>");
 
     await scaffold(baseChoices);
     const without = await fs.readFile(
@@ -1871,6 +1871,28 @@ describe("scaffold — CLAUDE.md generation", () => {
     expect(without).not.toContain("dev:network");
     expect(without).not.toContain("Trusted networks only");
   });
+
+  it.each([
+    ["npm", "npm run dev:zfb -- <flags>"],
+    ["yarn", "yarn run dev:zfb <flags>"],
+    ["bun", "bun run dev:zfb <flags>"],
+  ] as const)(
+    "documents how to pass zfb flags with %s",
+    async (packageManager, command) => {
+      const projectName = `test-claudemd-flags-${packageManager}`;
+      await scaffold({
+        ...baseChoices,
+        projectName,
+        packageManager,
+        features: ["docHistory"],
+      });
+      const content = await fs.readFile(
+        projectPath(projectName, "CLAUDE.md"),
+        "utf-8",
+      );
+      expect(content).toContain(`\`${command}\``);
+    },
+  );
 
   it("documents the docSources watcher in the dev commands when a source is configured", async () => {
     await scaffold({
