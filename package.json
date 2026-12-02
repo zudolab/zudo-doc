@@ -1,6 +1,6 @@
 {
   "name": "zudo-doc",
-  "version": "15.0.2",
+  "version": "15.0.3",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -109,7 +109,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@takazudo/zdtp": "0.10.2",
+    "@takazudo/zdtp": "0.10.3",
     "@takazudo/zfb": "8.1.4",
     "@takazudo/zfb-adapter-cloudflare": "8.1.4",
     "@takazudo/zfb-md-wasm": "8.1.4",
