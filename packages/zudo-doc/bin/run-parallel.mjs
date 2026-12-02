@@ -71,7 +71,8 @@ function usage(message) {
     "Usage: run-parallel <script-name>...\n" +
       "Only literal script names are supported: no globs, no flags, and no\n" +
       "forwarded arguments. To pass flags to one script, run it directly:\n" +
-      "  <npm|pnpm|yarn|bun> run <script> -- <flags>\n",
+      "  npm run <script> -- <flags>\n" +
+      "  <pnpm|yarn|bun> run <script> <flags>\n",
   );
   process.exit(1);
 }
