@@ -4,6 +4,10 @@ All notable changes to `@takazudo/zudo-doc-history-server` are documented in thi
 
 The format is based on Keep a Changelog, and release notes are generated from the changelog MDX pages.
 
+## [15.0.3] - 2026-12-02
+
+- No package-specific changes.
+
 ## [15.0.2] - 2026-12-01
 
 - No package-specific changes.

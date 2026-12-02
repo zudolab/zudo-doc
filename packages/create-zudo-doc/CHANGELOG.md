@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [15.0.3] - 2026-12-02
+
 ### Bug Fixes
 
 - Generated instructions pass zfb flags with the separator each package manager requires. npm uses `npm run dev:zfb -- <flags>`. pnpm, Yarn and Bun pass the flags directly. (#4864)
@@ -13,6 +17,7 @@ The format is based on Keep a Changelog, and release notes are generated from th
 ### Other Changes
 
 - New projects pin the ZFB family to 8.1.4: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected.
+- New projects with the design token panel enabled pin ZDTP 0.10.3.
 
 ## [15.0.2] - 2026-12-01
 

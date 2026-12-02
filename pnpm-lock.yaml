@@ -23,8 +23,8 @@ importers:
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
       '@takazudo/zdtp':
-        specifier: 0.10.2
-        version: 0.10.2(@takazudo/zfb@8.1.4)
+        specifier: 0.10.3
+        version: 0.10.3(@takazudo/zfb@8.1.4)
       '@takazudo/zfb':
         specifier: 8.1.4
         version: 8.1.4
@@ -1270,8 +1270,8 @@ packages:
       '@takazudo/zfb':
         optional: true
 
-  '@takazudo/zdtp@0.10.2':
-    resolution: {integrity: sha512-/r6ZiC4cKl5mFt7qqjzq/iMxv8z7yEavZ3WQOdjBOnLhNJhZ5Bp+89RvDgEYDvFKZu373VOKH+nl78uScw0TjQ==}
+  '@takazudo/zdtp@0.10.3':
+    resolution: {integrity: sha512-J3V9TNNyUjXj7cRqzb+kLtlnjfFxMhHOyL3QB4CzKaNqfy1DD/ETN2a0LoZjWMps//ql1QUIA9q2QzLOvBkspw==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
     hasBin: true
     peerDependencies:
@@ -3886,7 +3886,7 @@ snapshots:
     optionalDependencies:
       '@takazudo/zfb': 8.1.4
 
-  '@takazudo/zdtp@0.10.2(@takazudo/zfb@8.1.4)':
+  '@takazudo/zdtp@0.10.3(@takazudo/zfb@8.1.4)':
     dependencies:
       '@tailwindcss/browser': 4.3.2
       culori: 4.0.2
