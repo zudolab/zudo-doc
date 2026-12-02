@@ -4,4 +4,10 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1072
 ---
 
-現時点で未リリースの変更はありません。
+### バグ修正
+
+- 生成される手順は、パッケージマネージャーごとに必要な区切りで zfb のフラグを渡します。npm は `npm run dev:zfb -- <flags>` です。pnpm、Yarn、Bun はフラグを直接渡します。(#4864)
+
+### その他の変更
+
+- 新規プロジェクトは ZFB ファミリーを 8.1.4 に固定します。対象は `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、および MCP プリセット選択時の `@takazudo/zfb-adapter-cloudflare` です。

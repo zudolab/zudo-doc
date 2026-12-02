@@ -6,7 +6,13 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Bug Fixes
+
+- Generated instructions pass zfb flags with the separator each package manager requires. npm uses `npm run dev:zfb -- <flags>`. pnpm, Yarn and Bun pass the flags directly. (#4864)
+
+### Other Changes
+
+- New projects pin the ZFB family to 8.1.4: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected.
 
 ## [15.0.2] - 2026-12-01
 

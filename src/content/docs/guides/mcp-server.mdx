@@ -104,16 +104,16 @@ Choose your installed version instead of `6.0.0` for later releases. Inspect the
 
 Before installing, merge the `workerd` and `sharp` build approvals from the reference project’s `pnpm-workspace.yaml` into your own configuration. Keep the existing approvals. pnpm 10 uses `onlyBuiltDependencies` and pnpm 11 and later use `allowBuilds`.
 
-Install the MCP dependencies from the version-matched reference. For a project already using ZFB 8.1.2:
+Install the MCP dependencies from the version-matched reference. For a project already using ZFB 8.1.4:
 
 ```bash
-pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.2
+pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.4
 pnpm add -D wrangler@4.170.0
 ```
 
 Wrangler 4.170.0 is the MCP scaffold pin only. A Cloudflare project that does not enable MCP does not receive it. `@cloudflare/workers-types` 5.20261129.1 is this repository's workspace devDependency, not a pin written into a generated `package.json`. Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum; a newer version logs that it is above the tested baseline and proceeds.
 
-For an older release, use its matching reference pins. When upgrading to ZFB 8.1.2, update `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and the Cloudflare adapter together. Inside the existing `zudoDoc({ ... })` call, enable these fields, retaining all other settings:
+For an older release, use its matching reference pins. When upgrading to ZFB 8.1.4, update `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and the Cloudflare adapter together. Inside the existing `zudoDoc({ ... })` call, enable these fields, retaining all other settings:
 
 ```ts
 agentExport: true,
