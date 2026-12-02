@@ -137,12 +137,11 @@ function scheduleRebuild() {
 }
 
 function startWatcher() {
-  const dirs = [
-    join(ROOT, "src"),
-    join(ROOT, "public"),
-  ];
+  const dirs = ["src", "public", "pages"];
+  const configFile = "zfb.config.ts";
 
-  for (const dir of dirs) {
+  for (const name of dirs) {
+    const dir = join(ROOT, name);
     if (!existsSync(dir)) continue;
     watch(dir, { recursive: true }, (event, filename) => {
       if (!filename) return;
@@ -152,7 +151,14 @@ function startWatcher() {
       scheduleRebuild();
     });
   }
-  console.log("\x1b[36m[stable]\x1b[0m Watching src/ and public/ for changes");
+
+  // Watch the parent so editor saves that replace the config file are detected.
+  watch(ROOT, (event, filename) => {
+    if (filename !== configFile) return;
+    console.log(`\x1b[33m[watch]\x1b[0m ${event}: ${filename}`);
+    scheduleRebuild();
+  });
+  console.log(`\x1b[36m[stable]\x1b[0m Watching ${dirs.map((dir) => dir + "/").join(", ")} and ${configFile} for changes`);
 }
 
 // ── Main ───────────────────────────────────────────
