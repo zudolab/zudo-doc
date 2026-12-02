@@ -4,4 +4,11 @@ description: Changes planned for the next release.
 sidebar_position: 1166
 ---
 
-No unreleased changes yet.
+### Bug Fixes
+
+- `run-parallel` tells npm to use the `--` separator and tells pnpm, Yarn and Bun to pass script flags directly. (#4864)
+
+### Other Changes
+
+- The minimum supported versions of `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` are now 8.1.4. zfb 8.1.3 has no package-specific changes. zfb 8.1.4 keeps a rendered page when a public file would overwrite it, including destinations that collide only by case. Preview serves browser-encoded public filenames and keeps middleware query strings. Markdown and MDX keep reference links and images, soft breaks, and root-relative links.
+- The repository `dev:stable` watcher follows `pages/` recursively and watches `zfb.config.ts` by filename, so a save that replaces the config file rebuilds and build output stays outside the watch. (#4864)
