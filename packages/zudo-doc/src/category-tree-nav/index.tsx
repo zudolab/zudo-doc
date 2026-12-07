@@ -22,6 +22,7 @@
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { CategoryTreeNav as CategoryTreeNavView } from "../nav-indexing/index.js";
 import { remapVersionedHrefs } from "../nav-data-prep/index.js";
+import type { SectionCue } from "../section-cue/types.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -45,6 +46,7 @@ export interface CategoryTreeNavNode {
   href?: string;
   hasPage: boolean;
   children: CategoryTreeNavNode[];
+  sectionCue?: SectionCue;
 }
 
 /** Minimal nav source needed by the category-tree-nav factory. */
@@ -73,6 +75,8 @@ export interface CategoryTreeNavWrapperProps {
    * leaves behavior unchanged.
    */
   currentVersion?: string;
+  /** Page slug. Omitted callers keep every row plain. */
+  currentSlug?: string;
 }
 
 /** Injected dependencies for {@link createCategoryTreeNavWrapper}. */
@@ -120,6 +124,12 @@ export interface CategoryTreeNavDeps {
    * unversioned (a loud dev warning is emitted) rather than throwing.
    */
   versionedDocsUrl?: (slug: string, versionSlug: string, lang: string) => string;
+  /** Optional. Absent deps never mark a row. */
+  crossSection?: (
+    currentSlug: string | undefined,
+    destinationSlug: string,
+    locale: string,
+  ) => SectionCue | undefined;
 }
 
 /**
@@ -132,13 +142,26 @@ export interface CategoryTreeNavDeps {
 export function createCategoryTreeNavWrapper(
   deps: CategoryTreeNavDeps,
 ): (props: CategoryTreeNavWrapperProps) => JSX.Element | null {
-  const { defaultLocale, resolveNavSource, buildNavTree, groupSatelliteNodes, findNode, versionedDocsUrl } =
+  const { defaultLocale, resolveNavSource, buildNavTree, groupSatelliteNodes, findNode, versionedDocsUrl, crossSection } =
     deps;
+
+  function decorate(nodes: CategoryTreeNavNode[], locale: string, currentSlug: string | undefined): CategoryTreeNavNode[] {
+    let changed = false;
+    const next = nodes.map((node) => {
+      const children = node.children.length ? decorate(node.children, locale, currentSlug) : node.children;
+      const cue = node.href && node.slug && crossSection ? crossSection(currentSlug, node.slug, locale) : undefined;
+      if (!cue && children === node.children) return node;
+      changed = true;
+      return { ...node, children, ...(cue ? { sectionCue: cue } : {}) };
+    });
+    return changed ? next : nodes;
+  }
 
   function CategoryTreeNavWrapper({
     category,
     lang = defaultLocale,
     currentVersion,
+    currentSlug,
   }: CategoryTreeNavWrapperProps): JSX.Element | null {
     const locale = lang;
 
@@ -177,7 +200,7 @@ export function createCategoryTreeNavWrapper(
 
     if (children.length === 0) return null;
 
-    return <CategoryTreeNavView children={children} />;
+    return <CategoryTreeNavView children={decorate(children, locale, currentSlug)} />;
   }
 
   return CategoryTreeNavWrapper;

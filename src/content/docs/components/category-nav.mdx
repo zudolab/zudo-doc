@@ -37,7 +37,7 @@ Welcome to the Getting Started section. Choose a topic below to begin.
 <CategoryNav category="getting-started" />
 ```
 
-`CategoryNav` renders entirely on the server with zero client-side JavaScript — no hydration directive is needed.
+`CategoryNav` renders the cards on the server. The signpost and its description are in that HTML. The tooltip is the page's shared controller, not an island on the card.
 
 ## Props
 
@@ -89,6 +89,8 @@ src/content/docs/
 ### CategoryNav and Custom Sidebar Trees
 
 `CategoryNav` lists children from the URL tree. A sidebar configuration or an [editorial tree](../guides/editorial-navigation.mdx) changes only the sidebar and the mobile drawer; it does not change these cards. On a landing page whose sidebar children differ from its directory children, list the links explicitly in the same order as your sidebar membership data.
+
+A card whose document belongs to a different header section shows a signpost after the title. The double arrow and the description stay. The tooltip and the link description name the destination section. A child of the current section, including the first routed page of a `category_no_page` group in that section, stays plain. `<CategoryTreeNav>` uses the same rule for a linked row.
 
 ## Source
 

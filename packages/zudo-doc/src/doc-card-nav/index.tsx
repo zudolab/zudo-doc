@@ -9,6 +9,7 @@
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { DocCardGrid, type DocCardItem } from "../nav-indexing/doc-card-grid.js";
+import type { SectionCue } from "../section-cue/types.js";
 import { isCanonicalDocSlug } from "./slug.js";
 
 export { isCanonicalDocSlug };
@@ -44,6 +45,11 @@ export interface ResolveDocCardsOptions {
   /** Active `/v/{version}` slug; hrefs use `versionedDocsUrl` when both are set. */
   currentVersion?: string;
   versionedDocsUrl?: (slug: string, versionSlug: string, lang: string) => string;
+  /**
+   * Optional. Called with the canonical slug immediately before a card is
+   * emitted. Omitted callers, and a missing current page, leave the card plain.
+   */
+  sectionCueFor?: (slug: string) => SectionCue | undefined;
 }
 
 export interface ResolvedDocCards {
@@ -93,10 +99,12 @@ export function resolveDocCards(
         ? options.versionedDocsUrl(ref, options.currentVersion, options.locale)
         : options.docsUrl(ref, options.locale);
     const description = doc.data.description?.trim();
+    const sectionCue = options.sectionCueFor?.(ref);
     items.push({
       href,
       title: doc.data.title ?? ref,
       ...(description ? { description } : {}),
+      ...(sectionCue ? { sectionCue } : {}),
     });
   }
   return { items, diagnostics };
@@ -134,6 +142,12 @@ export interface DocCardNavDeps {
   toRouteSlug: (entrySlug: string) => string;
   docsUrl: (slug: string, locale: string) => string;
   versionedDocsUrl?: (slug: string, versionSlug: string, lang: string) => string;
+  /** Optional. Direct callers that omit it keep working without a cue. */
+  crossSection?: (
+    currentSlug: string | undefined,
+    destinationSlug: string,
+    locale: string,
+  ) => SectionCue | undefined;
 }
 
 export interface DocCardNavProps {
@@ -147,6 +161,8 @@ export interface DocCardNavProps {
   lang?: string;
   /** Active version slug. Injected per page by the MDX component map. */
   currentVersion?: string;
+  /** Page that renders the cards. Optional; without it every card stays plain. */
+  currentSlug?: string;
 }
 
 /**
@@ -163,6 +179,7 @@ export function createDocCardNavWrapper(
     layout = "auto",
     lang = deps.defaultLocale,
     currentVersion,
+    currentSlug,
   }: DocCardNavProps): JSX.Element | null {
     const { navDocs } = deps.resolveNavSource(lang, currentVersion, {
       applyDefaultLocaleOnlyFilter: true,
@@ -175,6 +192,9 @@ export function createDocCardNavWrapper(
       docsUrl: deps.docsUrl,
       ...(currentVersion !== undefined ? { currentVersion } : {}),
       ...(deps.versionedDocsUrl ? { versionedDocsUrl: deps.versionedDocsUrl } : {}),
+      ...(deps.crossSection
+        ? { sectionCueFor: (slug: string) => deps.crossSection?.(currentSlug, slug, lang) }
+        : {}),
     });
     reportDocCardDiagnostics(diagnostics, "DocCardNav");
     return DocCardGrid({

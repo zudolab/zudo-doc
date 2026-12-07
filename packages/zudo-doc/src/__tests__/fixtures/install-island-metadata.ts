@@ -10,7 +10,7 @@ runtime.__zfb = {
       ...(runtime.__zfb?.zudoReactIslands ?? []),
       "AiChatModal", "ImageEnlarge", "MermaidEnlarge",
       "DesignTokenPanelBootstrap", "ThemePackSwitcher", "SiteTreeNav",
-      "SidebarTree", "SidebarToggle", "DocHistoryStub", "DocHistory",
+      "SidebarTree", "SidebarToggle", "SectionCueTooltip", "DocHistoryStub", "DocHistory",
       "MobileToc", "Toc", "HtmlPreviewWrapperInner", "DesktopTocToggle",
       "DesktopSidebarToggle", "ClientRouterBootstrap", "ThemeToggle",
       "HostOwnDesignTokenPanelBootstrap",

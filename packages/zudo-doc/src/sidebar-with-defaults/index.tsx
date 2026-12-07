@@ -107,7 +107,7 @@ export function createSidebarWithDefaults<S extends Settings = Settings>(
 
     return Island({
       when: "load",
-      children: <SidebarTree {...treeProps} />,
+      children: <SidebarTree {...treeProps} sectionCueIdPrefix="desktop" />,
     });
   }
 

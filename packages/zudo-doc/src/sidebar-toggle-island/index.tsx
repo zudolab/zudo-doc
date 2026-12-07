@@ -277,6 +277,7 @@ export function SidebarToggle({
             themeLabels={themeLabels}
             themeRespectSystem={themeRespectSystem}
             dateFormats={dateFormats}
+            sectionCueIdPrefix="drawer"
           />
         </div>
       </aside>

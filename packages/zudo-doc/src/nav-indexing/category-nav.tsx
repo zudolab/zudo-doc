@@ -15,6 +15,8 @@
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 
+import { Signpost } from "../icons/index.js";
+import { sectionCueAttrs, sectionCueElementId } from "../section-cue/dom.js";
 import type { NavNode } from "./types.js";
 
 export interface CategoryNavProps {
@@ -65,25 +67,39 @@ export function CategoryNav(props: CategoryNavProps): JSX.Element | null {
 
   return (
     <nav class={navClass}>
-      {items.map((child, i) => (
-        <a
-          key={`cat-nav-${i}`}
-          href={child.href}
-          class="group block rounded border border-muted bg-surface px-hsp-lg py-vsp-md hover:border-accent"
-        >
-          <span class="flex items-start gap-hsp-xs font-medium text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
-            <span class="flex h-[1lh] items-center">
-              <ArrowIcon />
+      {items.map((child, i) => {
+        const cueId = sectionCueElementId("category-nav", child.slug ?? child.href ?? String(i));
+        const link = (
+          <a
+            key={child.sectionCue ? undefined : `cat-nav-${i}`}
+            href={child.href}
+            class="group block h-full rounded border border-muted bg-surface px-hsp-lg py-vsp-md hover:border-accent"
+            {...sectionCueAttrs(child.sectionCue, cueId)}
+          >
+            <span class="flex items-start gap-hsp-xs font-medium text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
+              <span class="flex h-[1lh] items-center">
+                <ArrowIcon />
+              </span>
+              <span class="zd-section-cue-title">
+                {child.label}
+                {child.sectionCue ? <Signpost /> : null}
+              </span>
             </span>
-            {child.label}
-          </span>
-          {child.description && (
-            <span class="mt-vsp-2xs block text-small text-muted group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
-              {child.description}
-            </span>
-          )}
-        </a>
-      ))}
+            {child.description && (
+              <span class="mt-vsp-2xs block text-small text-muted group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
+                {child.description}
+              </span>
+            )}
+          </a>
+        );
+        if (!child.sectionCue) return link;
+        return (
+          <div key={`cat-nav-${i}`} class="zd-section-cue-card">
+            {link}
+            <span id={cueId} class="zd-section-cue-desc">{child.sectionCue.description}</span>
+          </div>
+        );
+      })}
     </nav>
   );
 }

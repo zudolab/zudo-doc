@@ -22,6 +22,8 @@
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 
+import { Signpost } from "../icons/index.js";
+import { sectionCueAttrs, sectionCueElementId } from "../section-cue/dom.js";
 import type { NavNode } from "./types.js";
 
 export interface NavCardGridProps {
@@ -78,25 +80,37 @@ export function NavCardGrid(props: NavCardGridProps): JSX.Element | null {
 
   return (
     <nav aria-label="Child pages" class={navClass}>
-      {items.map((child, i) => (
-        <a
-          key={`nav-card-${i}`}
-          href={child.href}
-          class="group block rounded border border-muted bg-surface px-hsp-lg py-vsp-md hover:border-accent"
-        >
-          <span class="flex items-center gap-hsp-sm">
-            <ArrowIcon />
-            <span class="font-medium text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
-              {child.label}
+      {items.map((child, i) => {
+        const cueId = sectionCueElementId("nav-card", child.slug ?? child.href ?? String(i));
+        const link = (
+          <a
+            key={child.sectionCue ? undefined : `nav-card-${i}`}
+            href={child.href}
+            class="group block h-full rounded border border-muted bg-surface px-hsp-lg py-vsp-md hover:border-accent"
+            {...sectionCueAttrs(child.sectionCue, cueId)}
+          >
+            <span class="flex items-center gap-hsp-sm">
+              <ArrowIcon />
+              <span class="zd-section-cue-title font-medium text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
+                {child.label}
+                {child.sectionCue ? <Signpost /> : null}
+              </span>
             </span>
-          </span>
-          {child.description && (
-            <span class="mt-vsp-2xs block text-small text-muted group-hover:text-accent group-hover:underline group-focus-visible:text-accent">
-              {child.description}
-            </span>
-          )}
-        </a>
-      ))}
+            {child.description && (
+              <span class="mt-vsp-2xs block text-small text-muted group-hover:text-accent group-hover:underline group-focus-visible:text-accent">
+                {child.description}
+              </span>
+            )}
+          </a>
+        );
+        if (!child.sectionCue) return link;
+        return (
+          <div key={`nav-card-${i}`} class="zd-section-cue-card">
+            {link}
+            <span id={cueId} class="zd-section-cue-desc">{child.sectionCue.description}</span>
+          </div>
+        );
+      })}
     </nav>
   );
 }

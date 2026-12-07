@@ -198,6 +198,21 @@ Object.assign(sidebars, {
     initialPath: [0, 0],
     initialPathMode: "node",
   },
+  "content-data": {
+    contextId: "content-data-cross-section",
+    items: [
+      "content-data/local-sibling",
+      {
+        type: "doc",
+        id: "markdown-features",
+        label: "Signposted page with a very long wrapped title that must stay inside the row",
+      },
+      "content-data-extra/alias",
+      { type: "link", label: "External reference", href: "https://example.com/docs" },
+      { type: "doc", id: "missing/nowhere", label: "Missing page" },
+      "content-data/alpha",
+    ],
+  },
 } satisfies SidebarsConfig);
 
 const baseBindings = defineChromeBindings({

@@ -340,9 +340,9 @@ export function createMdxComponents(
   // collection, and `currentVersion` (#3218) so `/v/{version}` pages resolve
   // the version's collection and remap hrefs. Both are load-bearing.
   const CategoryNavBound = (props: Record<string, unknown>) =>
-    navData.CategoryNav({ ...props, lang: locale, currentVersion });
+    navData.CategoryNav({ ...props, lang: locale, currentVersion, currentSlug });
   const CategoryTreeNavBound = (props: Record<string, unknown>) =>
-    navData.CategoryTreeNav({ ...props, lang: locale, currentVersion });
+    navData.CategoryTreeNav({ ...props, lang: locale, currentVersion, currentSlug });
   const SiteTreeNavBound = (props: Record<string, unknown>) =>
     navData.SiteTreeNav({ ...props, lang: locale, currentVersion });
   const NoteTrayIndexBound = (props: Record<string, unknown>) =>

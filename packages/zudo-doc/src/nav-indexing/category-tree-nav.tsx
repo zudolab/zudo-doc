@@ -18,6 +18,8 @@
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 
+import { Signpost } from "../icons/index.js";
+import { sectionCueAttrs, sectionCueElementId } from "../section-cue/dom.js";
 import type { NavNode } from "./types.js";
 
 export interface CategoryTreeNavProps {
@@ -49,8 +51,10 @@ function NodeItem({ node, depth, maxDepth, index }: NodeItemProps): JSX.Element 
         <a
           href={node.href}
           class="inline-block py-vsp-3xs text-fg hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline"
+          {...sectionCueAttrs(node.sectionCue, sectionCueElementId("category-tree", node.slug ?? node.href ?? String(index)))}
         >
           {node.label}
+          {node.sectionCue ? <Signpost /> : null}
         </a>
       ) : (
         <span class="inline-block py-vsp-3xs text-fg font-medium">
@@ -60,6 +64,11 @@ function NodeItem({ node, depth, maxDepth, index }: NodeItemProps): JSX.Element 
       {node.description && (
         <span class="ml-hsp-sm text-small text-muted">: {node.description}</span>
       )}
+      {node.sectionCue ? (
+        <span id={sectionCueElementId("category-tree", node.slug ?? node.href ?? String(index))} class="zd-section-cue-desc">
+          {node.sectionCue.description}
+        </span>
+      ) : null}
       {hasChildren && (
         <ul class="list-disc m-0 p-0 pl-hsp-xl">
           {visibleChildren.map((child, ci) => (

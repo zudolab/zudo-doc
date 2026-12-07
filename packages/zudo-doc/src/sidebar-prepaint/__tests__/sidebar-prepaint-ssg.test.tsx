@@ -35,7 +35,7 @@ beforeEach(() => {
   testGlobal.__zfb = {
     ...previousZfb,
     zudoReactBuild: "4458-test",
-    zudoReactIslands: ["ThemeToggle", "SidebarToggle", "DesktopSidebarToggle"],
+    zudoReactIslands: ["ThemeToggle", "SidebarToggle", "DesktopSidebarToggle", "SectionCueTooltip"],
   };
 });
 afterEach(() => {

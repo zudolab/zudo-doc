@@ -22,6 +22,9 @@ import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { CategoryNav as CategoryNavView } from "../nav-indexing/index.js";
 import type { NavNode } from "../nav-indexing/types.js";
 import { remapVersionedHrefs } from "../nav-data-prep/index.js";
+import type { SectionCue } from "../section-cue/types.js";
+
+export type { SectionCue };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -44,6 +47,7 @@ export interface CategoryNavNode {
   href?: string;
   hasPage: boolean;
   children: CategoryNavNode[];
+  sectionCue?: SectionCue;
 }
 
 /** Minimal nav source needed by the category-nav factory. */
@@ -86,6 +90,11 @@ export interface CategoryNavWrapperProps {
   currentVersion?: string;
   /** Optional extra CSS classes forwarded to the <nav> element. */
   class?: string;
+  /**
+   * Canonical slug of the page that renders the cards. Omitted callers keep
+   * the previous card markup, with no cross-section cue.
+   */
+  currentSlug?: string;
 }
 
 /** Injected dependencies for {@link createCategoryNavWrapper}. */
@@ -133,6 +142,15 @@ export interface CategoryNavDeps {
    * loud dev warning is emitted) rather than throwing.
    */
   versionedDocsUrl?: (slug: string, versionSlug: string, lang: string) => string;
+  /**
+   * Optional cross-section decision. Absent deps keep every card plain.
+   * The destination slug is the document the card actually opens.
+   */
+  crossSection?: (
+    currentSlug: string | undefined,
+    destinationSlug: string,
+    locale: string,
+  ) => SectionCue | undefined;
 }
 
 /**
@@ -152,14 +170,29 @@ export interface CategoryNavDeps {
 export function createCategoryNavWrapper(
   deps: CategoryNavDeps,
 ): (props: CategoryNavWrapperProps) => JSX.Element | null {
-  const { defaultLocale, resolveNavSource, buildNavTree, findNode, firstRoutedHref, versionedDocsUrl } =
+  const { defaultLocale, resolveNavSource, buildNavTree, findNode, firstRoutedHref, versionedDocsUrl, crossSection } =
     deps;
+
+  function firstRoutedNode(node: CategoryNavNode): CategoryNavNode | undefined {
+    for (const child of node.children) {
+      if (child.hasPage && child.href) return child;
+      const nested = firstRoutedNode(child);
+      if (nested) return nested;
+    }
+    return undefined;
+  }
+
+  function cueFor(slug: string | undefined, locale: string, currentSlug: string | undefined): SectionCue | undefined {
+    if (!slug || !crossSection) return undefined;
+    return crossSection(currentSlug, slug, locale);
+  }
 
   function CategoryNavWrapper({
     category,
     categories,
     lang = defaultLocale,
     currentVersion,
+    currentSlug,
     class: className,
   }: CategoryNavWrapperProps): JSX.Element | null {
     const locale = lang;
@@ -203,20 +236,27 @@ export function createCategoryNavWrapper(
           if (!node) return null;
           const href = node.href ?? firstRoutedHref(node);
           if (!href) return null;
+          const destination = node.hasPage && node.href ? node : firstRoutedNode(node);
+          const cue = cueFor(destination?.slug, locale, currentSlug);
           return {
             label: node.label,
             href,
             hasPage: true,
             children: [],
+            ...(destination?.slug ? { slug: destination.slug } : {}),
             ...(node.description !== undefined
               ? { description: node.description }
               : {}),
+            ...(cue ? { sectionCue: cue } : {}),
           };
         })
         .filter((n): n is NavNode => n !== null);
     } else if (category !== undefined) {
       const categoryNode = findNode(tree, category);
-      children = (categoryNode?.children.filter((c) => c.hasPage) ?? []) as NavNode[];
+      children = (categoryNode?.children.filter((c) => c.hasPage) ?? []).map((child) => {
+        const cue = cueFor(child.slug, locale, currentSlug);
+        return cue ? { ...child, sectionCue: cue } : child;
+      }) as NavNode[];
     } else {
       return null;
     }

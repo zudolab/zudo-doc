@@ -7,7 +7,10 @@
 // keeps the singleton imports.
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
-import { ChevronLeft, ChevronRight } from "../icons/index.js";
+import { ChevronLeft, ChevronRight, Signpost } from "../icons/index.js";
+import { crossSectionCue } from "../section-cue/decision.js";
+import { sectionCueAttrs, sectionCueElementId } from "../section-cue/dom.js";
+import type { SectionCue } from "../section-cue/types.js";
 import type { ChromeContext } from "../factory-context/index.js";
 import type { Settings } from "../settings.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
@@ -16,6 +19,7 @@ import { formatDate } from "../format-date/index.js";
 
 // NavNode is a superset; we only need the fields the pager uses.
 interface PagerNode {
+  slug?: string;
   href?: string;
   label: string;
   shape?: "note-tray";
@@ -33,6 +37,12 @@ export interface DocPagerProps {
   next: PagerNode | null;
   /** Active locale for translated "Previous" / "Next" labels. */
   locale: string;
+  /**
+   * Canonical slug of the page that owns the pager. Optional so existing
+   * callers keep the plain pager. The cue uses this page's section and the
+   * resolved prev/next document, including an explicit pagination override.
+   */
+  currentSlug?: string;
 }
 
 /**
@@ -56,51 +66,66 @@ export function createDocPager<S extends Settings = Settings>(
    * `DocHistoryArea` (Astro reference order — content → pager → utilities,
    * per #1535).
    */
-  function DocPager({ prev, next, locale }: DocPagerProps): JSX.Element {
+  function cueFor(node: PagerNode | null, currentSlug: string | undefined, locale: string): SectionCue | undefined {
+    if (!currentSlug?.trim() || !node?.slug) return undefined;
+    return crossSectionCue({
+      currentSection: ctx.getNavSectionForSlug(currentSlug),
+      destinationSlug: node.slug,
+      headerNav: ctx.settings.headerNav,
+      sectionFor: (slug) => ctx.getNavSectionForSlug(slug),
+      t: (key, loc) => ctx.t(key, loc),
+      locale,
+    });
+  }
+
+  function PagerLink({
+    node,
+    cue,
+    locale,
+    side,
+  }: {
+    node: PagerNode;
+    cue: SectionCue | undefined;
+    locale: string;
+    side: "prev" | "next";
+  }): JSX.Element {
+    const id = sectionCueElementId(`pager-${side}`, node.slug ?? node.href ?? node.label);
+    const link = (
+      <a
+        href={node.href}
+        class={`group block w-full border border-muted rounded-lg p-hsp-lg hover:border-accent${side === "next" ? " text-right" : ""}`}
+        {...sectionCueAttrs(cue, id)}
+      >
+        <div class={`flex items-center gap-hsp-xs text-caption text-muted mb-vsp-2xs group-hover:text-accent group-focus-visible:text-accent${side === "next" ? " justify-end" : ""}`}>
+          {side === "prev" ? <ChevronLeft class="h-[1.125rem] w-[1.125rem]" /> : null}
+          <span class="no-underline">{t(side === "prev" ? "nav.previous" : "nav.next", locale)}</span>
+          {side === "next" ? <ChevronRight class="h-[1.125rem] w-[1.125rem]" /> : null}
+        </div>
+        <p class="text-small font-semibold text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
+          {node.label}
+          {cue ? <Signpost /> : null}
+        </p>
+        {node.date && (
+          <p class="text-caption text-muted">
+            {formatDate(node.date, locale, dateFormatsFor(locale).full)}
+          </p>
+        )}
+      </a>
+    );
+    if (!cue) return link;
+    return (
+      <div class="zd-section-cue-card">
+        {link}
+        <span id={id} class="zd-section-cue-desc">{cue.description}</span>
+      </div>
+    );
+  }
+
+  function DocPager({ prev, next, locale, currentSlug }: DocPagerProps): JSX.Element {
     return (
       <nav class="mt-vsp-2xl grid grid-cols-2 gap-hsp-xl" data-doc-pager>
-        {prev ? (
-          <a
-            href={prev.href}
-            class="group border border-muted rounded-lg p-hsp-lg hover:border-accent"
-          >
-            <div class="flex items-center gap-hsp-xs text-caption text-muted mb-vsp-2xs group-hover:text-accent group-focus-visible:text-accent">
-              <ChevronLeft class="h-[1.125rem] w-[1.125rem]" />
-              <span class="no-underline">{t("nav.previous", locale)}</span>
-            </div>
-            <p class="text-small font-semibold text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
-              {prev.label}
-            </p>
-            {prev.date && (
-              <p class="text-caption text-muted">
-                {formatDate(prev.date, locale, dateFormatsFor(locale).full)}
-              </p>
-            )}
-          </a>
-        ) : (
-          <div />
-        )}
-        {next ? (
-          <a
-            href={next.href}
-            class="group border border-muted rounded-lg p-hsp-lg hover:border-accent text-right"
-          >
-            <div class="flex items-center justify-end gap-hsp-xs text-caption text-muted mb-vsp-2xs group-hover:text-accent group-focus-visible:text-accent">
-              <span class="no-underline">{t("nav.next", locale)}</span>
-              <ChevronRight class="h-[1.125rem] w-[1.125rem]" />
-            </div>
-            <p class="text-small font-semibold text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
-              {next.label}
-            </p>
-            {next.date && (
-              <p class="text-caption text-muted">
-                {formatDate(next.date, locale, dateFormatsFor(locale).full)}
-              </p>
-            )}
-          </a>
-        ) : (
-          <div />
-        )}
+        {prev ? <PagerLink node={prev} cue={cueFor(prev, currentSlug, locale)} locale={locale} side="prev" /> : <div />}
+        {next ? <PagerLink node={next} cue={cueFor(next, currentSlug, locale)} locale={locale} side="next" /> : <div />}
       </nav>
     );
   }
