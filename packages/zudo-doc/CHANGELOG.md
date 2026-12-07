@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Breaking Changes
+
+- Node.js 26.13.1 is the minimum. `engines.node` is `>=26.13.1`. Node 24 is outside the supported range. CI verifies Node.js 26.13.1.
 
 ## [15.0.3] - 2026-12-02
 

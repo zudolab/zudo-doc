@@ -6,7 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Breaking Changes
+
+- The initializer and generated projects require Node.js 26.13.1 or later. Generated `package.json` files declare `engines.node` as `>=26.13.1`.
+- Generated pnpm settings live in `pnpm-workspace.yaml`. Install scripts are approved with `allowBuilds`. `trustPolicyExclude` lists `undici-types@6.21.0`. A generated project no longer includes `.npmrc`.
 
 ## [15.0.3] - 2026-12-02
 

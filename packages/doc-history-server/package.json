@@ -21,7 +21,7 @@
     "mdx"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=26.13.1"
   },
   "publishConfig": {
     "access": "public",

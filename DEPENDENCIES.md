@@ -252,11 +252,10 @@ installed KaTeX stylesheet before package feature CSS. The lockfile also moves
 KaTeX's Commander dependency to 15.0.1, whose engine requires Node >=22.12.0.
 That minimum alone does not define the supported runtime. As of 2026-10-14,
 [Node's release table](https://nodejs.org/en/about/previous-releases) lists
-Node 24 as LTS (latest 24.22.0) and Node 26 as Current (latest 26.12.0);
-this workspace, initializer and framework package require Node 24 or later
-(`>=24`, with no upper bound since #4614). CI still runs a single Node 24 LTS
-lane (`.nvmrc`). Node 26 is no longer refused by `engines` but is not
-CI-verified. Removing 0.16 support raises the consumer compatibility floor and
+Node 24 as LTS (latest 24.22.0) and Node 26 as Current (latest 26.12.0)
+on that date. This workspace, initializer and framework package now require
+Node.js 26.13.1 or later (`>=26.13.1`, still with no upper bound). CI runs
+that exact version from `.nvmrc`. Removing 0.16 support raises the consumer compatibility floor and
 needs breaking-change release review under stable SemVer; widening the Node
 range is non-breaking.
 No package version is changed or published by this work.

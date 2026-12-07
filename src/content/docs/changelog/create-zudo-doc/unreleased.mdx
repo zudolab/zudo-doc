@@ -4,4 +4,7 @@ description: Changes planned for the next release.
 sidebar_position: 1073
 ---
 
-No unreleased changes yet.
+### Breaking Changes
+
+- The initializer and generated projects require Node.js 26.13.1 or later. Generated `package.json` files declare `engines.node` as `>=26.13.1`.
+- Generated pnpm settings live in `pnpm-workspace.yaml`. Install scripts are approved with `allowBuilds`. `trustPolicyExclude` lists `undici-types@6.21.0`. A generated project no longer includes `.npmrc`.

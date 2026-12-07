@@ -307,7 +307,7 @@ Check that expected files exist or don't exist in `__inbox/generator-test-<patte
 | File | Expected |
 |------|----------|
 | `.gitignore` | PRESENT |
-| `.npmrc` | PRESENT |
+| `.npmrc` | ABSENT (pnpm 12 settings live in `pnpm-workspace.yaml`) |
 | `CLAUDE.md` | PRESENT |
 | `package.json` | PRESENT |
 | `zfb.config.ts` | PRESENT |

@@ -49,8 +49,19 @@ test.beforeAll(async ({}, testInfo) => {
   const dependencies: Record<string, string> = {};
   for (const name of ["@takazudo/zfb", "@takazudo/zfb-runtime", "@takazudo/zfb-md-wasm", "zod"]) dependencies[name] = rootManifest.dependencies[name];
   for (const [name, tarball] of Object.entries(tarballs)) dependencies[name] = `file:${tarball.path}`;
-  writeFileSync(path.join(consumer, "package.json"), JSON.stringify({ name: "fragment-history-consumer", private: true, type: "module", dependencies, pnpm: { overrides: dependencies } }));
-  cpSync(path.join(root, ".npmrc"), path.join(consumer, ".npmrc"));
+  writeFileSync(path.join(consumer, "package.json"), JSON.stringify({ name: "fragment-history-consumer", private: true, type: "module", dependencies }));
+  // pnpm 12 ignores package.json#pnpm and non-auth .npmrc settings. The hoist
+  // keeps zfb's bundle able to find miniflare, matching the workspace config.
+  const overrideLines = Object.entries(dependencies)
+    .map(([name, spec]) => `  "${name}": "${spec}"`)
+    .join("\n");
+  writeFileSync(path.join(consumer, "pnpm-workspace.yaml"), `autoInstallPeers: true
+trustPolicy: no-downgrade
+publicHoistPattern:
+  - miniflare
+overrides:
+${overrideLines}
+`);
   for (const locale of ["en", "ja"]) {
     const directory = locale === "en" ? "docs" : "docs-ja";
     const target = path.join(consumer, "src/content", directory);
