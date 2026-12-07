@@ -1546,6 +1546,12 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // bytes additionally change only islands-fec012ec.js -> islands-e4d1581c.js;
   // styles-44b6f341.css is unchanged. Evidence:
   // docs/findings/4866-release-15.0.3-a2-causal-review.md.
+  // 2026-12-07 re-baseline (zudolab/zudo-doc#4870): cross-section signposts.
+  // PR Checks run 47861597993 captured the new normalized hashes. Every page
+  // ships the signpost rules in compiled CSS. Doc pages also mount one
+  // SectionCueTooltip island (`data-zd-section-cue-controller`); 404 changes
+  // with the stylesheet identity. The three pages are otherwise the same
+  // stub-defaults documents.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
