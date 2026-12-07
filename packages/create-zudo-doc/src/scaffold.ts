@@ -745,18 +745,23 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 8.1.4 package
-    // family. 8.1.4 keeps rendered pages when public files would overwrite
-    // them, serves encoded public names in preview, and preserves reference
-    // links, soft breaks and root-relative links. 8.1.3 has no
-    // package-specific changes. 8.1.1 bundles leading .well-known routes and
-    // serves injected SSR routes in dev.
+    // @takazudo/zfb-<platform>); pinned to the exact stable 8.2.0 package
+    // family. 8.2.0 drops the macOS read-start mtime slack that flipped
+    // dev-server readiness after boot, refreshes yanked pin-project-lite
+    // and vulnerable serde_json, and points the missing Darwin binary
+    // diagnostic at the moved troubleshooting page. 8.1.5 reports startup
+    // progress, keeps startup telemetry through server supervision, and
+    // suppresses the ready banner during shutdown. Runtime, md-wasm, and
+    // the Cloudflare adapter have no package-specific changes in 8.1.5 or
+    // 8.2.0. 8.1.4 keeps rendered pages when public files would overwrite
+    // them. 8.1.1 bundles leading .well-known routes and serves injected
+    // SSR routes in dev.
     // 8.0.0 removed the global content helpers. Pages read
     // ctx.content (list/get/prepare/readSource), entry.id replaces
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^8.1.4. Linux
+    // watchDirectories on addVirtualModule. Peers are ^8.2.0. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -1040,9 +1045,16 @@ function generatePackageJson(
     // links, soft breaks and root-relative links. zfb-runtime's peer is the
     // exact 8.1.4 zfb pin, so the family moves together. 8.1.3 had no
     // package-specific changes. No scaffold config migration.
-    "@takazudo/zfb": "8.1.4",
-    "@takazudo/zfb-runtime": "8.1.4",
-    "@takazudo/zfb-md-wasm": "8.1.4",
+    // 8.2.0: zfb drops the macOS read-start mtime slack that flipped
+    // dev-server readiness after boot, refreshes yanked pin-project-lite
+    // and vulnerable serde_json, and points the missing Darwin binary
+    // diagnostic at the moved troubleshooting page. zfb-runtime's peer is
+    // the exact 8.2.0 zfb pin, so the family moves together. 8.1.5 and
+    // 8.2.0 have no package-specific changes in zfb-runtime, zfb-md-wasm,
+    // or zfb-adapter-cloudflare. No scaffold config migration.
+    "@takazudo/zfb": "8.2.0",
+    "@takazudo/zfb-runtime": "8.2.0",
+    "@takazudo/zfb-md-wasm": "8.2.0",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1108,7 +1120,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "8.1.4";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "8.2.0";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.2";

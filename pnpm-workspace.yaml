@@ -8,12 +8,13 @@ autoInstallPeers: true
 # resolution and is inert under --frozen-lockfile. Exempt a flagged transitive
 # dependency with trustPolicyExclude rather than turning the guard off.
 trustPolicy: no-downgrade
-# pnpm 12 rejects the pnpm 10 lockfile entries for these optional platform
-# packages as a trust downgrade. The tarball integrity matches the registry;
-# the exclusion is the exact 8.1.4 release so a later version is reviewed again.
+# pnpm 12 rejects these optional Darwin carriers as a trust downgrade.
+# The tarball integrity matches the registry; the exclusion is the exact
+# 8.2.0 release so a later version is reviewed again. Without it, resolution
+# omits both carriers from the lockfile.
 trustPolicyExclude:
-  - "@takazudo/zfb-darwin-arm64@8.1.4"
-  - "@takazudo/zfb-darwin-x64@8.1.4"
+  - "@takazudo/zfb-darwin-arm64@8.2.0"
+  - "@takazudo/zfb-darwin-x64@8.2.0"
 
 # zfb-adapter-cloudflare's emitted bundle resolves miniflare by walking from
 # the bundle path and the workspace root. Hoist it so that lookup succeeds
@@ -39,3 +40,16 @@ overrides:
   "fast-uri@3": ">=3.1.9 <4"
   "hono@4": ">=4.13.7 <5"
   "nanoid@3": ">=3.3.18 <4"
+# zfb 8.2.0 was published inside pnpm's default release-age window.
+# These exact versions are the family this bump installs.
+minimumReleaseAgeExclude:
+  - "@takazudo/zfb-adapter-cloudflare@8.2.0"
+  - "@takazudo/zfb-darwin-arm64@8.2.0"
+  - "@takazudo/zfb-darwin-x64@8.2.0"
+  - "@takazudo/zfb-linux-arm64-gnu@8.2.0"
+  - "@takazudo/zfb-linux-x64-gnu@8.2.0"
+  - "@takazudo/zfb-md-wasm@8.2.0"
+  - "@takazudo/zfb-runtime@8.2.0"
+  - "@takazudo/zfb-slugify@8.2.0"
+  - "@takazudo/zfb-win32-x64-msvc@8.2.0"
+  - "@takazudo/zfb@8.2.0"
