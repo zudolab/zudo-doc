@@ -6,7 +6,7 @@ CLI scaffold tool for creating new zudo-doc documentation sites. Generates a pro
 
 ## Architecture (minimal-scaffold, epic zudolab/zudo-doc#2651 Wave 6 #2660)
 
-The generator emits the **locked ~21-file minimal manifest** — one config file
+The generator emits the **locked ~20-file minimal manifest** — one config file
 (`zfb.config.ts`, `zudoDoc({ ...only fields you chose })`) plus markdown
 content plus a handful of unavoidable root files. Everything else (layout,
 chrome, islands, default design-token custom properties, even the doc ROUTES themselves via
@@ -67,7 +67,7 @@ remain in parity for this value as well as the other preset-only options.
 
 | Directory | Role |
 |-----------|------|
-| `templates/base/` | The static half of the locked ~21-file minimal manifest (barebone, EN-only): `pages/index.tsx` (1-line re-export), `pages/docs/[[...slug]].tsx` (self-contained doc stub), `src/styles/global.css` (~20-line `@import` chain + token-override slot), `tsconfig.json` (5-line extends form), `scripts/check-links.js` (source-first link/anchor validation), `scripts/setup-doc-skill.sh`, and four `public/` favicon files. `zfb.config.ts`/`package.json`/`CLAUDE.md`/`AGENTS.md`/`README.md`/`AUTHORING.md`/`.gitignore`/`.npmrc`/`pnpm-workspace.yaml` are generated programmatically, not copied from here. |
+| `templates/base/` | The static half of the locked ~20-file minimal manifest (barebone, EN-only): `pages/index.tsx` (1-line re-export), `pages/docs/[[...slug]].tsx` (self-contained doc stub), `src/styles/global.css` (~20-line `@import` chain + token-override slot), `tsconfig.json` (5-line extends form), `scripts/check-links.js` (source-first link/anchor validation), `scripts/setup-doc-skill.sh`, and four `public/` favicon files. `zfb.config.ts`/`package.json`/`CLAUDE.md`/`AGENTS.md`/`README.md`/`AUTHORING.md`/`.gitignore`/`pnpm-workspace.yaml` are generated programmatically, not copied from here. |
 | `templates/features/*/files/` | Feature-specific files copied when a feature is selected. Exactly three have a template directory: `claudeSkills` (skill copies, driven from `scaffold.ts`), `claudeSkillsWriting` (the zudo-doc-writing skill, also driven from `scaffold.ts`), and `i18n` (locale doc stub). The former `tauri` and `tauriDev` Rust-shell features are retired (#4758): positive `--tauri`/`--tauri-dev` flags and preset/API feature names are rejected before writing, while the legacy negative forms are accepted as unadvertised no-ops. `tagGovernance` has **no** template directory — it writes one explicit tag vocabulary/config module inline in its `postProcess`; all audit/suggest behavior comes from package-owned bins. |
 
 ### Injection anchors — mostly retired

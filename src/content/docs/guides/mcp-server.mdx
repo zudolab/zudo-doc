@@ -102,7 +102,7 @@ cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflar
 
 Choose your installed version instead of `6.0.0` for later releases. Inspect the reference's `package.json` and `wrangler.jsonc`; copy only the helper and merge the deployment settings into your project. If that helper path already exists, compare it rather than overwriting it. Keep the reference until the setup is verified. It supplies version-matched build glue without replacing authored configuration.
 
-Before installing, merge the `workerd` and `sharp` build approvals from the reference project’s `pnpm-workspace.yaml` into your own configuration. Keep the existing approvals. pnpm 10 uses `onlyBuiltDependencies` and pnpm 11 and later use `allowBuilds`.
+Before installing, merge the `workerd` and `sharp` build approvals from the reference project’s `pnpm-workspace.yaml` into your own configuration. Keep the existing approvals. pnpm 11 and later record those approvals in `allowBuilds`.
 
 Install the MCP dependencies from the version-matched reference. For a project already using ZFB 8.1.4:
 

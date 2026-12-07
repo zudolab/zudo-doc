@@ -2,7 +2,7 @@
 // Release orchestrator shared by local Claude Code and Codex Cloud sessions.
 // RELEASE.md, "Release procedure", is the canonical description of every step;
 // this CLI is its deterministic half. It needs `git`, `gh` (authenticated as a
-// user or app with the capabilities `preflight` reports), Node 24 and `unzip`.
+// user or app with the capabilities `preflight` reports), Node.js 26.13.1 and `unzip`.
 // It never needs an npm credential: npm writes happen only inside the publish
 // workflows through OIDC.
 //

@@ -162,7 +162,7 @@ sidebar_position: 2
 
 ## Requirements
 
-- **Node.js 24 LTS** or later
+- **Node.js 26.13.1** or later
 - pnpm (recommended), npm, yarn, or bun
 
 ## Create a New Project
@@ -191,7 +191,7 @@ sidebar_position: 2
 
 ## 動作要件
 
-- **Node.js 24 LTS** 以降
+- **Node.js 26.13.1** 以降
 - pnpm（推奨）、npm、yarn、または bun
 
 ## 新しいプロジェクトを作成する
@@ -658,28 +658,18 @@ export async function scaffold(choices: UserChoices): Promise<void> {
     gitignoreLines.join("\n"),
   );
 
-  // Emit an .npmrc exempting undici-types from pnpm's trust-downgrade policy.
-  // External pnpm supply-chain quirk (pnpm >= 10.21, https://github.com/pnpm/pnpm/issues/8889):
-  // when a consumer enables `trust-policy=no-downgrade` (off by default, but a
-  // common hardened posture), `pnpm install` aborts with ERR_PNPM_TRUST_DOWNGRADE
-  // on undici-types@6.21.0 — a transitive dep of @types/node@^22 whose earlier
-  // releases carried provenance attestation that 6.21.0 dropped. The package is a
-  // type-only stub and safe; this narrow exclusion lets a fresh scaffold install
-  // under a strict trust policy without disabling the guard wholesale. Pinned to
-  // the exact known-safe version so a future undici-types bump is re-reviewed.
-  await fs.outputFile(
-    path.join(targetDir, ".npmrc"),
-    "trust-policy-exclude[]=undici-types@6.21.0\n",
-  );
-
-  // Emit a pnpm-workspace.yaml disabling pnpm 11's minimumReleaseAge gate.
+  // Emit a pnpm-workspace.yaml with the pnpm 12 project settings.
   // pnpm >= 11 defaults minimumReleaseAge to 1440 (1 day), which blocks
   // `pnpm install`/CI from resolving a freshly-published @takazudo bump for
   // a full day; the built-in minimumReleaseAgeExclude matcher can't be
   // pointed at this project's peer-nested lockfile keys (upstream pnpm
   // limitation), so the gate is disabled outright rather than excluded
-  // per-package. As of pnpm 11, non-auth/registry settings like this one
-  // live in pnpm-workspace.yaml, not .npmrc (.npmrc is auth/registry only).
+  // per-package. pnpm 12 reads non-auth settings from this file only
+  // (.npmrc is auth/registry only) and approves install scripts through
+  // allowBuilds. trustPolicyExclude keeps undici-types@6.21.0 installable
+  // under trustPolicy=no-downgrade: that exact release dropped the provenance
+  // attestation its predecessors carried (pnpm/pnpm#8889). The exclusion is
+  // pinned to the known-safe version so a later undici-types bump is reviewed.
   // Skipped when an ANCESTOR directory already has a pnpm-workspace.yaml
   // (e.g. scaffolding into `apps/docs/` under an existing pnpm monorepo) —
   // pnpm resolves the nearest pnpm-workspace.yaml upward from cwd as the
@@ -687,15 +677,16 @@ export async function scaffold(choices: UserChoices): Promise<void> {
   // project out of the parent workspace instead of joining it. Mirrors
   // `initGitRepo`'s "never nest" precedent (see utils.ts).
   if (!hasAncestorPnpmWorkspace(targetDir)) {
+    const buildApprovals = ["esbuild"];
+    if (choices.features.includes("mcp")) buildApprovals.push("workerd", "sharp");
     await fs.outputFile(
       path.join(targetDir, "pnpm-workspace.yaml"),
-      "# pnpm 11 defaults minimumReleaseAge to 1440min; its exclude matcher can't match this project's peer-nested lockfile keys (upstream pnpm bug), so disable the gate outright.\n" +
+      "# pnpm 11 and later default minimumReleaseAge to 1440min; the exclude matcher can't match this project's peer-nested lockfile keys (upstream pnpm bug), so disable the gate outright.\n" +
         "minimumReleaseAge: 0\n" +
-        "# pnpm 10 uses onlyBuiltDependencies; pnpm 11 uses allowBuilds.\n" +
-        "onlyBuiltDependencies:\n  - esbuild\n" +
-        (choices.features.includes("mcp") ? "  - workerd\n  - sharp\n" : "") +
-        "allowBuilds:\n  esbuild: true\n" +
-        (choices.features.includes("mcp") ? "  workerd: true\n  sharp: true\n" : ""),
+        "# pnpm 12 reads trust and build settings here. .npmrc is auth and registry only.\n" +
+        "trustPolicyExclude:\n  - undici-types@6.21.0\n" +
+        "allowBuilds:\n" +
+        buildApprovals.map((name) => `  ${name}: true\n`).join(""),
     );
   } else {
     // Ancestor already has a pnpm-workspace.yaml: we deliberately do NOT write
@@ -1320,9 +1311,9 @@ function generatePackageJson(
     version: "0.0.1",
     private: true,
     type: "module",
-    // Node 24 LTS is the floor; no upper cap so newer Node lines (26+) install
+    // Node.js 26.13.1 is the floor. No upper cap, so a newer Node line installs
     // without an engines refusal.
-    engines: { node: ">=24" },
+    engines: { node: ">=26.13.1" },
     scripts,
     dependencies: deps,
     devDependencies: devDeps,

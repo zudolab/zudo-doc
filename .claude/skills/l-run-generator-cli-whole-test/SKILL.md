@@ -99,7 +99,7 @@ The key files to examine:
 
 | File | Role |
 |------|------|
-| `packages/create-zudo-doc/src/scaffold.ts` | Copies the 5-file base template, generates `package.json`/`.gitignore`/`.npmrc`/`CLAUDE.md`, seeds starter content |
+| `packages/create-zudo-doc/src/scaffold.ts` | Copies the 5-file base template, generates `package.json`/`.gitignore`/`pnpm-workspace.yaml`/`CLAUDE.md`, seeds starter content |
 | `packages/create-zudo-doc/src/compose.ts` | Composition engine: injection system (mostly unused — `ANCHOR_FILES` is `[]`), feature resolution |
 | `packages/create-zudo-doc/src/features/*.ts` | Per-feature settings-field emission + the handful of genuine file copies / `postProcess` patches |
 | `packages/create-zudo-doc/src/zfb-config-gen.ts` | The SINGLE config generator — emits the one `zfb.config.ts` (`defineConfig(zudoDoc({...}))`), diff-from-defaults |

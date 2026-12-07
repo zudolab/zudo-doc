@@ -370,10 +370,10 @@ threshold. Use `pnpm b4push` to reproduce the lane and its timings.
 
 ### CI runtime parity (#3485)
 
-The heavy local lane must use CI's runtime: `.nvmrc` selects Node 24 LTS, and
+The heavy local lane must use CI's runtime: `.nvmrc` selects Node.js 26.13.1, and
 the dependency-installing `pr-checks.yml` jobs use `actions/setup-node` with
 `node-version-file: .nvmrc`. Run `node --version && npm --version && pnpm --version`
-before T4 and use the Node 24/pnpm 10 pairing used by CI. A local T4 pass under another Node/npm
+before T4 and use the Node.js 26.13.1 / pnpm 12.26.0 pairing used by CI. A local T4 pass under another Node/npm
 major is blind to runtime-dependent lifecycle behavior by construction; that is
 why `pnpm b4push` once passed while the release path died (#3485).
 

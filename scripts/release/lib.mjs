@@ -17,7 +17,7 @@ export const REGISTRY = "https://registry.npmjs.org";
 // its own: `pnpm publish` packs (rewriting `workspace:` specifiers) and then runs
 // `npm publish <tarball>` with the `npm` found on PATH, so this npm is the
 // executable that authenticates. npm docs: OIDC publish needs >= 11.5.1, OIDC
-// `npm dist-tag` needs >= 11.21.0; engines `^20.17.0 || >=22.9.0` (Node 24 OK).
+// `npm dist-tag` needs >= 11.21.0; engines `^20.17.0 || >=22.9.0` (Node.js 26.13.1 satisfies this).
 export const NPM_CLI_PIN = Object.freeze({
   version: "11.21.1",
   integrity:

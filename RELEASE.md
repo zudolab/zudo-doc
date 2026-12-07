@@ -98,7 +98,7 @@ pnpm install --frozen-lockfile
 node scripts/release/release.mjs preflight
 ```
 
-Tools: Node 24 (`.nvmrc`), Corepack/pnpm, `git`, `gh`, `unzip`. `preflight` prints a
+Tools: Node.js 26.13.1 (`.nvmrc`), Corepack/pnpm, `git`, `gh`, `unzip`. `preflight` prints a
 capability table. It makes only bounded read-only requests (no tag, release, dispatch or
 other mutation to test a permission), and each row states how it was established:
 
@@ -111,7 +111,7 @@ other mutation to test a permission), and each row states how it was established
 
 | Capability | How preflight establishes it | Needed for |
 |---|---|---|
-| git checkout, Node ≥ 24, `unzip` | local checks | every step |
+| git checkout, Node.js ≥ 26.13.1, `unzip` | local checks | every step |
 | `gh auth status` | hint only; a proxy-injected credential can fail it while the API works, so the reads below decide | — |
 | GitHub read: repository metadata, commits, workflow runs, workflow jobs (of one sample run), artifact list | one GET each | A2 + main-workflow evidence, `status` |
 | GitHub read: job logs, artifact download | **not exercised**; `a2-evidence` performs them and stops if they fail | A2 evidence |

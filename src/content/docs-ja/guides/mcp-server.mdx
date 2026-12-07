@@ -102,7 +102,7 @@ cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflar
 
 後のリリースを使う場合は`6.0.0`をインストール済みバージョンに置き換えます。参照プロジェクトの`package.json`と`wrangler.jsonc`を確認し、ヘルパーだけをコピーして、デプロイ設定は既存プロジェクトに統合します。同じヘルパーパスが存在する場合は上書きせず比較してください。検証が終わるまで参照プロジェクトを残します。これにより、作成済みの設定を置き換えずに、バージョンに合ったビルド処理を入手できます。
 
-インストール前に、参照プロジェクトの `pnpm-workspace.yaml` にある `workerd` と `sharp` のビルド許可を既存の設定に追加します。既存の許可は保持してください。pnpm 10 は `onlyBuiltDependencies`、pnpm 11 以降は `allowBuilds` を使います。
+インストール前に、参照プロジェクトの `pnpm-workspace.yaml` にある `workerd` と `sharp` のビルド許可を既存の設定に追加します。既存の許可は保持してください。pnpm 11 以降は、その許可を `allowBuilds` に書きます。
 
 使用中のリリースに対応する参照プロジェクトからMCP依存関係をインストールします。すでに ZFB 8.1.4 を使用しているプロジェクトでは次のコマンドを実行します。
 
