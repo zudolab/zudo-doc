@@ -251,12 +251,19 @@ describe("createUmbrellaChrome", () => {
     const { learn, guides } = views;
 
     expect(shape(learn.navigation.roots)).toEqual(learnShape("/handbook/"));
+    const withoutCue = (nodes: typeof learn.navigation.roots): typeof learn.navigation.roots =>
+      nodes.map(({ sectionCue: _cue, children, ...node }) => ({ ...node, children: withoutCue(children) }));
     for (const view of Object.values(views)) {
       expect(view.navigation.id).toBe(learn.navigation.id);
-      expect(view.navigation.roots).toEqual(learn.navigation.roots);
+      // The forest is shared. The signpost is painted for the section being viewed.
+      expect(withoutCue(view.navigation.roots)).toEqual(withoutCue(learn.navigation.roots));
       expect(view.navigation.parents).toEqual(learn.navigation.parents);
       expect(view.navigation.initialExpansion).toEqual({ learn: "collapsed" });
     }
+    expect(learn.navigation.roots[0]?.sectionCue).toBeUndefined();
+    expect(learn.navigation.roots[0]?.children.find((node) => node.slug === "guides")?.sectionCue?.sectionId).toBe("guides");
+    expect(guides.navigation.roots[0]?.sectionCue?.sectionId).toBe("learn");
+    expect(guides.navigation.roots[0]?.children.find((node) => node.slug === "guides")?.sectionCue).toBeUndefined();
     // Learn is the fresh view and the ceiling; each subsection starts at its own row.
     expect(slugs(learn.nodes)).toEqual(["learn"]);
     expect(learn.navigation.localParentId).toBeUndefined();
