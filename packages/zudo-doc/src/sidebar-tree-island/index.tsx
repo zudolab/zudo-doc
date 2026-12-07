@@ -49,8 +49,6 @@ import {
 } from "../note-tray-model/index.js";
 import { formatMonthDay } from "../format-date/index.js";
 
-export { SectionCueTooltip } from "../section-cue/tooltip-island.js";
-
 const STORAGE_KEY = "zd-sidebar-open";
 const GROUPED_TRAY_ITEM_DEPTH = 3;
 const TOGGLE_BOX_SIZE = "1.5rem";

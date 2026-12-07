@@ -10,7 +10,11 @@ import { createChrome } from "@takazudo/zudo-doc/chrome";
 import type { DocPageEntry, PreparedDocEntry } from "@takazudo/zudo-doc/doc-page-props";
 import { MermaidEnlarge } from "@takazudo/zudo-doc/mermaid-enlarge";
 import { SidebarToggle } from "@takazudo/zudo-doc/sidebar-toggle-island";
-import { SectionCueTooltip, SidebarTree } from "@takazudo/zudo-doc/sidebar-tree-island";
+import { SidebarTree } from "@takazudo/zudo-doc/sidebar-tree-island";
+// The tooltip island is its own client entry. Re-exporting it from the
+// sidebar tree duplicates the client marker, so the embed registers the
+// built module directly.
+import { SectionCueTooltip } from "../../packages/zudo-doc/dist/section-cue/tooltip-island.js";
 import { ThemeToggle } from "@takazudo/zudo-doc/theme-toggle";
 
 const ISLAND_BUILD = "browser-embed-v1";

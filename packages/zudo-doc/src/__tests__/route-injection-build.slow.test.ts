@@ -1552,6 +1552,12 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // SectionCueTooltip island (`data-zd-section-cue-controller`); 404 changes
   // with the stylesheet identity. The three pages are otherwise the same
   // stub-defaults documents.
+  // 2026-12-07 re-baseline (merge #4853 onto the signpost branch): local
+  // capture at 284601e438. The no-stub content assertions pass. These stub
+  // pages still have an empty footer and no tag chips. 404 stays 57073 bytes
+  // and moves with native build identity 98cae69ba3809778. getting-started is
+  // 68661 bytes (empty TOC column plus the signpost controller) and coverage
+  // is 79970 bytes (real TOC plus the same controller).
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
