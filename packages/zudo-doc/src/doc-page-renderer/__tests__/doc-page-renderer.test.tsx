@@ -108,6 +108,98 @@ describe("createRenderDocPage — standalone chrome suppression", () => {
   );
 });
 
+describe("createRenderDocPage — reserveTocSpace resolution", () => {
+  function reserveOf(
+    data: Record<string, unknown>,
+    settings?: Record<string, unknown>,
+  ): { hideToc: unknown; reserveTocSpace: unknown } {
+    const vnode = createRenderDocPage(
+      makeFakeChromeContext(settings ? { settings } : {}),
+    )(makeEntryProps(data), opts) as Description;
+    return {
+      hideToc: vnode.props["hideToc"],
+      reserveTocSpace: vnode.props["reserveTocSpace"],
+    };
+  }
+
+  it("defaults to true when the project option and the page field are omitted", () => {
+    expect(reserveOf({}).reserveTocSpace).toBe(true);
+  });
+
+  it("follows an explicit project true or false", () => {
+    expect(reserveOf({}, { reserveTocSpace: true }).reserveTocSpace).toBe(true);
+    expect(reserveOf({}, { reserveTocSpace: false }).reserveTocSpace).toBe(false);
+  });
+
+  it("lets page frontmatter override the project in both directions", () => {
+    expect(
+      reserveOf({ reserve_toc_space: false }, { reserveTocSpace: true }).reserveTocSpace,
+    ).toBe(false);
+    expect(
+      reserveOf({ reserve_toc_space: true }, { reserveTocSpace: false }).reserveTocSpace,
+    ).toBe(true);
+  });
+
+  it("keeps an authored entry's reservation independent of hide_toc and standalone", () => {
+    const hidden = reserveOf({ hide_toc: true, reserve_toc_space: true });
+    expect(hidden.hideToc).toBe(true);
+    expect(hidden.reserveTocSpace).toBe(true);
+
+    const standalone = reserveOf({ standalone: true });
+    expect(standalone.hideToc).toBe(true);
+    expect(standalone.reserveTocSpace).toBe(true);
+
+    const standaloneOptOut = reserveOf(
+      { standalone: true, reserve_toc_space: false },
+      { reserveTocSpace: true },
+    );
+    expect(standaloneOptOut.hideToc).toBe(true);
+    expect(standaloneOptOut.reserveTocSpace).toBe(false);
+  });
+
+  it("gives a generated category index the project setting and no page frontmatter", () => {
+    const omitted = createRenderDocPage(makeDeps())(
+      {
+        kind: "autoIndex",
+        autoIndex: {
+          slug: "guides/section",
+          label: "Section",
+          position: 0,
+          hasPage: false,
+          children: [],
+        },
+        breadcrumbs: [],
+        prev: null,
+        next: null,
+      },
+      opts,
+    ) as Description;
+    expect(omitted.props["kind"]).toBe("autoIndex");
+    expect(omitted.props["reserveTocSpace"]).toBe(true);
+    expect(omitted.props["hideToc"]).toBeFalsy();
+
+    const optedOut = createRenderDocPage(
+      makeFakeChromeContext({ settings: { reserveTocSpace: false } }),
+    )(
+      {
+        kind: "autoIndex",
+        autoIndex: {
+          slug: "guides/section",
+          label: "Section",
+          position: 0,
+          hasPage: false,
+          children: [],
+        },
+        breadcrumbs: [],
+        prev: null,
+        next: null,
+      },
+      opts,
+    ) as Description;
+    expect(optedOut.props["reserveTocSpace"]).toBe(false);
+  });
+});
+
 describe("createRenderDocPage — agent Markdown alternate eligibility", () => {
   it("uses the actual locale and frontmatter route override under a non-root base", () => {
     const ctx = makeFakeChromeContext({

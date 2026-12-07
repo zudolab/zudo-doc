@@ -1359,6 +1359,7 @@ pre.hi-root .line .highlighted-word {
 @media (width >= 1280px) {
   .zd-toc-col {
     width: var(--zdc-toc-width, 280px);
+    flex-shrink: 0;
     overflow: clip;
     transition: width var(--zd-transition-slow) ease-in-out;
   }

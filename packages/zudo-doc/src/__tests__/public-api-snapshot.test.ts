@@ -328,6 +328,7 @@ describe("Settings public field set snapshot", () => {
         "sidebarResizer",
         "sidebarToggle",
         "tocToggle",
+        "reserveTocSpace",
         "imageEnlarge",
         "dynamicPageTransition",
         "frontmatterPreview",

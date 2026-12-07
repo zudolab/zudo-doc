@@ -10,6 +10,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 - Node.js 26.13.1 is the minimum. `engines.node` is `>=26.13.1`. Node 24 is outside the supported range. CI verifies Node.js 26.13.1.
 
+### Changes
+
+- Desktop docs with no eligible table-of-contents headings now reserve that column and its gap by default (`reserveTocSpace`, default `true`). A headingless page, an authored category index, and a generated category index line up with a comparable page that has a TOC from 1280px up. The reserved column is empty: no TOC landmark, list, title, mobile disclosure, or toggle. Upgrading projects that want the previous full-width headingless layout set `reserveTocSpace: false`, or `reserve_toc_space: false` on one page. A page can set `reserve_toc_space: true` when the project opts out. `hide_toc: true` and `standalone: true` still remove the TOC and the reserved space. Pages with eligible headings still render the real TOC when reservation is off. With `tocToggle` enabled, collapsing the TOC also releases the empty column; with it disabled, a stored reader preference does not apply. Below 1280px the spacer and its gap are absent. (#4868)
+
 ## [15.0.3] - 2026-12-02
 
 ### Bug Fixes

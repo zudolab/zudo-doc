@@ -72,6 +72,62 @@ describe("DocLayoutWithDefaults — TOC gating", () => {
     expect(parsed.querySelector(".zd-sidebar-content-wrapper")).not.toBeNull();
   });
 
+  it("reserves an empty desktop column without a TOC when asked", () => {
+    const html = render(
+      <DocLayoutWithDefaults
+        title="Reserved"
+        reserveTocSpace
+        headerOverride={<header />}
+        sidebarOverride={false}
+      >
+        <p>body</p>
+      </DocLayoutWithDefaults>,
+    );
+
+    expect(html).toContain("zd-toc-col");
+    expect(html).toContain("data-zd-toc-reserve");
+    expect(html).not.toContain('aria-label="Table of contents"');
+    expect(html).not.toContain("On this page");
+    expect(html).not.toContain("data-zd-mobile-toc");
+    expect(html).not.toContain("zd-desktop-toc-toggle");
+  });
+
+  it("does not reserve a column beside a custom TOC slot", () => {
+    const html = render(
+      <DocLayoutWithDefaults
+        title="Custom"
+        reserveTocSpace
+        headerOverride={<header />}
+        sidebarOverride={false}
+        tocOverride={<nav data-custom-toc>outline</nav>}
+      >
+        <p>body</p>
+      </DocLayoutWithDefaults>,
+    );
+
+    expect(html).toContain("data-custom-toc");
+    expect(html).not.toContain("data-zd-toc-reserve");
+    expect(html).not.toContain("zd-toc-col");
+  });
+
+  it("drops the reserved column when hideToc is set", () => {
+    const html = render(
+      <DocLayoutWithDefaults
+        title="Hidden"
+        reserveTocSpace
+        hideToc
+        headerOverride={<header />}
+        sidebarOverride={false}
+      >
+        <p>body</p>
+      </DocLayoutWithDefaults>,
+    );
+
+    expect(html).not.toContain("zd-toc-col");
+    expect(html).not.toContain("data-zd-toc-reserve");
+    expect(html).not.toContain('aria-label="Table of contents"');
+  });
+
   it("omits the default Toc / MobileToc islands when headings is empty", () => {
     const html = render(
       <DocLayoutWithDefaults title="Empty" headerOverride={<header />} sidebarOverride={false}>

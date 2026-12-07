@@ -564,6 +564,7 @@ These fields are the stable contract. The snapshot guard locks this set.
 | `sidebarResizer` | `boolean` | Enable sidebar resizer handle |
 | `sidebarToggle` | `boolean` | Enable sidebar mobile toggle |
 | `tocToggle` | `boolean` | Enable the desktop TOC collapse toggle |
+| `reserveTocSpace?` | `boolean` | Reserve the desktop TOC column on docs with no eligible headings. Defaults to `true` when omitted, including existing configs that do not declare the field. Boolean frontmatter `reserve_toc_space` overrides it in either direction (`page.reserve_toc_space ?? reserveTocSpace ?? true`). The reservation is geometry only (no TOC landmark, list, title, mobile disclosure, or toggle). A real TOC still renders when this is `false`. `hide_toc: true` and `standalone: true` suppress the TOC and the reserved column. `wide` is independent. A custom `Toc` slot is not given a second rail. With `tocToggle` enabled, collapsing the TOC also releases the empty column; with `tocToggle` disabled, stored reader state does not apply. |
 | `imageEnlarge` | `boolean` | Enable image enlarge on click |
 | `dynamicPageTransition` | `boolean` | Enable View Transitions API |
 | `frontmatterPreview` | `FrontmatterPreviewConfig \| false` | Frontmatter preview panel config |

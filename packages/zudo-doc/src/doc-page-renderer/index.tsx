@@ -130,6 +130,12 @@ export interface DocPageRendererDeps {
     sidebarPersistKey: string | undefined;
     hideSidebar?: boolean;
     hideToc?: boolean;
+    /**
+     * Resolved desktop TOC-column reservation
+     * (`page.reserve_toc_space ?? project.reserveTocSpace ?? true`).
+     * The shell turns this into geometry only when the page has no real TOC.
+     */
+    reserveTocSpace?: boolean;
     contentWide?: boolean;
     currentPath: string;
     currentVersion?: string;
@@ -303,7 +309,18 @@ export function createRenderDocPage<S extends Settings = Settings>(
     const hideToc = entryData
       ? ((entryData.hide_toc as boolean | undefined) || standalone)
       : undefined;
+    // Authored entries (including an authored category index.mdx) may set
+    // `reserve_toc_space`. A generated category index is `kind: "autoIndex"`
+    // and has no entry frontmatter, so it inherits the project setting.
+    // Explicit false is preserved; a page `true` wins over a project `false`.
+    const pageReserveTocSpace =
+      typeof entryData?.reserve_toc_space === "boolean"
+        ? entryData.reserve_toc_space
+        : undefined;
+    const reserveTocSpace =
+      pageReserveTocSpace ?? ctx.settings.reserveTocSpace ?? true;
     // `wide` frontmatter opts the content band into the full-width layout.
+    // It stays independent of TOC-column reservation.
     const contentWide = entryData
       ? (entryData.wide as boolean | undefined)
       : undefined;
@@ -372,6 +389,7 @@ export function createRenderDocPage<S extends Settings = Settings>(
         sidebarPersistKey={sidebarPersistKey}
         hideSidebar={hideSidebar}
         hideToc={hideToc}
+        reserveTocSpace={reserveTocSpace}
         contentWide={contentWide}
         currentPath={currentPath}
         currentVersion={version?.slug}

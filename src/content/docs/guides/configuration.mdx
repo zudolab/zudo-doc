@@ -906,9 +906,51 @@ The toggle drives the **package default TOC** only. If you replace the `Toc` slo
 
 <Note title="tocToggle vs. hide_toc">
 
-They solve different problems and can be used together. The [`hide_toc`](./frontmatter.mdx#fields-hide_toc) frontmatter is an **author** decision baked in at build time: the page ships without a TOC, and no reader can bring it back. `tocToggle` is a **reader** control: wherever the default TOC is rendered, the reader decides whether to see it right now. It changes nothing on a page that already opted out with `hide_toc`.
+They solve different problems and can be used together. The [`hide_toc`](./frontmatter.mdx#fields-hide_toc) frontmatter is an **author** decision baked in at build time: the page ships without a TOC, and no reader can bring it back. `tocToggle` is a **reader** control: wherever the default TOC is rendered, the reader decides whether to see it right now. It changes nothing on a page that already opted out with `hide_toc`. When the reader collapses the TOC, a headingless page that is reserving the empty column releases that column and its gap as well. Reopening the TOC reserves it again.
 
 </Note>
+
+### reserveTocSpace
+
+Reserve the desktop table-of-contents column on ordinary docs that have no eligible headings, so a headingless page and a comparable page with a TOC share the same article edges at the xl breakpoint (1280px and up).
+
+Default: `true`
+
+This default changed. Upgrading projects used to drop the column and its gap on a page with no eligible headings, and the article grew into that space. The column is now reserved. The reservation is geometry only: the page does not render a TOC landmark, an empty list, a title, a mobile disclosure, a focus target, or the reader toggle.
+
+Set the project option to `false` to restore the previous full-width headingless layout:
+
+```ts title="zfb.config.ts"
+zudoDoc({
+  reserveTocSpace: false,
+})
+```
+
+A page overrides the project in either direction with [`reserve_toc_space`](./frontmatter.mdx#fields-reserve_toc_space). Resolution is `page.reserve_toc_space ?? project.reserveTocSpace ?? true`. An explicit `false` is kept, and a page can set `true` while the project is `false`:
+
+```mdx
+---
+title: Wide index
+reserve_toc_space: false
+---
+```
+
+```mdx
+---
+title: Keep the column
+reserve_toc_space: true
+---
+```
+
+A page that has eligible headings still renders the real TOC when reservation is off. [`hide_toc: true`](./frontmatter.mdx#fields-hide_toc) and `standalone: true` remove both the TOC and the reserved column. [`wide`](./frontmatter.mdx#fields-wide) still controls the outer content-band width and does not replace this column.
+
+Below 1280px the reserved column and its gap are absent. Mobile TOC behavior on pages that have headings is unchanged.
+
+The default applies to authored docs, authored category `index.mdx` files, and generated category indexes. A generated index has no frontmatter and inherits the project setting. Locales and versions use the same rendering path. See the [layout demos](./layout-demos/index.mdx).
+
+When [`tocToggle`](#site-settings-toctoggle) is enabled, a reader who collapses the default TOC also releases the reserved column and its gap. That choice holds on direct entry, reload, and client-side navigation in both directions. When `tocToggle` is disabled, a stored preference does not override this setting.
+
+A custom `Toc` slot is left unchanged. An empty page does not gain a second rail beside that slot.
 
 ### imageEnlarge
 

@@ -82,7 +82,8 @@ The schema is package-owned (`@takazudo/zudo-doc/docs-schema`, source `packages/
 | `unlisted` | boolean | no | Built but hidden from sidebar/nav |
 | `generated` | boolean | no | Build-time generated; skip JA translation |
 | `hide_sidebar` | boolean | no | Hide the left sidebar on this page |
-| `hide_toc` | boolean | no | Hide the right-side table of contents |
+| `hide_toc` | boolean | no | Hide the right-side table of contents and its reserved column |
+| `reserve_toc_space` | boolean | no | Reserve the desktop TOC column when the page has no eligible headings. Inherits `reserveTocSpace` (default `true`) |
 
 The schema ends with `.passthrough()`, so custom keys (e.g. `author`, `status`) are preserved rather than rejected — they simply carry no built-in behavior. Consequence: a typo in a framework field name (`sidebar_postion`) does NOT error at build time; double-check spellings against the table above.
 
