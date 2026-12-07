@@ -91,7 +91,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@takazudo/zdtp": "0.10.3",
+    "@takazudo/zdtp": "0.10.4",
     "@takazudo/zfb": "8.2.0",
     "@takazudo/zfb-adapter-cloudflare": "8.2.0",
     "@takazudo/zfb-md-wasm": "8.2.0",

@@ -200,8 +200,8 @@ importers:
         specifier: 1.32.2
         version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
       '@takazudo/zdtp':
-        specifier: 0.10.3
-        version: 0.10.3(@takazudo/zfb@8.2.0)
+        specifier: 0.10.4
+        version: 0.10.4(@takazudo/zfb@8.2.0)
       '@takazudo/zfb':
         specifier: 8.2.0
         version: 8.2.0
@@ -369,7 +369,7 @@ importers:
         version: 8.8.1(@types/node@26.6.11)
       '@takazudo/zdtp':
         specifier: ^0.10.0
-        version: 0.10.3(@takazudo/zfb@8.2.0)
+        version: 0.10.4(@takazudo/zfb@8.2.0)
       diff:
         specifier: ^8.0.0 || ^9.0.0
         version: 9.0.0
@@ -1325,8 +1325,8 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  '@takazudo/zdtp@0.10.3':
-    resolution: {integrity: sha512-J3V9TNNyUjXj7cRqzb+kLtlnjfFxMhHOyL3QB4CzKaNqfy1DD/ETN2a0LoZjWMps//ql1QUIA9q2QzLOvBkspw==}
+  '@takazudo/zdtp@0.10.4':
+    resolution: {integrity: sha512-4dYzAWYjQ1KNS0UUnXr65YnhA4cBDayQzgoDnUcZRvGBF8oyBDPlu1kM7J3aSAtwrCA1bdKyGdzrk+DyW4chBA==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
     hasBin: true
     peerDependencies:
@@ -3581,7 +3581,7 @@ snapshots:
       '@takazudo/mdx-formatter-linux-x64-gnu': 1.3.1
       '@takazudo/mdx-formatter-win32-x64-msvc': 1.3.1
 
-  '@takazudo/zdtp@0.10.3(@takazudo/zfb@8.2.0)':
+  '@takazudo/zdtp@0.10.4(@takazudo/zfb@8.2.0)':
     dependencies:
       '@tailwindcss/browser': 4.3.2
       culori: 4.0.2

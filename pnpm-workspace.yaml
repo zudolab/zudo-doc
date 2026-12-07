@@ -40,8 +40,8 @@ overrides:
   "fast-uri@3": ">=3.1.9 <4"
   "hono@4": ">=4.13.7 <5"
   "nanoid@3": ">=3.3.18 <4"
-# zfb 8.2.0 was published inside pnpm's default release-age window.
-# These exact versions are the family this bump installs.
+# zfb 8.2.0 and zdtp 0.10.4 were published inside pnpm's default
+# release-age window. These exact versions are the ones this tree installs.
 minimumReleaseAgeExclude:
   - "@takazudo/zfb-adapter-cloudflare@8.2.0"
   - "@takazudo/zfb-darwin-arm64@8.2.0"
@@ -53,3 +53,4 @@ minimumReleaseAgeExclude:
   - "@takazudo/zfb-slugify@8.2.0"
   - "@takazudo/zfb-win32-x64-msvc@8.2.0"
   - "@takazudo/zfb@8.2.0"
+  - "@takazudo/zdtp@0.10.4"
