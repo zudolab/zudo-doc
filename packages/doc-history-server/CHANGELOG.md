@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [16.0.0] - 2026-12-08
+
 ### Breaking Changes
 
 - `engines.node` is `>=26.13.1`, matching `@takazudo/zudo-doc`.

@@ -1,0 +1,19 @@
+---
+title: 16.0.0
+description: 16.0.0のリリースノート。
+sidebar_position: 1073
+---
+
+リリース日: 2026-12-08
+
+### 破壊的変更
+
+- 初期化ツールと生成するプロジェクトは Node.js 26.13.1 以降が必要です。生成される `package.json` は `engines.node` に `>=26.13.1` を宣言します。
+- 生成する pnpm 設定は `pnpm-workspace.yaml` にあります。インストールスクリプトの許可は `allowBuilds` です。`trustPolicyExclude` に `undici-types@6.21.0` を列挙します。生成するプロジェクトに `.npmrc` は含まれません。
+- `@takazudo/zudo-doc` と `@takazudo/zudo-doc-history-server` のスキャフォールドピンは `^16.0.0` です。
+
+### その他の変更
+
+- 新規プロジェクトは ZFB ファミリーを 8.2.0 に固定します。対象は `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、および MCP プリセット選択時の `@takazudo/zfb-adapter-cloudflare` です。
+- デザイントークンパネルを有効にした新規プロジェクトは ZDTP 0.10.4 を固定します。
+- MCP プリセットは Wrangler 4.171.1 を固定します。
