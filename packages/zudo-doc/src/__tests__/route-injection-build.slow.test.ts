@@ -1551,6 +1551,11 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
   });
 
+  // 2026-12-07 re-baseline (desktop TOC reservation): getting-started/index.mdx
+  // has no eligible headings, so the page now reserves an empty `.zd-toc-col`.
+  // Raw length 68036 -> 68118, exactly the 82-byte spacer
+  // `<div class="zd-toc-col hidden xl:flex" aria-hidden=true data-zd-toc-reserve></div>`.
+  // 404.html and coverage/index.html hashes are unchanged (hideToc, and a real TOC).
   it("parity: /docs/getting-started/index.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "docs/getting-started/index.html");
     expect(sha256Html(html)).toBe(a2Reference["docs/getting-started/index.html"]);
