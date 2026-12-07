@@ -11,7 +11,8 @@
 // element types until rendered).
 
 import type { ChromeContext } from "../../factory-context/index.js";
-import type { LocaleConfig } from "../../settings.js";
+import type { LocaleConfig, TagVocabularyEntry } from "../../settings.js";
+import { createTagResolver, tagPagePath } from "../../tag-helpers/index.js";
 
 /** A broad fake settings object (cast to the package `Settings`). Carries every
  *  field read at factory construction time or in the page-view bodies. */
@@ -63,6 +64,10 @@ export interface FakeChromeContextOptions {
   collections?: Record<string, unknown[]>;
   /** `collectTags` implementation (defaults to an empty map). */
   collectTags?: ChromeContext["collectTags"];
+  /** Active tag vocabulary for `ctx.tags` (default: vocabulary disabled). */
+  tagVocabulary?: readonly TagVocabularyEntry[];
+  /** Tag governance for `ctx.tags` (default: "off"). */
+  tagGovernance?: "off" | "warn" | "strict";
   /** Settings field overrides. */
   settings?: Record<string, unknown>;
   /** Any direct ChromeContext field overrides (callables, hostBindings, …). */
@@ -77,6 +82,11 @@ export interface FakeChromeContextOptions {
 export function makeFakeChromeContext(opts: FakeChromeContextOptions = {}): ChromeContext {
   const settings = makeFakeSettings(opts.settings);
   const collections = opts.collections ?? {};
+  const tags = createTagResolver({
+    vocabulary: opts.tagVocabulary ?? false,
+    governance: opts.tagGovernance ?? "off",
+  });
+  const tagHref = (id: string, locale: string) => tagPagePath(id, locale, "en");
 
   const ctx = {
     settings,
@@ -106,7 +116,10 @@ export function makeFakeChromeContext(opts: FakeChromeContextOptions = {}): Chro
     getNavSectionForSlug: () => undefined,
     getNavSubtree: (tree: unknown) => tree,
     extractHeadings: () => [],
-    resolveTagBound: (raw: string) => ({ canonical: raw, known: false }),
+    tags,
+    resolveTagBound: (raw: string) => tags.resolve(raw),
+    tagHref,
+    tagView: (id: string, locale: string) => ({ id, label: tags.label(id, locale), href: tagHref(id, locale) }),
     collectTags: opts.collectTags ?? (() => new Map()),
     // nav-source API
     resolveNavSource: () => EMPTY_NAV_SOURCE,

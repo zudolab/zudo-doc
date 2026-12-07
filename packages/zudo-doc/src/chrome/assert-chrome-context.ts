@@ -4,7 +4,7 @@
 // The 2.0 factories take a single unified ChromeContext whose `hostBindings`
 // field is REQUIRED. A consumer still passing the pre-2.0 per-factory deps-bag
 // compiles fine under tsc but crashes at runtime when the factory dereferences
-// `ctx.hostBindings.tagVocabulary` (or similar). This helper surfaces a clear
+// `ctx.hostBindings.sidebarsConfig` (or similar). This helper surfaces a clear
 // actionable error instead of an opaque TypeError.
 //
 // IMPORTANT: this file must remain pure and node-free. It is imported by the

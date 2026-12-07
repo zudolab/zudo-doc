@@ -41,6 +41,11 @@ import type { TagVocabularyEntry } from "@takazudo/zudo-doc/settings";
 // Starter (empty) tag vocabulary — add an entry per tag you use in doc
 // frontmatter so \`pnpm tags:audit\` can validate it. This named export is
 // also consumed by zfb.config.ts as tagVocabularyEntries.
+//
+// \`id\` is the stable tag ID and URL segment (/docs/tags/<id>/): lowercase
+// ASCII letters/digits joined by single hyphens. \`label\` is display text.
+//   { id: "type-guide", label: "Guide", group: "type",
+//     locales: { ja: { label: "ガイド" } } },
 export const tagVocabulary: TagVocabularyEntry[] = [];
 
 // Package scripts pass this module to the package-owned audit/suggest bins.

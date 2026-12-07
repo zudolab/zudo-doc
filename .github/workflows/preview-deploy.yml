@@ -24,7 +24,7 @@
 # false-red that reddened main (re-runs also hit the run_id key-reservation
 # collision). Artifacts are the purpose-built mechanism for intra-run handoff.
 # Each handoff is tar'd into a single archive before upload: upload-artifact
-# rejects paths containing ':' (tag routes like docs/tags/type:guide/), and a
+# rejects paths containing ':' (any route with a colon segment), and a
 # single-file transfer beats per-file upload of ~900 files.
 #
 # ----------------------------------------------------------------------------
@@ -114,7 +114,7 @@ jobs:
 
       - name: Archive site build output
         # tar preserves arbitrary route paths (upload-artifact rejects ':' in
-        # paths, e.g. dist/docs/tags/type:guide/) and includes dotfiles.
+        # paths, e.g. a route with a colon segment) and includes dotfiles.
         run: tar -cf "$RUNNER_TEMP/site-dist.tar" -C dist .
 
       - name: Upload site build output

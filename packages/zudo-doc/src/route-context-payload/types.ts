@@ -79,15 +79,33 @@ export interface ColorScheme {
   map: ModeMap;
 }
 
+/** Per-locale presentation overrides for one tag-vocabulary entry. */
+export interface TagVocabularyLocaleEntry {
+  /** Display label for this locale. Falls back to the entry's base `label`. */
+  label?: string;
+  /** Description for this locale. Falls back to the entry's base `description`. */
+  description?: string;
+}
+
 /**
- * A single tag-vocabulary entry. Content uses `id` exactly; the optional
- * display metadata does not introduce alias or deprecation semantics.
+ * A single tag-vocabulary entry.
+ *
+ * `id` is the stable machine identifier: frontmatter `tags` reference it
+ * exactly, and it is the tag-page URL segment. It must match
+ * `^[a-z0-9]+(?:-[a-z0-9]+)*$` (see `TAG_ID_PATTERN` in `./tag-helpers`).
+ *
+ * `label` (required, nonblank) and the optional per-locale `locales[locale]`
+ * overrides are presentation data only — free text that may contain Unicode,
+ * spaces and punctuation, and never part of identity. `group` is explicit
+ * classification metadata; it is never derived from the id.
  */
 export interface TagVocabularyEntry {
   id: string;
-  label?: string;
+  label: string;
   description?: string;
   group?: string;
+  /** Per-locale label/description overrides, keyed by locale code. */
+  locales?: Record<string, TagVocabularyLocaleEntry>;
 }
 
 /** Resolved preview swatches for one theme-pack mode. */

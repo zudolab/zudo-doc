@@ -14,8 +14,8 @@ describe('TagNav variant="all"', () => {
 
   it("renders a chip for each tag", () => {
     const tags: TagItem[] = [
-      { tag: "react", count: 5, href: "/docs/tags/react" },
-      { tag: "typescript", count: 3, href: "/docs/tags/typescript" },
+      { id: "react", label: "react", count: 5, href: "/docs/tags/react" },
+      { id: "typescript", label: "typescript", count: 3, href: "/docs/tags/typescript" },
     ];
     const root = renderNav(TagNav({ variant: "all", tags, labels }));
     expect(root.querySelector('a[href="/docs/tags/react"]')?.textContent).toContain("#react");
@@ -25,17 +25,17 @@ describe('TagNav variant="all"', () => {
   });
 
   it("sets aria-label from labels.taggedWith", () => {
-    const root = renderNav(TagNav({ variant: "all", tags: [{ tag: "css", count: 2, href: "/docs/tags/css" }], labels }));
+    const root = renderNav(TagNav({ variant: "all", tags: [{ id: "css", label: "css", count: 2, href: "/docs/tags/css" }], labels }));
     expect(root.querySelector('a[aria-label="Pages tagged with: css"]')).not.toBeNull();
   });
 
   it("uses 16px clip-path for outer arrow", () => {
-    const root = renderNav(TagNav({ variant: "all", tags: [{ tag: "js", count: 1, href: "/docs/tags/js" }], labels }));
+    const root = renderNav(TagNav({ variant: "all", tags: [{ id: "js", label: "js", count: 1, href: "/docs/tags/js" }], labels }));
     expect(root.querySelector("a span[style]")?.getAttribute("style")).toContain("calc(100% - 16px)");
   });
 
   it("renders a ul wrapper", () => {
-    const root = renderNav(TagNav({ variant: "all", tags: [{ tag: "a", count: 1, href: "/a" }], labels }));
+    const root = renderNav(TagNav({ variant: "all", tags: [{ id: "a", label: "a", count: 1, href: "/a" }], labels }));
     expect(root.querySelector("ul > li")).not.toBeNull();
   });
 });
@@ -47,8 +47,8 @@ describe('TagNav variant="page"', () => {
 
   it("renders chips for each tag link", () => {
     const tagLinks: TagLink[] = [
-      { tag: "guide", href: "/docs/tags/guide" },
-      { tag: "intro", href: "/docs/tags/intro" },
+      { id: "guide", label: "guide", href: "/docs/tags/guide" },
+      { id: "intro", label: "intro", href: "/docs/tags/intro" },
     ];
     const root = renderNav(TagNav({ variant: "page", tagLinks, labels }));
     expect(root.querySelector('a[href="/docs/tags/guide"]')?.textContent).toContain("#guide");
@@ -56,17 +56,17 @@ describe('TagNav variant="page"', () => {
   });
 
   it("renders the tags prefix label", () => {
-    const root = renderNav(TagNav({ variant: "page", tagLinks: [{ tag: "x", href: "/docs/tags/x" }], labels }));
+    const root = renderNav(TagNav({ variant: "page", tagLinks: [{ id: "x", label: "x", href: "/docs/tags/x" }], labels }));
     expect(root.querySelector("div > span")?.textContent).toBe("Tags:");
   });
 
   it("uses 12px clip-path for outer arrow (smaller chip)", () => {
-    const root = renderNav(TagNav({ variant: "page", tagLinks: [{ tag: "x", href: "/x" }], labels }));
+    const root = renderNav(TagNav({ variant: "page", tagLinks: [{ id: "x", label: "x", href: "/x" }], labels }));
     expect(root.querySelector("a span[style]")?.getAttribute("style")).toContain("calc(100% - 12px)");
   });
 
   it("does not render count badge", () => {
-    const root = renderNav(TagNav({ variant: "page", tagLinks: [{ tag: "x", href: "/x" }], labels }));
+    const root = renderNav(TagNav({ variant: "page", tagLinks: [{ id: "x", label: "x", href: "/x" }], labels }));
     expect(root.querySelector(".opacity-60")).toBeNull();
   });
 });

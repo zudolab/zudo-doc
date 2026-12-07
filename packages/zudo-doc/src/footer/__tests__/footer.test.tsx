@@ -65,7 +65,7 @@ describe("Footer — link-color rule", () => {
           {
             group: "topic",
             title: "Tags",
-            tags: [{ tag: "css", count: 3, href: "/tags/css/" }],
+            tags: [{ id: "css", label: "css", count: 3, href: "/tags/css/" }],
           },
         ]}
       />,

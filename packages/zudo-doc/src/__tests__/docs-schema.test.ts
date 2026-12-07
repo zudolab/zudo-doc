@@ -1,16 +1,17 @@
 import { describe, it, expect } from "vitest";
+import { z } from "zod";
 import { buildDocsSchema } from "../docs-schema/index.js";
 import type { PresetTagVocabularyEntry } from "../preset.js";
 
 const vocabulary: PresetTagVocabularyEntry[] = [
-  { id: "type:guide", label: "Guide", group: "type" },
-  { id: "topic:ai" },
+  { id: "type-guide", label: "Guide", group: "type" },
+  { id: "topic-ai", label: "AI" },
 ];
 
 // @ts-expect-error canonical vocabulary entries do not accept migration aliases
-const aliasEntry: PresetTagVocabularyEntry = { id: "type:guide", aliases: ["guide"] };
+const aliasEntry: PresetTagVocabularyEntry = { id: "type-guide", label: "Guide", aliases: ["guide"] };
 // @ts-expect-error canonical vocabulary entries do not accept deprecation state
-const deprecatedEntry: PresetTagVocabularyEntry = { id: "old", deprecated: true };
+const deprecatedEntry: PresetTagVocabularyEntry = { id: "old", label: "Old", deprecated: true };
 void aliasEntry;
 void deprecatedEntry;
 
@@ -120,22 +121,54 @@ describe("buildDocsSchema", () => {
 
     it("restricts to exact canonical ids when tagGovernance is 'strict'", () => {
       const schema = buildDocsSchema({ tagGovernance: "strict", tagVocabulary: vocabulary });
-      expect(schema.safeParse({ title: "Hello", tags: ["type:guide"] }).success).toBe(true);
-      expect(schema.safeParse({ title: "Hello", tags: ["topic:ai"] }).success).toBe(true);
+      expect(schema.safeParse({ title: "Hello", tags: ["type-guide"] }).success).toBe(true);
+      expect(schema.safeParse({ title: "Hello", tags: ["topic-ai"] }).success).toBe(true);
       expect(schema.safeParse({ title: "Hello", tags: ["guide"] }).success).toBe(false);
       expect(schema.safeParse({ title: "Hello", tags: ["unknown-tag"] }).success).toBe(false);
     });
 
-    it("falls back to permissive when tagGovernance is 'strict' but tagVocabulary is empty/absent", () => {
+    it("skips membership when strict has no active vocabulary", () => {
       const strictNoVocab = buildDocsSchema({ tagGovernance: "strict" });
       expect(
         strictNoVocab.safeParse({ title: "Hello", tags: ["anything-goes"] }).success,
       ).toBe(true);
 
-      const strictEmptyVocab = buildDocsSchema({ tagGovernance: "strict", tagVocabulary: [] });
+      const strictDisabled = buildDocsSchema({ tagGovernance: "strict", tagVocabulary: false });
       expect(
-        strictEmptyVocab.safeParse({ title: "Hello", tags: ["anything-goes"] }).success,
+        strictDisabled.safeParse({ title: "Hello", tags: ["anything-goes"] }).success,
       ).toBe(true);
+    });
+
+    it("rejects every nonempty tag list under strict with an active empty vocabulary", () => {
+      const schema = buildDocsSchema({ tagGovernance: "strict", tagVocabulary: [] });
+      expect(schema.safeParse({ title: "Hello", tags: [] }).success).toBe(true);
+      const result = schema.safeParse({ title: "Hello", tags: ["anything-goes"] });
+      expect(result.success).toBe(false);
+      expect(JSON.stringify(result.error?.issues)).toContain("anything-goes");
+    });
+
+    it("keeps every tag constraint in the JSON Schema handed to zfb", () => {
+      const tagsJson = (opts: Parameters<typeof buildDocsSchema>[0]) =>
+        JSON.stringify(
+          (z.toJSONSchema(buildDocsSchema(opts)) as unknown as { properties: { tags: unknown } }).properties.tags,
+        );
+      expect(tagsJson(undefined)).toContain('"pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"');
+      expect(tagsJson({ tagGovernance: "strict", tagVocabulary: vocabulary })).toContain(
+        '"enum":["type-guide","topic-ai"]',
+      );
+      expect(tagsJson({ tagGovernance: "strict", tagVocabulary: [] })).toContain('"maxItems":0');
+    });
+
+    it("rejects invalid tag IDs in every governance mode without normalizing", () => {
+      for (const tagGovernance of ["off", "warn", "strict"] as const) {
+        const schema = buildDocsSchema({ tagGovernance, tagVocabulary: vocabulary });
+        for (const bad of ["type:guide", "Type-Guide", " ai", "ai ", "a--b", "-a", "a_b", "日本"]) {
+          expect(schema.safeParse({ title: "Hello", tags: [bad] }).success).toBe(false);
+        }
+      }
+      expect(buildDocsSchema().safeParse({ title: "Hello", tags: ["type:guide"] }).success).toBe(
+        false,
+      );
     });
   });
 

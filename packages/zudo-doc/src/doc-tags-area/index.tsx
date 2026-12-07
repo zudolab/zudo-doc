@@ -9,15 +9,14 @@
 
 import type { Child } from "@takazudo/zfb/zudo-react";
 import { DocTags } from "../metainfo/index.js";
-import type { TagVocabularyEntry, TagGovernanceMode, Settings } from "../settings.js";
-import { resolvePageTags } from "../tag-helpers/index.js";
+import type { TagGovernanceMode, Settings } from "../settings.js";
 import type { ChromeContext } from "../factory-context/index.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
 
 /** Settings subset read by the DocTagsArea factory. */
 export interface DocTagsAreaSettings {
   docTags: boolean;
-  tagVocabulary: boolean | readonly TagVocabularyEntry[];
+  tagVocabulary: boolean;
   tagGovernance: TagGovernanceMode;
 }
 
@@ -26,7 +25,7 @@ export interface DocTagsAreaProps {
   slug: string;
   /** Active locale string, e.g. "en", "ja". */
   locale: string;
-  /** Raw tag strings from the page frontmatter (entry.data.tags). */
+  /** Tag IDs from the page frontmatter (entry.data.tags). */
   tags: readonly string[] | undefined;
 }
 
@@ -34,43 +33,24 @@ export interface DocTagsAreaProps {
  * Create a `DocTagsArea` component from the unified {@link ChromeContext}
  * (epic Collapse Wiring Shells #2420, FACTORIES #2424 — breaking signature).
  *
- * Reads `settings`/`t`/`withBase`/`defaultLocale` off the context; the tag
- * vocabulary is a HOST-bound slot (`ctx.hostBindings.tagVocabulary`, default
- * `[]`); `tagHref` is reconstructed inline (identical to the pre-collapse wiring).
+ * Reads `settings`/`t` and the bound tag resolver off the context: chips keep
+ * authored order, use the tag ID as key/URL segment and the locale label as
+ * visible and accessible text.
  */
 export function createDocTagsArea<S extends Settings = Settings>(
   ctx: ChromeContext<S>,
 ): (props: DocTagsAreaProps) => Child {
   assertChromeContext(ctx, "createDocTagsArea");
   const settings = ctx.settings as unknown as DocTagsAreaSettings;
-  const defaultLocale = ctx.defaultLocale;
-  const withBase = ctx.withBase;
-  const tagVocabularyEntries = (ctx.hostBindings.tagVocabulary ??
-    []) as readonly TagVocabularyEntry[];
-  const tagHref = (tag: string, locale: string): string => {
-    const encoded = encodeURIComponent(tag);
-    return withBase(
-      locale === defaultLocale
-        ? `/docs/tags/${encoded}`
-        : `/${locale}/docs/tags/${encoded}`,
-    );
-  };
   const t = ctx.t;
 
-  function DocTagsArea({ locale, tags }: DocTagsAreaProps): Child {
+  function DocTagsArea({ slug, locale, tags }: DocTagsAreaProps): Child {
     if (!settings.docTags) return null;
 
-    const rawTags = tags ?? [];
-    // Resolve using the parameterized helper — settings.tagVocabulary controls
-    // whether the vocabulary is active; we pass the actual entries separately.
-    const vocab = settings.tagVocabulary ? tagVocabularyEntries : false;
-    const canonicalTags = resolvePageTags(rawTags, vocab, settings.tagGovernance);
-    if (canonicalTags.length === 0) return null;
+    const ids = ctx.tags.resolvePageTags(tags ?? [], `the frontmatter of "${slug}"`);
+    if (ids.length === 0) return null;
 
-    const resolvedTags = canonicalTags.map((tag) => ({
-      tag,
-      href: tagHref(tag, locale),
-    }));
+    const resolvedTags = ids.map((id) => ctx.tagView(id, locale));
 
     return (
       <DocTags

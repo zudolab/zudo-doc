@@ -15,6 +15,7 @@
  *  5. `navSourceOptions` / `categoryMetaDir` overrides are honored.
  */
 
+import { createTagResolver, tagPagePath } from "../../tag-helpers/index.js";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { RouteContext } from "../../factory-context/index.js";
 import type { DocPageEntry, DocNavNode } from "../../doc-page-props/index.js";
@@ -63,6 +64,15 @@ function makeStubRouteContext(opts: StubOptions = {}) {
   const docsUrl = vi.fn((slug: string, lang?: string) => `/${lang}/docs/${slug}`);
   const toRouteSlug = vi.fn((id: string) => id);
   const withBase = vi.fn((p: string) => p);
+  const tags = createTagResolver({
+    vocabulary: [{ id: "type-guide", label: "Guide", locales: { ja: { label: "ガイド" } } }],
+    governance: "off",
+  });
+  const tagView = (id: string, locale: string) => ({
+    id,
+    label: tags.label(id, locale),
+    href: withBase(tagPagePath(id, locale, opts.defaultLocale ?? "en")),
+  });
 
   const ctx = {
     defaultLocale: opts.defaultLocale ?? "en",
@@ -75,6 +85,8 @@ function makeStubRouteContext(opts: StubOptions = {}) {
     docsUrl,
     toRouteSlug,
     withBase,
+    tags,
+    tagView,
   } as unknown as RouteContext;
 
   return {
@@ -183,13 +195,13 @@ describe("prepareHomeData — tags", () => {
     expect(toRouteSlug).toHaveBeenCalledWith("c");
   });
 
-  it("returns tags sorted alphabetically with URL-encoded, base-applied hrefs (default locale)", () => {
+  it("returns tags sorted by label with ID hrefs (default locale)", () => {
     const { ctx, collectTags } = makeStubRouteContext({ defaultLocale: "en" });
     collectTags.mockReturnValue(
       new Map([
-        ["type:guide", { tag: "type:guide", count: 8, docs: [] }],
-        ["b", { tag: "b", count: 1, docs: [] }],
-        ["a", { tag: "a", count: 2, docs: [] }],
+        ["type-guide", { id: "type-guide", count: 8, docs: [] }],
+        ["b", { id: "b", count: 1, docs: [] }],
+        ["a", { id: "a", count: 2, docs: [] }],
       ]),
     );
 
@@ -197,9 +209,9 @@ describe("prepareHomeData — tags", () => {
 
     expect(data.tagCount).toBe(3);
     expect(data.tags).toEqual([
-      { tag: "a", count: 2, href: "/docs/tags/a" },
-      { tag: "b", count: 1, href: "/docs/tags/b" },
-      { tag: "type:guide", count: 8, href: "/docs/tags/type%3Aguide" },
+      { id: "a", label: "a", count: 2, href: "/docs/tags/a" },
+      { id: "b", label: "b", count: 1, href: "/docs/tags/b" },
+      { id: "type-guide", label: "Guide", count: 8, href: "/docs/tags/type-guide" },
     ]);
   });
 
@@ -209,12 +221,16 @@ describe("prepareHomeData — tags", () => {
       defaultLocale: "en",
       getLocaleConfig: () => cfg,
     });
-    collectTags.mockReturnValue(new Map([["a", { tag: "a", count: 1, docs: [] }]]));
+    collectTags.mockReturnValue(
+      new Map([["type-guide", { id: "type-guide", count: 1, docs: [] }]]),
+    );
 
     const data = prepareHomeData(ctx, "ja");
 
     expect(data.tagCount).toBe(1);
-    expect(data.tags).toEqual([{ tag: "a", count: 1, href: "/ja/docs/tags/a" }]);
+    expect(data.tags).toEqual([
+      { id: "type-guide", label: "ガイド", count: 1, href: "/ja/docs/tags/type-guide" },
+    ]);
   });
 });
 

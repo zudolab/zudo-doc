@@ -42,5 +42,5 @@ export default async function LocaleDocTagPage(
   { content }: PageContext,
 ): Promise<Child> {
   const { chrome } = await loadPage(content);
-  return <chrome.TagDetailPageView locale={params.locale} tag={params.tag} tagInfo={tagInfo} />;
+  return <chrome.TagDetailPageView locale={params.locale} id={params.tag} tagInfo={tagInfo} />;
 }

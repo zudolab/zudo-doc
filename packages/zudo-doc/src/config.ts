@@ -415,13 +415,17 @@ export interface ZudoDocConfig {
    */
   tagPlacement?: TagPlacement;
   /**
-   * Tag-governance enforcement level when the vocabulary is consulted.
+   * Membership enforcement for valid tag IDs the vocabulary does not register:
+   * `"off"` allows them, `"warn"` allows them and the tag audit reports them,
+   * `"strict"` rejects them (with an enabled vocabulary).
    * @default "off"
    */
   tagGovernance?: TagGovernanceMode;
   /**
-   * Whether the canonical tag vocabulary is consulted at runtime (validation
-   * and grouped footer rendering). Orthogonal to `tagGovernance`.
+   * Whether tag vocabulary metadata (labels, translations, groups) is used.
+   * Independent of `tagGovernance`, which only decides whether unregistered
+   * IDs are allowed. With `false`, tags display their IDs and are never
+   * membership-checked; the tag ID grammar is enforced either way.
    * The vocabulary ENTRIES are supplied separately via `tagVocabularyEntries`.
    * @default false
    */
@@ -923,7 +927,9 @@ export function zudoDoc(user: ZudoDocConfig = {}): ZfbConfig {
       (() =>
         defaultBuildDocsSchema({
           tagGovernance: settings.tagGovernance,
-          tagVocabulary: userTagVocabularyEntries,
+          // `tagVocabulary: false` disables vocabulary metadata (and therefore
+          // strict membership); ID syntax validation applies either way.
+          tagVocabulary: settings.tagVocabulary ? (userTagVocabularyEntries ?? []) : false,
         })),
     directiveVocabulary: userDirectives ?? defaultDirectiveVocabulary,
     translations: mergeDefaultTranslations(userTranslations),

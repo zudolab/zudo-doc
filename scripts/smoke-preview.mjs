@@ -17,6 +17,9 @@
  *     demo-mode reply, 400/401/405 cover real-mode error shapes;
  *     anything that returns the SPA-shell HTML means the CF adapter
  *     wrap or worker-runtime wiring is broken)
+ *   - EN/JA blog tag chips link to `/docs/tags/<id>/` URLs that are followed
+ *     and must return 200 with the localized tag label in the <h1>
+ *     ("Guide" / "ガイド") — stable tag IDs, #4852
  *   - representative pre-package-split changelog URLs return explicit 301s
  *     with the expected Location under Workers Static Assets, in both
  *     locales; trailing-slash destination pages return 200 and their package
@@ -117,6 +120,79 @@ const checks = [
     body: ssrJsonResponse,
   },
 ];
+
+/**
+ * Tag-link regressions (#4852): start from a generated blog page, extract the
+ * tag chip href the build emitted for `tagId`, follow it, and require a 200
+ * tag page whose <h1> carries the locale label. Hardcoding the tag URL would
+ * miss the original bug — a chip href that does not match the emitted route.
+ */
+const tagLinkChecks = [
+  {
+    page: "/docs/blog/tag-governance-warn-first/",
+    tagId: "type-guide",
+    expectedPath: "/docs/tags/type-guide/",
+    label: "Guide",
+  },
+  {
+    page: "/ja/docs/blog/tag-governance-warn-first/",
+    tagId: "type-guide",
+    expectedPath: "/ja/docs/tags/type-guide/",
+    label: "ガイド",
+  },
+];
+
+function decodeEntities(text) {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+async function runTagLinkCheck(c) {
+  const where = `${c.page} → #${c.tagId}`;
+  const init = () => ({ signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  let r;
+  try {
+    r = await fetch(`${BASE}${c.page}`, init());
+  } catch (err) {
+    return `${where}: fetch failed: ${err.message}`;
+  }
+  if (r.status !== 200) return `${where}: blog page status ${r.status}`;
+  const html = await r.text();
+  const hrefs = [...html.matchAll(/<a\b[^>]*\bdata-zd-tag-chip\b[^>]*>/gi)]
+    // The HTML minifier drops attribute quotes where it can (`href=/docs/…`).
+    .map((m) => {
+      const attr = m[0].match(/\bhref=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      return attr ? (attr[1] ?? attr[2] ?? attr[3]) : undefined;
+    })
+    .filter(Boolean)
+    .map(decodeEntities);
+  const href = hrefs.find((h) => new URL(h, BASE).pathname.replace(/\/?$/, "/").endsWith(`/tags/${c.tagId}/`));
+  if (!href) return `${where}: no tag chip href for "${c.tagId}" (found: ${hrefs.join(", ") || "none"})`;
+  const targetPath = new URL(href, BASE).pathname;
+  if (targetPath !== c.expectedPath) {
+    return `${where}: chip href ${targetPath}, expected ${c.expectedPath}`;
+  }
+  let t;
+  try {
+    t = await fetch(new URL(href, `${BASE}${c.page}`), init());
+  } catch (err) {
+    return `${where}: following ${href} failed: ${err.message}`;
+  }
+  if (t.status !== 200) return `${where}: ${href} status ${t.status}, expected 200`;
+  const tagHtml = await t.text();
+  const h1 = tagHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  if (!h1) return `${where}: tag page has no <h1>`;
+  const h1Text = decodeEntities(h1[1].replace(/<[^>]+>/g, "")).trim();
+  if (!h1Text.includes(c.label)) {
+    return `${where}: tag page <h1> "${h1Text}" does not contain "${c.label}"`;
+  }
+  const mainErr = htmlMainNonEmpty(tagHtml);
+  return mainErr ? `${where}: ${mainErr}` : null;
+}
 
 function htmlMainNonEmpty(html) {
   const m = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
@@ -298,19 +374,23 @@ async function main() {
     process.exit(1);
   }
 
-  const results = await Promise.all(checks.map(runCheck));
+  const results = await Promise.all([
+    ...checks.map(runCheck),
+    ...tagLinkChecks.map(runTagLinkCheck),
+  ]);
   const failures = results.filter(Boolean);
+  const total = checks.length + tagLinkChecks.length;
 
   cleanup(child);
 
   if (failures.length === 0) {
-    console.log(`[smoke-preview] ✓ ${checks.length}/${checks.length} checks passed`);
+    console.log(`[smoke-preview] ✓ ${total}/${total} checks passed`);
     process.exit(0);
   }
 
-  const passed = checks.length - failures.length;
+  const passed = total - failures.length;
   console.error(
-    `[smoke-preview] ✗ ${passed}/${checks.length} checks passed; failures:`,
+    `[smoke-preview] ✗ ${passed}/${total} checks passed; failures:`,
   );
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);

@@ -204,9 +204,17 @@ describe("resolveCategoryList — ordinary categories", () => {
 
   it("resolves canonical tags through tagsFor and deduplicates them", () => {
     const result = ok(
-      resolveCategoryList(TREE, "guides", { limit: 1, tagsFor: () => ["a", "b", "a"] }),
+      resolveCategoryList(TREE, "guides", { limit: 1, tagsFor: () => [
+          { id: "a", label: "Alpha" },
+          { id: "b", label: "Beta" },
+          { id: "a", label: "Alpha" },
+        ],
+      }),
     );
-    expect(result.items[0]!.tags).toEqual(["a", "b"]);
+    expect(result.items[0]!.tags).toEqual([
+      { id: "a", label: "Alpha" },
+      { id: "b", label: "Beta" },
+    ]);
   });
 });
 

@@ -6,30 +6,41 @@ Project-level configuration: `settings.ts`, tag vocabulary, sidebars, i18n, cont
 
 `tag-vocabulary.ts` is the canonical list of tags for this project. Every tag used in `src/content/docs/**/*.mdx` (and locale mirrors) should have an entry — otherwise strict mode rejects it at `pnpm check` time.
 
-Two settings control behaviour, and they are **orthogonal**:
+Tag IDs must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` in every governance mode — they are
+used verbatim as tag-page URL segments (`/docs/tags/<id>/`). Nothing trims, lowercases
+or slugifies them; an invalid ID fails the build. Labels are display text only.
+
+Two settings control behaviour, and they are **independent**:
 
 | Setting | Controls | Default |
 |---|---|---|
-| `tagVocabulary` | whether `tag-vocabulary.ts` is consulted at runtime (exact-id recognition and grouped footer). `false` ignores the file entirely. | `true` |
-| `tagGovernance` | enforcement level when the vocabulary is consulted. `"off"` disables, `"warn"` lets builds pass but audit reports unknowns, `"strict"` rejects unknowns at Zod validation. | `"warn"` |
+| `tagVocabulary` | whether vocabulary metadata (labels, locale labels, groups) is available. `false` ignores the file: labels fall back to IDs and the footer taglist is flat. | `true` here (package default `false`) |
+| `tagGovernance` | membership policy only. `"off"`: unknown IDs allowed, no audit findings. `"warn"`: allowed, audit reports them. `"strict"` (with an active vocabulary): unknown IDs are rejected, and an active empty vocabulary rejects any tag. | `"warn"` |
 
 ### Entry shape
 
 ```ts
 {
-  id: string;                  // canonical tag id
-  label?: string;              // display label (defaults to id)
+  id: string;                  // stable ID; must match the grammar above; unique
+  label: string;               // required, nonblank display label (need not be unique)
   description?: string;        // short description for tooling
-  group?: string;              // "topic" | "type" | "level" | ...
+  group?: string;              // explicit footer column ("topic" | "type" | "level" | ...)
+  locales?: { [locale: string]: { label?: string; description?: string } };
 }
 ```
 
-To rename or retire a tag, update every referencing page in the same change.
-Removed ids become unknown; vocabulary entries do not provide migration aliases.
+Label resolution: requested-locale `locales.<code>.label` → `label` → the ID (for a valid
+ID the vocabulary does not register). Group comes only from `group`, never from the ID.
+
+To rename or retire a tag, update every referencing page in the same change — renaming
+an ID changes its URL. Removed IDs become unknown; there are no aliases or redirects.
 
 ### resolveTag / resolvePageTags
 
-`src/utils/tags.ts` exports `resolveTag(raw)` and `resolvePageTags(raw[])`. Both are no-ops when the vocabulary is inactive (`tagVocabulary: false` or `tagGovernance: "off"`). Covered by `src/utils/__tests__/tags.test.ts`.
+`src/utils/tags.ts` binds the package resolver (`createTagResolver` from
+`@takazudo/zudo-doc/tag-helpers`) as `tags`, plus `resolveTag(id)` (validate, report
+`known`) and `resolvePageTags(ids)` (validate, de-duplicate in authored order). Covered by
+`src/utils/__tests__/tags.test.ts`.
 
 ## Tags-Audit Tooling Ownership (S9b #2334)
 

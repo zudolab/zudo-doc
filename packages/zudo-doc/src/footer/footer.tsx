@@ -136,13 +136,13 @@ export function Footer(props: FooterProps): Child {
                   {column.title}
                 </h2>
                 <ul class="list-none p-0">
-                  {column.tags.map(({ tag, count, href }) => (
-                    <li key={`tag-item-${tag}`} class="mb-vsp-2xs">
+                  {column.tags.map(({ id, label, count, href }) => (
+                    <li key={`tag-item-${id}`} class="mb-vsp-2xs">
                       <a
                         href={href}
                         class="text-caption text-muted hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline"
                       >
-                        #{tag}
+                        <span aria-hidden="true">#</span>{label}
                         <span data-zd-tag-count class="opacity-60" aria-hidden="true">
                           &nbsp;({count})
                         </span>

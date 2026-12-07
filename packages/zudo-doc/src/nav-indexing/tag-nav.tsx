@@ -52,7 +52,7 @@ export type TagNavProps = TagNavAllProps | TagNavPageProps;
  * Outer: 16px arrow inset; inner: 17px (outer + 1px border rim).
  */
 function AllTagChip({
-  tag,
+  label,
   count,
   href,
   labels,
@@ -61,7 +61,7 @@ function AllTagChip({
     <li class="inline-flex whitespace-nowrap">
       <a
         href={href}
-        aria-label={`${labels.taggedWith}: ${tag}`}
+        aria-label={`${labels.taggedWith}: ${label}`}
         data-zd-tag-chip
         class="group relative inline-flex no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
@@ -75,7 +75,7 @@ function AllTagChip({
           class="relative inline-flex items-center text-small text-fg bg-bg pl-hsp-sm pr-hsp-xl py-vsp-2xs group-hover:text-bg group-hover:bg-fg"
           style="clip-path: polygon(1px 1px, calc(100% - 17px) 1px, calc(100% - 1px) 50%, calc(100% - 17px) calc(100% - 1px), 1px calc(100% - 1px))"
         >
-          <span>#{tag}</span>
+          <span><span aria-hidden="true">#</span>{label}</span>
           <span data-zd-tag-count class="text-caption opacity-60">&nbsp;({count})</span>
         </span>
       </a>
@@ -89,14 +89,14 @@ function AllTagChip({
  * Outer: 12px arrow inset; inner: 13px (outer + 1px border rim).
  */
 function PageTagChip({
-  tag,
+  label,
   href,
   labels,
 }: TagLink & { labels: TagNavLabels }): JSX.Element {
   return (
     <a
       href={href}
-      aria-label={`${labels.taggedWith}: ${tag}`}
+      aria-label={`${labels.taggedWith}: ${label}`}
       data-zd-tag-chip
       class="group relative inline-flex no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
@@ -110,7 +110,7 @@ function PageTagChip({
         class="relative inline-flex items-center text-caption text-fg bg-bg pl-hsp-sm pr-hsp-lg py-vsp-2xs group-hover:text-bg group-hover:bg-fg"
         style="clip-path: polygon(1px 1px, calc(100% - 13px) 1px, calc(100% - 1px) 50%, calc(100% - 13px) calc(100% - 1px), 1px calc(100% - 1px))"
       >
-        #{tag}
+        <span aria-hidden="true">#</span>{label}
       </span>
     </a>
   );
@@ -140,7 +140,7 @@ export function TagNav(props: TagNavProps): JSX.Element | null {
     return (
       <ul class="flex flex-wrap gap-x-hsp-xs gap-y-vsp-xs">
         {tags.map((item) => (
-          <AllTagChip key={`tag-${item.tag}`} {...item} labels={labels} />
+          <AllTagChip key={`tag-${item.id}`} {...item} labels={labels} />
         ))}
       </ul>
     );
@@ -154,7 +154,7 @@ export function TagNav(props: TagNavProps): JSX.Element | null {
     <div class="flex flex-wrap items-center gap-x-hsp-xs gap-y-vsp-xs">
       <span class="text-caption text-muted">{labels.tags}:</span>
       {tagLinks.map((tl) => (
-        <PageTagChip key={`ptag-${tl.tag}`} {...tl} labels={labels} />
+        <PageTagChip key={`ptag-${tl.id}`} {...tl} labels={labels} />
       ))}
     </div>
   );

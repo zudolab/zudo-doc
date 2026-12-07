@@ -18,10 +18,17 @@ import { join, relative } from "node:path";
 
 import { matter } from "./frontmatter/index.js";
 import type { TagVocabularyEntry } from "./settings.js";
+import { assertValidTagVocabulary, isValidTagId } from "./tag-helpers/index.js";
 
 // ── Re-export type so callers don't need a separate import ─────────────────
 
 export type { TagVocabularyEntry } from "./settings.js";
+export {
+  TAG_ID_PATTERN,
+  assertValidTagVocabulary,
+  isValidTagId,
+  tagVocabularyProblems,
+} from "./tag-helpers/index.js";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -34,6 +41,14 @@ export interface UnknownIssue {
   raw: string;
 }
 
+/** A frontmatter tag that is not a valid tag ID (hard issue in every mode). */
+export interface InvalidIssue {
+  file: string;
+  raw: unknown;
+  /** Set when the problem is the `tags` value's shape rather than one ID. */
+  reason?: "not-a-list";
+}
+
 export interface NearDuplicatePair {
   a: string;
   b: string;
@@ -42,6 +57,13 @@ export interface NearDuplicatePair {
 }
 
 export interface AuditReport {
+  /** Tags violating the tag ID grammar — reported in every governance mode. */
+  invalid: InvalidIssue[];
+  /**
+   * Valid IDs the enabled vocabulary does not register. Reported only when
+   * governance is `"warn"` or `"strict"`; `"off"` produces no membership
+   * findings.
+   */
   unknowns: UnknownIssue[];
   nearDuplicates: NearDuplicatePair[];
   orphans: string[];
@@ -55,6 +77,7 @@ export interface AuditOptions {
   contentDirs: string[];
   vocabulary: readonly TagVocabularyEntry[];
   governance: "off" | "warn" | "strict";
+  /** Whether vocabulary metadata is enabled (`tagVocabulary`). */
   vocabularyActive: boolean;
   /**
    * Near-duplicate detection callbacks. Optional — if omitted the relevant
@@ -121,6 +144,12 @@ export function normalizeTags(value: unknown): string[] {
   return value.filter((v): v is string => typeof v === "string");
 }
 
+/** Frontmatter `tags` values as authored; `null` when `tags` is not a list. */
+function rawTagValues(value: unknown): unknown[] | null {
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value : null;
+}
+
 /** Return the Sørensen–Dice similarity of two whitespace-insensitive bigram sets. */
 export function compareTwoStrings(first: string, second: string): number {
   const normalizedFirst = first.replace(/\s+/g, "");
@@ -184,8 +213,11 @@ export function findNearDuplicates(
 }
 
 export async function audit(opts: AuditOptions): Promise<AuditReport> {
+  assertValidTagVocabulary(opts.vocabulary);
   const index = buildIndex(opts.vocabulary);
+  const checkMembership = opts.vocabularyActive && opts.governance !== "off";
 
+  const invalid: InvalidIssue[] = [];
   const unknowns: UnknownIssue[] = [];
   const frequency: Record<string, number> = {};
   const canonicalsUsed = new Set<string>();
@@ -199,26 +231,25 @@ export async function audit(opts: AuditOptions): Promise<AuditReport> {
       filesScanned++;
       const raw = await readFile(file, "utf-8");
       const parsed = matter(raw);
-      const tags = normalizeTags(parsed.data.tags);
       const rel = relative(opts.rootDir, file);
 
-      for (const tag of tags) {
+      const tagValues = rawTagValues(parsed.data.tags);
+      if (tagValues === null) {
+        // The docs schema requires a list, so a scalar fails the build too.
+        invalid.push({ file: rel, raw: parsed.data.tags, reason: "not-a-list" });
+        continue;
+      }
+      for (const tag of tagValues) {
+        if (!isValidTagId(tag)) {
+          invalid.push({ file: rel, raw: tag });
+          continue;
+        }
         rawTagsUsed.add(tag);
-        if (!opts.vocabularyActive) {
-          frequency[tag] = (frequency[tag] ?? 0) + 1;
-          canonicalsUsed.add(tag);
-          continue;
-        }
-
-        if (!index.byId.has(tag)) {
-          unknowns.push({ file: rel, raw: tag });
-          frequency[tag] = (frequency[tag] ?? 0) + 1;
-          canonicalsUsed.add(tag);
-          continue;
-        }
-
         frequency[tag] = (frequency[tag] ?? 0) + 1;
         canonicalsUsed.add(tag);
+        if (checkMembership && !index.byId.has(tag)) {
+          unknowns.push({ file: rel, raw: tag });
+        }
       }
     }
   }
@@ -238,6 +269,7 @@ export async function audit(opts: AuditOptions): Promise<AuditReport> {
     : [];
 
   return {
+    invalid,
     unknowns,
     nearDuplicates,
     orphans,
@@ -247,7 +279,7 @@ export async function audit(opts: AuditOptions): Promise<AuditReport> {
 }
 
 export function hasHardIssues(report: AuditReport): boolean {
-  return report.unknowns.length > 0;
+  return report.invalid.length > 0 || report.unknowns.length > 0;
 }
 
 // ── CLI report formatting ──────────────────────────────────────────────────
@@ -274,6 +306,18 @@ export function formatTextReport(
     ),
   );
   lines.push("");
+
+  if (report.invalid.length > 0) {
+    lines.push(pc.bold(pc.red(`✗ Invalid tag IDs (${report.invalid.length})`)));
+    for (const { file, raw, reason } of report.invalid) {
+      const note = reason === "not-a-list" ? pc.dim("  (`tags` must be a list)") : "";
+      lines.push(`  ${pc.red("•")} ${file}  ${pc.yellow(JSON.stringify(raw))}${note}`);
+    }
+    lines.push(
+      pc.dim("  Tag IDs must match ^[a-z0-9]+(?:-[a-z0-9]+)*$ — put display text in the vocabulary label."),
+    );
+    lines.push("");
+  }
 
   if (report.unknowns.length > 0) {
     lines.push(pc.bold(pc.red(`✗ Unknown tags (${report.unknowns.length})`)));
@@ -304,6 +348,7 @@ export function formatTextReport(
   }
 
   if (
+    report.invalid.length === 0 &&
     report.unknowns.length === 0 &&
     report.nearDuplicates.length === 0 &&
     report.orphans.length === 0
