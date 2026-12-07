@@ -16,7 +16,7 @@ import type { CategoryListOptions } from "./category-list/model.js";
 /**
  * Tag governance enforcement level.
  *
- * - `"off"`    — no vocabulary-aware enforcement (pre-vocabulary behaviour).
+ * - `"off"`    — valid unregistered IDs are allowed and are not audit findings. Labels, translations and groups still apply when `tagVocabulary` is on.
  * - `"warn"`   — tag audit reports unknown tags but the build still passes.
  * - `"strict"` — unknown tags fail `pnpm check` / `pnpm build` via Zod.
  *
