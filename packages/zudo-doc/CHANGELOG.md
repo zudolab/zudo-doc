@@ -8,14 +8,39 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ### Breaking Changes
 
+- Node.js 26.13.1 is the minimum. `engines.node` is `>=26.13.1`. Node 24 is outside the supported range. CI verifies Node.js 26.13.1.
 - Tag IDs and display labels are now separate. A tag ID must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` in frontmatter and in the vocabulary, in every governance mode, and is used verbatim as the tag-page URL segment. Each vocabulary entry needs a nonblank `label` and may add `locales.<code>.label` / `.description`. Chips, tag pages, breadcrumbs, the home tag list, the footer taglist, `` and accessible names show the label resolved for the page locale; IDs drive membership, counts and URLs. Duplicate vocabulary IDs, blank labels and malformed entries fail at config resolution. Colon IDs such as `type:guide` are no longer valid; rename them in the vocabulary and frontmatter together (no aliases or redirects). This also fixes tag links such as `/docs/tags/type%3Aguide/` returning 404 on Cloudflare.
 - `tagVocabulary: true` now provides labels, translations and groups in every `tagGovernance` mode, including `"off"`. Governance only decides whether valid unregistered IDs are allowed; under `"strict"` an enabled empty vocabulary rejects any tag reference.
 - The footer taglist now builds its columns from the same per-locale tag data as the tag pages. The `loadTagsForLocale` and `tagVocabulary` chrome bindings, and the `FooterTagEntry` type, are removed; pass the vocabulary through `tagVocabularyEntries` instead.
 - Tag view data uses `{ id, label, href }`: `TagItem`, `TagLink`, `ResolvedTag` (DocTags), `FooterTagItem` and `CategoryListItem.tags` changed shape, `TagInfo.tag` is now `TagInfo.id`, and `TagDetailPageView` takes `id` instead of `tag`.
 - The tag audit reports invalid tag IDs in every mode (always a non-zero exit) and reports unknown IDs only under `"warn"` / `"strict"`.
 
+### Changes
+
+- Desktop docs with no eligible table-of-contents headings now reserve that column and its gap by default (`reserveTocSpace`, default `true`). A headingless page, an authored category index, and a generated category index line up with a comparable page that has a TOC from 1280px up. The reserved column is empty: no TOC landmark, list, title, mobile disclosure, or toggle. Upgrading projects that want the previous full-width headingless layout set `reserveTocSpace: false`, or `reserve_toc_space: false` on one page. A page can set `reserve_toc_space: true` when the project opts out. `hide_toc: true` and `standalone: true` still remove the TOC and the reserved space. Pages with eligible headings still render the real TOC when reservation is off. With `tocToggle` enabled, collapsing the TOC also releases the empty column; with it disabled, a stored reader preference does not apply. Below 1280px the spacer and its gap are absent. (#4868)
+
+## [15.0.3] - 2026-12-02
+
+### Bug Fixes
+
+- `run-parallel` tells npm to use the `--` separator and tells pnpm, Yarn and Bun to pass script flags directly. (#4864)
+
 ### Other Changes
 
+- The minimum supported versions of `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` are now 8.1.4. zfb 8.1.3 has no package-specific changes. zfb 8.1.4 keeps a rendered page when a public file would overwrite it, including destinations that collide only by case. Preview serves browser-encoded public filenames and keeps middleware query strings. Markdown and MDX keep reference links and images, soft breaks, and root-relative links.
+- The repository `dev:stable` watcher follows `pages/` recursively and watches `zfb.config.ts` by filename, so a save that replaces the config file rebuilds and build output stays outside the watch. (#4864)
+- The workspace uses `@takazudo/zdtp` 0.10.3. The optional peer stays `^0.10.0`. 0.10.3 adopts ZFB 8.1.4 inside that package; its `@takazudo/zfb` peer stays `^8.0.0`.
+
+## [15.0.2] - 2026-12-01
+
+### Bug Fixes
+
+- Root-hosted MCP sites register the AI Catalog at the literal `/.well-known/ai-catalog.json` URL using ZFB 8.1.2.
+- Development sites with a non-root base serve the search index, llms text, and document history at URLs containing the base path once.
+
+### Other Changes
+
+- The minimum supported versions of `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` are now 8.1.2.
 - Fixed `createRouteContextLoader` and `createChromeLoader` sharing a route context across independent content providers that report the same revision (for example two memory providers both at `memory@m1`). A context is now reused only when the revision, the docs collection names and the arrays `content.list()` returned all match. Views over the same snapshot still share one context, and at most four contexts are kept. zfb's native host provider, which the `zfb dev` server uses, opens a new generation per view, so in development the context is rebuilt on every request.
 
 ## [15.0.1] - 2026-11-30

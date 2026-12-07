@@ -102,16 +102,18 @@ cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflar
 
 Choose your installed version instead of `6.0.0` for later releases. Inspect the reference's `package.json` and `wrangler.jsonc`; copy only the helper and merge the deployment settings into your project. If that helper path already exists, compare it rather than overwriting it. Keep the reference until the setup is verified. It supplies version-matched build glue without replacing authored configuration.
 
-Install the MCP dependencies from the reference. For the current supported tuple:
+Before installing, merge the `workerd` and `sharp` build approvals from the reference project’s `pnpm-workspace.yaml` into your own configuration. Keep the existing approvals. pnpm 11 and later record those approvals in `allowBuilds`.
+
+Install the MCP dependencies from the version-matched reference. For a project already using ZFB 8.1.4:
 
 ```bash
-pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.0
-pnpm add -D wrangler@4.169.1
+pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.4
+pnpm add -D wrangler@4.170.0
 ```
 
-Wrangler 4.169.1 is the MCP scaffold pin only. A Cloudflare project that does not enable MCP does not receive it. `@cloudflare/workers-types` 5.20261124.1 is this repository's workspace devDependency, not a pin written into a generated `package.json`. Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum; a newer version logs that it is above the tested baseline and proceeds.
+Wrangler 4.170.0 is the MCP scaffold pin only. A Cloudflare project that does not enable MCP does not receive it. `@cloudflare/workers-types` 5.20261129.1 is this repository's workspace devDependency, not a pin written into a generated `package.json`. Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum; a newer version logs that it is above the tested baseline and proceeds.
 
-Match the adapter to your project's supported zfb version. Inside the existing `zudoDoc({ ... })` call, enable these fields, retaining all other settings:
+For an older release, use its matching reference pins. When upgrading to ZFB 8.1.4, update `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm` and the Cloudflare adapter together. Inside the existing `zudoDoc({ ... })` call, enable these fields, retaining all other settings:
 
 ```ts
 agentExport: true,
@@ -163,7 +165,7 @@ Set `mcp: false` or remove that field, keeping `agentExport: true` and your exis
 
 1. Remove only the appended `&& node scripts/stage-cloudflare-base.mjs` from `build`, retaining the original command and post-build steps. Delete the helper if unused.
 2. Remove the MCP-only preview/deploy scripts and `wrangler.jsonc` (or only their MCP-specific additions when shared). Remove the `.wrangler/` ignore entry only if no remaining tooling uses it.
-3. Run `pnpm remove @modelcontextprotocol/sdk @takazudo/zfb-adapter-cloudflare wrangler` only for dependencies unused by every remaining feature. Keep any shared adapter, SDK, or deployment tooling.
+3. Run `pnpm remove @modelcontextprotocol/sdk @takazudo/zfb-adapter-cloudflare wrangler` only for dependencies unused by every remaining feature. Keep any shared adapter, SDK, or deployment tooling. Keep the build approvals if another feature needs them. Otherwise remove the approvals added when you enabled MCP.
 4. Run `pnpm build`. Verify there is no MCP route or `dist/_worker.js` in the fully static output, and the manifest, item JSON and per-page Markdown remain under `dist/<base>/agent/v1/`. Enabled llms files return to `dist/llms.txt` and `dist/<locale>/llms.txt`; their links retain the canonical origin and base. Static pages, llms files and browser assets use your static host's usual base-path deployment layout; the removed helper was Wrangler-specific. Publish the rebuilt static output through your existing static-host workflow, replacing the old Worker deployment so its endpoint is no longer exposed.
 
 Disabling MCP does **not** remove the public static corpus. To stop exporting that too, disable `agentExport` separately, rebuild, and replace the published artifacts so old `/agent/v1/` files are removed. The independent `llmsTxt` option may still publish documentation; disable it too if that public export is unwanted.

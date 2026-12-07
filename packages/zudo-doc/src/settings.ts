@@ -617,6 +617,13 @@ export interface Settings {
   sidebarResizer: boolean;
   sidebarToggle: boolean;
   tocToggle: boolean;
+  /**
+   * Reserve the desktop TOC column when a doc has no eligible headings.
+   * Optional so existing `satisfies Settings` objects compile without the
+   * field. Omitted uses the package default `true` (`DEFAULT_SETTINGS`).
+   * Page frontmatter `reserve_toc_space` wins at render time.
+   */
+  reserveTocSpace?: boolean;
   imageEnlarge: boolean;
   dynamicPageTransition: boolean;
   frontmatterPreview: FrontmatterPreviewConfig | false;

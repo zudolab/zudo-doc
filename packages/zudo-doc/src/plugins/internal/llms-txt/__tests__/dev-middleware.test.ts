@@ -113,16 +113,16 @@ describe("llms dev middleware asset parity", () => {
       assetScan: data.assetScan,
     });
 
-    expect(await request(middleware, "/site/llms.txt")).toBe(
+    expect(await request(middleware, "/llms.txt")).toBe(
       readFileSync(join(data.outDir, "llms.txt"), "utf8"),
     );
-    expect(await request(middleware, "/site/llms-full.txt?cache-bust=1")).toBe(
+    expect(await request(middleware, "/llms-full.txt?cache-bust=1")).toBe(
       readFileSync(join(data.outDir, "llms-full.txt"), "utf8"),
     );
-    expect(await request(middleware, "/site/ja/llms-full.txt")).toBe(
+    expect(await request(middleware, "/ja/llms-full.txt")).toBe(
       readFileSync(join(data.outDir, "ja/llms-full.txt"), "utf8"),
     );
-    expect(await request(middleware, "/site/llms.txt")).toContain(
+    expect(await request(middleware, "/llms.txt")).toContain(
       "[read me.txt](https://example.com/site/files/read%20me.txt/)",
     );
   });
@@ -144,7 +144,7 @@ describe("llms dev middleware asset parity", () => {
     const middleware = createLlmsTxtDevMiddleware(options);
     for (const path of ["llms.txt", "llms-full.txt", "ja/llms.txt", "ja/llms-full.txt"]) {
       const emitted = readFileSync(join(data.outDir, path), "utf8");
-      expect(await request(middleware, `/site/${path}`)).toBe(emitted);
+      expect(await request(middleware, `/${path}`)).toBe(emitted);
       expect(emitted, path).not.toMatch(/\/docs\/[^\s)]*[^/\s)]\)/);
     }
     expect(readFileSync(join(data.outDir, "llms.txt"), "utf8")).toContain("(https://example.com/site/docs/intro/)");
@@ -169,8 +169,8 @@ describe("llms dev middleware asset parity", () => {
     emitLlmsTxt({ outDir: data.outDir, ...buildOptions });
 
     const middleware = createLlmsTxtDevMiddleware(buildOptions);
-    const defaultIndex = await request(middleware, "/site/llms.txt");
-    const jaIndex = await request(middleware, "/site/ja/llms.txt");
+    const defaultIndex = await request(middleware, "/llms.txt");
+    const jaIndex = await request(middleware, "/ja/llms.txt");
 
     expect(defaultIndex).toBe(readFileSync(join(data.outDir, "llms.txt"), "utf8"));
     expect(jaIndex).toBe(readFileSync(join(data.outDir, "ja/llms.txt"), "utf8"));

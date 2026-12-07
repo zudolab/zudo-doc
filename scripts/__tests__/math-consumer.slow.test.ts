@@ -49,7 +49,15 @@ async function consumer(version?: string) {
   if (version) manifest.dependencies.katex = version;
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
   // Only this negative fixture disables peer auto-install; workspace policy stays intact.
-  if (!version) writeFileSync(path.join(dir, ".npmrc"), readFileSync(path.join(dir, ".npmrc"), "utf8") + "\nauto-install-peers=false\n");
+  // pnpm 12 reads this from pnpm-workspace.yaml, not .npmrc.
+  if (!version) {
+    const workspacePath = path.join(dir, "pnpm-workspace.yaml");
+    const workspace = readFileSync(workspacePath, "utf8");
+    const next = /autoInstallPeers:/.test(workspace)
+      ? workspace.replace(/autoInstallPeers:\s*\S+/, "autoInstallPeers: false")
+      : `${workspace.trimEnd()}\nautoInstallPeers: false\n`;
+    writeFileSync(workspacePath, next);
+  }
   run("pnpm", ["install", "--strict-peer-dependencies", "--no-frozen-lockfile"], dir);
   run("pnpm", ["install", "--strict-peer-dependencies", "--frozen-lockfile"], dir);
   return dir;

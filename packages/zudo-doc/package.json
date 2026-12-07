@@ -1,6 +1,6 @@
 {
   "name": "@takazudo/zudo-doc",
-  "version": "15.0.1",
+  "version": "15.0.3",
   "type": "module",
   "description": "zudo-doc framework primitives layer that sits on top of zfb's engine — sidebar, theme, TOC, breadcrumb, layouts, head injection, View Transitions, SSR-skip wrappers (per ADR-003).",
   "license": "MIT",
@@ -15,7 +15,7 @@
     "url": "https://github.com/zudolab/zudo-doc/issues"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26.13.1"
   },
   "keywords": [
     "zudo-doc",
@@ -784,9 +784,9 @@
   "peerDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@takazudo/zdtp": "^0.10.0",
-    "@takazudo/zfb": "^8.1.0",
-    "@takazudo/zfb-md-wasm": "^8.1.0",
-    "@takazudo/zfb-runtime": "^8.1.0",
+    "@takazudo/zfb": "^8.1.4",
+    "@takazudo/zfb-md-wasm": "^8.1.4",
+    "@takazudo/zfb-runtime": "^8.1.4",
     "@takazudo/zudo-doc-history-server": "^15.0.0",
     "diff": "^8.0.0 || ^9.0.0",
     "katex": "^0.18.2 || ^0.19.0",
@@ -827,13 +827,13 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@takazudo/mdx-formatter": "1.3.1",
-    "@takazudo/zfb": "8.1.0",
-    "@takazudo/zfb-md-wasm": "8.1.0",
-    "@takazudo/zfb-runtime": "8.1.0",
+    "@takazudo/zfb": "8.1.4",
+    "@takazudo/zfb-md-wasm": "8.1.4",
+    "@takazudo/zfb-runtime": "8.1.4",
     "@takazudo/zudo-doc-history-server": "workspace:*",
     "@types/fs-extra": "^11.0.4",
     "@types/minimist": "^1.2.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/pluralize": "^0.0.33",
     "@typescript/typescript6": "^6.0.2",
     "diff8": "npm:diff@8.0.4",
@@ -841,7 +841,7 @@
     "katex": "^0.19.1",
     "tsup": "^9.0.0",
     "typescript": "^7.0.2",
-    "vitest": "5.1.1",
+    "vitest": "5.1.2",
     "zod": "^4.6.7"
   }
 }

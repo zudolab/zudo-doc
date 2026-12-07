@@ -78,7 +78,7 @@
 // sibling `doc-history.ts` for the standalone-module rationale.
 
 import { prepareHomeIntros, type HomeIntroSettings } from "../home-intro/prepare.js";
-import { MCP_ENDPOINT_PATH, MCP_SERVER_CARD_PATH } from "../mcp/constants.js";
+import { AI_CATALOG_WELL_KNOWN_PATH, MCP_ENDPOINT_PATH, MCP_SERVER_CARD_PATH } from "../mcp/constants.js";
 import { createRequire } from "node:module";
 import { existsSync, statSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -286,11 +286,8 @@ function deriveRoutes(
     routes.push({ pattern: `${base}${MCP_ENDPOINT_PATH}`, entrypoint: "@takazudo/zudo-doc/routes/mcp", opts: { prerender: false }, includedInDtpShadowDiagnostic: false });
     routes.push({ pattern: `${base}${MCP_SERVER_CARD_PATH}`, entrypoint: "@takazudo/zudo-doc/routes/mcp-server-card", opts: { prerender: false }, includedInDtpShadowDiagnostic: false });
     // RFC 8615 well-known URIs live at the origin root, which only a root-base deployment owns.
-    // The first segment is a parameter because zfb enumerates pages under a dot-directory but
-    // leaves them out of the bundle, which silently drops a literal `/.well-known/…` pattern.
-    // The route itself answers only AI_CATALOG_WELL_KNOWN_PATH.
     if (base === "") {
-      routes.push({ pattern: "/[wellKnown]/ai-catalog.json", entrypoint: "@takazudo/zudo-doc/routes/ai-catalog", opts: { prerender: false }, includedInDtpShadowDiagnostic: false });
+      routes.push({ pattern: AI_CATALOG_WELL_KNOWN_PATH, entrypoint: "@takazudo/zudo-doc/routes/ai-catalog", opts: { prerender: false }, includedInDtpShadowDiagnostic: false });
     }
   }
 

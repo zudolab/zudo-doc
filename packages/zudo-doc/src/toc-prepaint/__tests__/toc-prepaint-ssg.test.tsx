@@ -23,6 +23,7 @@ import {
   createTocPrepaint,
   createTocVisibilityPrepaint,
   tocPrepaintActive,
+  tocVisibilityPrepaintActive,
 } from "../index.js";
 import { DocLayout } from "../../doclayout/doc-layout.js";
 
@@ -58,6 +59,31 @@ describe("tocPrepaintActive — shared gate", () => {
   });
 });
 
+describe("tocVisibilityPrepaintActive — head script gate", () => {
+  it("is true for a real default TOC and for a reserved empty column", () => {
+    expect(
+      tocVisibilityPrepaintActive({ tocToggle: true }, { shouldRenderDefaultToc: true }),
+    ).toBe(true);
+    expect(
+      tocVisibilityPrepaintActive({ tocToggle: true }, { restoreReservedColumn: true }),
+    ).toBe(true);
+  });
+
+  it("is false when tocToggle is off, even if a column is reserved", () => {
+    expect(
+      tocVisibilityPrepaintActive(
+        { tocToggle: false },
+        { shouldRenderDefaultToc: true, restoreReservedColumn: true },
+      ),
+    ).toBe(false);
+  });
+
+  it("is false when there is neither a default TOC nor a reserved column", () => {
+    expect(tocVisibilityPrepaintActive({ tocToggle: true }, {})).toBe(false);
+    expect(tocVisibilityPrepaintActive({ tocToggle: true })).toBe(false);
+  });
+});
+
 describe("createTocVisibilityPrepaint — head pre-paint script", () => {
   it("emits the pre-paint script when tocToggle is on and the page renders the default TOC", () => {
     const TocVisibilityPrepaint = createTocVisibilityPrepaint({
@@ -81,6 +107,16 @@ describe("createTocVisibilityPrepaint — head pre-paint script", () => {
     expect(html).toBe("");
   });
 
+  it("emits the script for a reserved column without treating it as a real TOC", () => {
+    const TocVisibilityPrepaint = createTocVisibilityPrepaint({
+      tocToggle: true,
+    });
+    const html = render(
+      <TocVisibilityPrepaint shouldRenderDefaultToc={false} restoreReservedColumn />,
+    );
+    expect(html).toContain(SCRIPT_SET_ATTR);
+  });
+
   it("emits nothing when the toc toggle feature is disabled", () => {
     const TocVisibilityPrepaint = createTocVisibilityPrepaint({
       tocToggle: false,
@@ -88,6 +124,14 @@ describe("createTocVisibilityPrepaint — head pre-paint script", () => {
     const html = render(
       <TocVisibilityPrepaint shouldRenderDefaultToc={true} />,
     );
+    expect(html).toBe("");
+  });
+
+  it("emits nothing for a reserved column when the toc toggle feature is disabled", () => {
+    const TocVisibilityPrepaint = createTocVisibilityPrepaint({
+      tocToggle: false,
+    });
+    const html = render(<TocVisibilityPrepaint restoreReservedColumn />);
     expect(html).toBe("");
   });
 });
@@ -136,6 +180,14 @@ describe("createTocPrepaint — afterSidebar slot (Island only)", () => {
   it("emits nothing when the page does not render the default TOC", () => {
     const TocPrepaint = createTocPrepaint({ tocToggle: true });
     const html = render(<TocPrepaint shouldRenderDefaultToc={false} />);
+    expect(html).toBe("");
+  });
+
+  it("does not emit a toggle button for a reserved empty column", () => {
+    const TocPrepaint = createTocPrepaint({ tocToggle: true });
+    const html = render(
+      <TocPrepaint shouldRenderDefaultToc={false} restoreReservedColumn />,
+    );
     expect(html).toBe("");
   });
 });

@@ -558,6 +558,17 @@ export interface ZudoDocConfig {
    */
   tocToggle?: boolean;
   /**
+   * Reserve the desktop TOC column on ordinary docs that have no eligible
+   * headings, so a headingless doc and a comparable doc with a TOC share the
+   * same article edges from the xl breakpoint up. Geometry only: the empty
+   * page does not render a TOC landmark, list, title, mobile disclosure, or
+   * toggle. A real TOC still renders when this is `false`. Page frontmatter
+   * `reserve_toc_space` overrides this value in either direction. `hide_toc`
+   * and `standalone` suppress both the TOC and the reserved column.
+   * @default true
+   */
+  reserveTocSpace?: boolean;
+  /**
    * Enable click-to-enlarge for content images.
    * @default false
    */

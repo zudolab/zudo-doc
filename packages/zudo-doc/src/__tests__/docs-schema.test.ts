@@ -48,6 +48,7 @@ describe("buildDocsSchema", () => {
       unlisted: false,
       hide_sidebar: false,
       hide_toc: false,
+      reserve_toc_space: false,
       wide: false,
       doc_history: true,
       standalone: false,
@@ -62,6 +63,16 @@ describe("buildDocsSchema", () => {
       updated: "2026-08-23",
     };
     expect(schema.safeParse(fixture).success).toBe(true);
+  });
+
+  it("preserves reserve_toc_space in both directions and rejects non-booleans", () => {
+    const schema = buildDocsSchema();
+    expect(schema.parse({ title: "Hello" }).reserve_toc_space).toBeUndefined();
+    expect(schema.parse({ title: "Hello", reserve_toc_space: false }).reserve_toc_space).toBe(false);
+    expect(schema.parse({ title: "Hello", reserve_toc_space: true }).reserve_toc_space).toBe(true);
+    for (const reserve_toc_space of ["false", "true", 0, null]) {
+      expect(schema.safeParse({ title: "Hello", reserve_toc_space }).success).toBe(false);
+    }
   });
 
   it("preserves inheritance and rejects coerced Copy Markdown values", () => {

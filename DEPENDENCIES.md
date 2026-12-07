@@ -1,6 +1,6 @@
 # Dependency audits
 
-Current workspace state: `@takazudo/zudo-doc`, `@takazudo/zudo-doc-history-server` and `create-zudo-doc` are 15.0.1 in this tree (npm `latest` remains 15.0.0 until this release is published). This tree pins the ZFB 8.1.0 family (peers `^8.1.0`; 7.x is incompatible), zdtp 0.10.1 (optional peer `^0.10.0` only), MCP SDK 1.32.2 and history-server peer floor `^15.0.0`; root and generated-MCP Wrangler is 4.169.1 on `main`; the root `CLAUDE.md` keeps the verified statement. ZFB 8.1.0 adds the opt-in `injectHeadAssets = false` page export on top of 8.0.0, which replaced the global content helpers with the per-request content view and keeps the Linux arm64 npm CLI and CSS carrier (`@takazudo/zfb-linux-arm64-gnu`).
+Current workspace state: `@takazudo/zudo-doc`, `@takazudo/zudo-doc-history-server` and `create-zudo-doc` are 15.0.3 in this tree. The previous release, 15.0.2, was the npm `latest` baseline when the 15.0.3 candidate was prepared. This tree pins the ZFB 8.1.4 family (peers `^8.1.4`; 7.x is incompatible), zdtp 0.10.3 (optional peer `^0.10.0` only), MCP SDK 1.32.2 and history-server peer floor `^15.0.0`; root and generated-MCP Wrangler is 4.170.0; the root `CLAUDE.md` keeps the verified statement. ZFB 8.1.4 keeps rendered pages when public files would overwrite them, including case-only collisions, serves encoded public filenames in preview while preserving middleware queries, and preserves reference links, soft breaks and root-relative links in Markdown and MDX. ZFB 8.1.3 has no package-specific changes. ZFB 8.1.2 gives concrete static routes priority over overlapping SSR routes in development. ZFB 8.1.1 bundles leading `.well-known` routes and serves injected SSR routes in dev. ZFB 8.1.0 added the opt-in `injectHeadAssets = false` page export on top of 8.0.0, which replaced the global content helpers with the per-request content view and keeps the Linux arm64 npm CLI and CSS carrier (`@takazudo/zfb-linux-arm64-gnu`).
 
 Historical adoption checkpoint (2026-11-06, superseded): workspace and generated scaffolds use the published ZFB 5.2.2 family (runtime-only fixes over 5.2.0); package peer floors are `^5.2.2`. Generated Cloudflare projects pin Wrangler 4.158.0. Released as zudo-doc/history-server/create-zudo-doc 9.1.3; earlier version receipts below remain historical. The unreleased workspace and generated scaffolds move ZDTP to 0.9.1 (adds the `data-zdtp-version` shell marker); Node 24 remains the minimum.
 
@@ -252,11 +252,10 @@ installed KaTeX stylesheet before package feature CSS. The lockfile also moves
 KaTeX's Commander dependency to 15.0.1, whose engine requires Node >=22.12.0.
 That minimum alone does not define the supported runtime. As of 2026-10-14,
 [Node's release table](https://nodejs.org/en/about/previous-releases) lists
-Node 24 as LTS (latest 24.22.0) and Node 26 as Current (latest 26.12.0);
-this workspace, initializer and framework package require Node 24 or later
-(`>=24`, with no upper bound since #4614). CI still runs a single Node 24 LTS
-lane (`.nvmrc`). Node 26 is no longer refused by `engines` but is not
-CI-verified. Removing 0.16 support raises the consumer compatibility floor and
+Node 24 as LTS (latest 24.22.0) and Node 26 as Current (latest 26.12.0)
+on that date. This workspace, initializer and framework package now require
+Node.js 26.13.1 or later (`>=26.13.1`, still with no upper bound). CI runs
+that exact version from `.nvmrc`. Removing 0.16 support raises the consumer compatibility floor and
 needs breaking-change release review under stable SemVer; widening the Node
 range is non-breaking.
 No package version is changed or published by this work.

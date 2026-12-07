@@ -1,3 +1,180 @@
+---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.26.0
+        version: 12.26.0
+
+packages:
+
+  '@pnpm/exe.android-arm64@12.26.0':
+    resolution: {integrity: sha512-OY1jWzRb3IfN1Z5+IyILgc9LW7M0z5PGGnqrSS3g5f28Eu1g1eKEVlS8wtBfpn4isxtmmYD8xCIfwXZNpdvsbw==}
+    cpu: [arm64]
+    os: [android]
+
+  '@pnpm/exe.android-x64@12.26.0':
+    resolution: {integrity: sha512-RisG0x6N4iJ0GQ+48BjY83F9vrySNTOzVxvh0r5WMpDZZwvCVLVXYNvuiy/kbLT6Qdeyc6P2JWgWr6wFshY94Q==}
+    cpu: [x64]
+    os: [android]
+
+  '@pnpm/exe.darwin-arm64@12.26.0':
+    resolution: {integrity: sha512-pk0zRMEYZUf63PSn9sc9IQ8tLixHRpAGem34qyKAYtTKELcbufQ2X271MlS6EJbGiciFC21Wea3h3wWBra1vHQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@pnpm/exe.darwin-x64@12.26.0':
+    resolution: {integrity: sha512-anyxq5Ew6iNpXYu2h+jW5WeZMPX/kv7TbHLm9k4rnRIb50MNJJfmaoTEKAdDUrO+ny9I2aF5pN/05RuzWPhdbQ==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@pnpm/exe.freebsd-x64@12.26.0':
+    resolution: {integrity: sha512-IY70n6CTJv3Dv/pez7irOjAFaWWe+vzKqVbiPRnpEGCheIMwc/58as+jnYeRKlCqmyTncTaVRMhXj/JSUvhJFA==}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@pnpm/exe.linux-arm64-musl@12.26.0':
+    resolution: {integrity: sha512-46GKcquLpXDdeE3SwEf9yg76fETb6EdA0k62+nGvJZTS4gzpSGn9Bkf956KusALiJvD+NFhyRn9dE5U+xH0XyA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/exe.linux-arm64@12.26.0':
+    resolution: {integrity: sha512-UrKGXpcTmvm7S8nEMCcJk0nRq/GtuJU+bhYaXtjQ/9nKT9HEINmMLEZJeli9wfgfgr+cWP1hv4SPhgZAOERX/w==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-loong64@12.26.0':
+    resolution: {integrity: sha512-88idddQ+WUIjGX6ypUqci9ZQuDtDGkEyn76FiCYv1p1gtDj5IpuVDYahmOd2cUwyyXZFXs/UklpTjE4fOPLTTA==}
+    cpu: [loong64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-ppc64@12.26.0':
+    resolution: {integrity: sha512-viCV1LiKWKRKG0OXJV0Sgw6kQ5mm2LpAb2oymCSOP6ASM/AY8yBNYCQP9m9kToI7ajhxRNxqG3YZpuSuxs9/3A==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-riscv64@12.26.0':
+    resolution: {integrity: sha512-8t9RG7Hratl//OFCTYSsRWhykfnlMt+yYmpyr9waaZE9rl9YEJjjn4/OH+H3QxkhrAMfJI0DFdw1yWTXQ3CUfw==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-s390x@12.26.0':
+    resolution: {integrity: sha512-dnYk5INg16EfkVIP8+SxznEFmtvAHeZZ/bZauUMKUTicSqzq+9gaNZerNaqMImgcn7RwLRQBgq+YO9mWEDTeSw==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-x64-musl@12.26.0':
+    resolution: {integrity: sha512-erYpcj7GU3NU7++XkszdcCmYSXfED7GqyNJB5Rsfy1vdkO3r82GnAbATibVNITHeLIeJWqcw2Ayf3G2QEiTJKg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@pnpm/exe.linux-x64@12.26.0':
+    resolution: {integrity: sha512-MZiMSTkC8buH3EGfkDootc2WvE/5tUzXhrM6hVcCgDWS7WbU7AefjLAp7hEjBw74E88JXglp7d+A0BSbRt91yA==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.netbsd-x64@12.26.0':
+    resolution: {integrity: sha512-ujMZzueds7rfEMDbvexTaLpFTLBdU01H79yMN28RXfnyLb9rDe8uMGLq2QsvuCfFBL21riaEdK7Yolv93/y5aQ==}
+    cpu: [x64]
+    os: [netbsd]
+
+  '@pnpm/exe.win32-arm64@12.26.0':
+    resolution: {integrity: sha512-CeNctRVkKRRVGGwJ3Nb9hoyh0P/+ULMBmLsfXUw6AE17hEH0kVSiwdbnZqgy7G0EhYmEuIRAEIUnwRUSX377Vw==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@pnpm/exe.win32-x64@12.26.0':
+    resolution: {integrity: sha512-p0x3aUOh+4BHLQvvE8DTpCzOYWe9tWdbiqtUwljCSfkXk/OeWTKDlCqzTd3rxAsZhDQkTIULWeMitJZqkWGt6g==}
+    cpu: [x64]
+    os: [win32]
+
+  pnpm@12.26.0:
+    resolution: {integrity: sha512-W05eCOcD3LyL/gkedH0c9ws0Sdlto5E3sFDLSQTz6qTOPPnkX7CaMpCmTwPY6LNw+VuQ75qTf9APs5+DNINFqQ==}
+    engines: {node: '>=18'}
+    hasBin: true
+
+snapshots:
+
+  '@pnpm/exe.android-arm64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.android-x64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.darwin-arm64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.darwin-x64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.freebsd-x64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-arm64-musl@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-arm64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-loong64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-ppc64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-riscv64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-s390x@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-x64-musl@12.26.0':
+    optional: true
+
+  '@pnpm/exe.linux-x64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.netbsd-x64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.win32-arm64@12.26.0':
+    optional: true
+
+  '@pnpm/exe.win32-x64@12.26.0':
+    optional: true
+
+  pnpm@12.26.0:
+    optionalDependencies:
+      '@pnpm/exe.android-arm64': 12.26.0
+      '@pnpm/exe.android-x64': 12.26.0
+      '@pnpm/exe.darwin-arm64': 12.26.0
+      '@pnpm/exe.darwin-x64': 12.26.0
+      '@pnpm/exe.freebsd-x64': 12.26.0
+      '@pnpm/exe.linux-arm64': 12.26.0
+      '@pnpm/exe.linux-arm64-musl': 12.26.0
+      '@pnpm/exe.linux-loong64': 12.26.0
+      '@pnpm/exe.linux-ppc64': 12.26.0
+      '@pnpm/exe.linux-riscv64': 12.26.0
+      '@pnpm/exe.linux-s390x': 12.26.0
+      '@pnpm/exe.linux-x64': 12.26.0
+      '@pnpm/exe.linux-x64-musl': 12.26.0
+      '@pnpm/exe.netbsd-x64': 12.26.0
+      '@pnpm/exe.win32-arm64': 12.26.0
+      '@pnpm/exe.win32-x64': 12.26.0
+
+---
 lockfileVersion: '9.0'
 
 settings:
@@ -9,11 +186,11 @@ importers:
   .:
     dependencies:
       '@takazudo/zfb':
-        specifier: 8.1.0
-        version: 8.1.0
+        specifier: 8.1.4
+        version: 8.1.4
       '@takazudo/zfb-runtime':
-        specifier: 8.1.0
-        version: 8.1.0(@takazudo/zfb@8.1.0)
+        specifier: 8.1.4
+        version: 8.1.4(@takazudo/zfb@8.1.4)
     devDependencies:
       '@playwright/test':
         specifier: 1.58.2
@@ -29,43 +206,43 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@takazudo/zfb-darwin-arm64@8.1.0':
-    resolution: {integrity: sha512-hy0E5pwmJoeAcRO8eDZm7JQcLEf75Is+9kF8QjSBt/zCPoIvhX3dKT9o1Ky1rD5GAbR84pNd6OFNqowYQB7p7Q==}
+  '@takazudo/zfb-darwin-arm64@8.1.4':
+    resolution: {integrity: sha512-75bF8ZII7eXnU+HzYYgz/4/2By68wYS1XybtSgQZbNBWoaMtCxG3FgjQYSuQ/EJJKzfZzAT4ERKt/NgAaWW5fw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@takazudo/zfb-darwin-x64@8.1.0':
-    resolution: {integrity: sha512-yA5zoV8rYfRQTpLBVSSVYKizMDGPqB4KW78a8n6x9723Yb+wZZzIgtXZRefI+3tRC0lsshtD3mbSUX22f97EgQ==}
+  '@takazudo/zfb-darwin-x64@8.1.4':
+    resolution: {integrity: sha512-ZhHLuIzvamsr68woKq8rZTTSUB6/NpywcYjt4VkmgsCGI5apv3eBt2CV23Z1MfbsJTXoE4n33WtUvd9sezXj+Q==}
     cpu: [x64]
     os: [darwin]
 
-  '@takazudo/zfb-linux-arm64-gnu@8.1.0':
-    resolution: {integrity: sha512-N+njjf8mRjYVF9g8Q2piIxOTkYl/Zy1YmnpLUx48wTm4+RmVvTb26y7ak/n2vZ6jFTLVysSXaMjOOYxhewIMhw==}
+  '@takazudo/zfb-linux-arm64-gnu@8.1.4':
+    resolution: {integrity: sha512-DWLjK8kC9fHi24jr/ja0ukJh9oR4gwP15H+MbPVg6Tx/j/bzjHXlD0BCBw8AQWDl+i/p+2gFji1Vd0kzmlFJZA==}
     cpu: [arm64]
     os: [linux]
 
-  '@takazudo/zfb-linux-x64-gnu@8.1.0':
-    resolution: {integrity: sha512-kvKQFtPcec3+6GXPJLgoUz1rZKt6p9jxcvcALSf37c6Kay5l0410Fv2ujzeoMpqEYBgRUcZwPWUAhBhk4ubogA==}
+  '@takazudo/zfb-linux-x64-gnu@8.1.4':
+    resolution: {integrity: sha512-Zu+YrZjd+SC64knqQU2/Vkfx1uOnnuPVoBy42a4Yk2ZS1bXjHkucKqywI63VVggtsEw3CImHESmBdtAe1+jutw==}
     cpu: [x64]
     os: [linux]
 
-  '@takazudo/zfb-runtime@8.1.0':
-    resolution: {integrity: sha512-QbU4zBWiA1eUoZBhCRBPvY1a0PYQYCbs3LnhiQjaF4UYMXNlvKUT/6KXZX1GRfcZzaU38vm+qspb/nNbGBDY8A==}
+  '@takazudo/zfb-runtime@8.1.4':
+    resolution: {integrity: sha512-X9050E+FUIwnHCu5bhnzBJFQiD9jpEXEFKoHs8DvGUIt2BCZPTpYI/ZGNF62TcXMyqYA3XjQDYCIPiC+DxuqBw==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
     peerDependencies:
-      '@takazudo/zfb': 8.1.0
+      '@takazudo/zfb': 8.1.4
 
-  '@takazudo/zfb-slugify@8.1.0':
-    resolution: {integrity: sha512-MhLPVBam8gU1n10PZO0uCwfnlxbe/dzGQB6h8d8cYhSxFVbCXyzJdfTJFbSk2TqUa1EEB6DrOtKUNvTa2yg7pg==}
+  '@takazudo/zfb-slugify@8.1.4':
+    resolution: {integrity: sha512-CEmy/Iv1sFK744CBg+K95+0u3T3DheCoW+81/L3aho0sMFva+piL/fB9S5ySa+YVNRFdba2FhNZgV9ThrhCwmA==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
 
-  '@takazudo/zfb-win32-x64-msvc@8.1.0':
-    resolution: {integrity: sha512-y/x5ryITzzML2tXsmItA3nRscSGWPv7FE0LT71RU/vtd+UCYIyFhg9XgIxIyB/fXpc7YH7Oeq9ECSHBeaxPBxQ==}
+  '@takazudo/zfb-win32-x64-msvc@8.1.4':
+    resolution: {integrity: sha512-lsjb1CWN5fdegahizsvO8mpuRBb3dLK4tAVqVkFMleA3YnOYoMAWRFQ3S53FSz/PCjpjO+wO4k2GjgbeyaNxsw==}
     cpu: [x64]
     os: [win32]
 
-  '@takazudo/zfb@8.1.0':
-    resolution: {integrity: sha512-Dvl47+jlvf9S3bWDs9n3kaKHsm7Bx14tmjAXWnmY0KbOJrpT80XKRMCDLqESV/cxJu+EE7Rqb8CMwPJ7SluAfg==}
+  '@takazudo/zfb@8.1.4':
+    resolution: {integrity: sha512-3YSXrSQW0ysiYdKHdMtkLr2Q+i19fh8/Nmu1vi+TCtojBPNZ5aipIH2M7XaTMJbwAzhDWl8XvBx3OuMQF3EolQ==}
     engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
     hasBin: true
 
@@ -74,8 +251,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  hono@4.13.13:
-    resolution: {integrity: sha512-CQ46U0ZkAGmbT/4UxdzzGJpacP2IeKgY4a5/tOI9AABbpOMfK739wfDXmv1usCk+3RkKj1hQy4/fjhiwa2xlrA==}
+  hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
     engines: {node: '>=16.9.0'}
 
   playwright-core@1.58.2:
@@ -99,42 +276,42 @@ snapshots:
     dependencies:
       playwright: 1.58.2
 
-  '@takazudo/zfb-darwin-arm64@8.1.0':
+  '@takazudo/zfb-darwin-arm64@8.1.4':
     optional: true
 
-  '@takazudo/zfb-darwin-x64@8.1.0':
+  '@takazudo/zfb-darwin-x64@8.1.4':
     optional: true
 
-  '@takazudo/zfb-linux-arm64-gnu@8.1.0':
+  '@takazudo/zfb-linux-arm64-gnu@8.1.4':
     optional: true
 
-  '@takazudo/zfb-linux-x64-gnu@8.1.0':
+  '@takazudo/zfb-linux-x64-gnu@8.1.4':
     optional: true
 
-  '@takazudo/zfb-runtime@8.1.0(@takazudo/zfb@8.1.0)':
+  '@takazudo/zfb-runtime@8.1.4(@takazudo/zfb@8.1.4)':
     dependencies:
-      '@takazudo/zfb': 8.1.0
-      hono: 4.13.13
+      '@takazudo/zfb': 8.1.4
+      hono: 4.13.23
 
-  '@takazudo/zfb-slugify@8.1.0': {}
+  '@takazudo/zfb-slugify@8.1.4': {}
 
-  '@takazudo/zfb-win32-x64-msvc@8.1.0':
+  '@takazudo/zfb-win32-x64-msvc@8.1.4':
     optional: true
 
-  '@takazudo/zfb@8.1.0':
+  '@takazudo/zfb@8.1.4':
     dependencies:
-      '@takazudo/zfb-slugify': 8.1.0
+      '@takazudo/zfb-slugify': 8.1.4
     optionalDependencies:
-      '@takazudo/zfb-darwin-arm64': 8.1.0
-      '@takazudo/zfb-darwin-x64': 8.1.0
-      '@takazudo/zfb-linux-arm64-gnu': 8.1.0
-      '@takazudo/zfb-linux-x64-gnu': 8.1.0
-      '@takazudo/zfb-win32-x64-msvc': 8.1.0
+      '@takazudo/zfb-darwin-arm64': 8.1.4
+      '@takazudo/zfb-darwin-x64': 8.1.4
+      '@takazudo/zfb-linux-arm64-gnu': 8.1.4
+      '@takazudo/zfb-linux-x64-gnu': 8.1.4
+      '@takazudo/zfb-win32-x64-msvc': 8.1.4
 
   fsevents@2.3.2:
     optional: true
 
-  hono@4.13.13: {}
+  hono@4.13.23: {}
 
   playwright-core@1.58.2: {}
 

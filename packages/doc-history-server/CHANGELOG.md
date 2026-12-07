@@ -4,6 +4,20 @@ All notable changes to `@takazudo/zudo-doc-history-server` are documented in thi
 
 The format is based on Keep a Changelog, and release notes are generated from the changelog MDX pages.
 
+## [Unreleased]
+
+### Breaking Changes
+
+- `engines.node` is `>=26.13.1`, matching `@takazudo/zudo-doc`.
+
+## [15.0.3] - 2026-12-02
+
+- No package-specific changes.
+
+## [15.0.2] - 2026-12-01
+
+- No package-specific changes.
+
 ## [15.0.1] - 2026-11-30
 
 ### Other Changes

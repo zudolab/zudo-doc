@@ -1,5 +1,10 @@
 ---
 title: Unreleased
 description: 次のリリースに向けた変更。
-sidebar_position: 1071
+sidebar_position: 1073
 ---
+
+### Breaking Changes
+
+- 初期化ツールと生成するプロジェクトは Node.js 26.13.1 以降が必要です。生成される `package.json` は `engines.node` に `>=26.13.1` を宣言します。
+- 生成する pnpm 設定は `pnpm-workspace.yaml` にあります。インストールスクリプトの許可は `allowBuilds` です。`trustPolicyExclude` に `undici-types@6.21.0` を列挙します。生成するプロジェクトに `.npmrc` は含まれません。

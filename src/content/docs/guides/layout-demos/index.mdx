@@ -6,4 +6,6 @@ sidebar_position: 100
 
 Live examples of different layout configurations using the `hide_sidebar`, `hide_toc`, and `wide` frontmatter options.
 
+A doc with no eligible headings reserves the desktop TOC column by default, so its article lines up with a page that has a TOC. [`hide_toc: true`](../frontmatter.mdx#fields-hide_toc) removes that column even when the page has headings. [`reserve_toc_space: false`](../frontmatter.mdx#fields-reserve_toc_space) is the page opt-out for a headingless doc, and [`reserve_toc_space: true`](../frontmatter.mdx#fields-reserve_toc_space) keeps the column when the project set [`reserveTocSpace: false`](../configuration.mdx#site-settings-reservetocspace). `wide` is the outer content width and does not replace the column. Upgrading projects pick up the reserved column unless they opt out.
+
 <CategoryNav category="guides/layout-demos" />

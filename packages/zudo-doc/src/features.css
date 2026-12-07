@@ -381,12 +381,15 @@ html[data-sidebar-hidden] .zd-doc-content-band[data-zd-wide] {
  * preserveHtmlAttrs), so EVERY hidden-state rule below is scoped to the
  * default-TOC path (`.zd-toc-col` descendants / `:has(> .zd-toc-col)`) — an
  * unscoped rule would collapse/squish a *custom* Toc reached after hiding the
- * default TOC on another page.
+ * default TOC on another page. A headingless doc that reserves the column
+ * uses the same `.zd-toc-col` hook with no TOC inside, so the width, the
+ * gap, and the collapsed preference match a page that renders the TOC.
  * ======================================== */
 
 @media (min-width: 1280px) {
   .zd-toc-col {
     width: var(--zdc-toc-width, 280px); /* explicit — auto→0 does not interpolate */
+    flex-shrink: 0; /* an empty reserved column must not shrink below the TOC width */
     overflow: clip; /* NOT hidden: hidden creates a scroll container and breaks the nav's sticky */
     transition: width var(--zd-transition-slow) ease-in-out;
   }

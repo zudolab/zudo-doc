@@ -108,6 +108,14 @@ export interface DocPageShellProps {
   hideSidebar?: boolean;
   /** Whether to hide the TOC (entry frontmatter). */
   hideToc?: boolean;
+  /**
+   * Resolved author preference for reserving the desktop TOC column when
+   * this page has no eligible headings
+   * (`page.reserve_toc_space ?? project.reserveTocSpace ?? true`).
+   * Omitted means the package default, `true`. `hide_toc` / `standalone`
+   * still suppress the column through `hideToc`.
+   */
+  reserveTocSpace?: boolean;
   /** Whether to widen the content band to the wide layout (entry frontmatter `wide`). */
   contentWide?: boolean;
 
@@ -285,6 +293,7 @@ export function createDocPageShell<S extends Settings = Settings>(
       sidebarPersistKey,
       hideSidebar,
       hideToc,
+      reserveTocSpace,
       contentWide,
       currentPath,
       currentVersion,
@@ -308,10 +317,19 @@ export function createDocPageShell<S extends Settings = Settings>(
     const tocTitle = getTocTitle(locale);
     const transportHeadings = normalizeIslandData(headings);
     const shouldRenderToc = !hideToc && headings.length > 0;
-    // Gate shared with the toc-prepaint factories (head script + afterSidebar
-    // toggle island): true only when the page renders the package's OWN
-    // default TOC, never a custom hostBindings.Toc override.
+    // Real default TOC, kept separate from the empty-column geometry below.
+    // A custom hostBindings.Toc is not the package column: `data-toc-hidden`
+    // must not collapse it, and an empty page must not gain a second rail.
     const shouldRenderDefaultToc = shouldRenderToc && !customTocIsPresent;
+    // Author preference, then the package default. A custom Toc slot opts
+    // the whole site out of the package column, including empty pages.
+    const authorReservesTocSpace =
+      (reserveTocSpace ?? true) && !customTocIsPresent;
+    // Geometry only. hide_toc / standalone arrive as hideToc and suppress
+    // both the real TOC and this spacer. Eligible headings take the real
+    // TOC path above even when the author preference is false.
+    const reservesEmptyColumn =
+      authorReservesTocSpace && !hideToc && headings.length === 0;
     // A host Toc delivered through chromeBindingsModule is an
     // SSR-presentational callable: the virtual module is intentionally outside
     // zfb's island scanner graph. Only the statically imported package default
@@ -377,10 +395,15 @@ export function createDocPageShell<S extends Settings = Settings>(
                 Gated identically to the afterSidebar toggle Island below. */}
             <SidebarVisibilityPrepaint hideSidebar={hideSidebar} />
             {/* Pre-paint TOC-visibility restore — must sit in <head> so it
-                runs before the .zd-toc-col TOC column is painted, mirroring
-                the sidebar's #2571 fix. Gated identically to the afterSidebar
-                toggle Island below via shouldRenderDefaultToc. */}
-            <TocVisibilityPrepaint shouldRenderDefaultToc={shouldRenderDefaultToc} />
+                runs before a .zd-toc-col (real TOC or reserved empty column)
+                is painted. The toggle button stays on the real default TOC
+                only; a reserved column still needs the stored preference so
+                a reload matches a client-side transition. tocToggle off
+                skips the script, so stale storage cannot hide the column. */}
+            <TocVisibilityPrepaint
+              shouldRenderDefaultToc={shouldRenderDefaultToc}
+              restoreReservedColumn={reservesEmptyColumn}
+            />
           </>
         }
         lang={locale}
@@ -388,6 +411,7 @@ export function createDocPageShell<S extends Settings = Settings>(
         noindex={settings.noindex}
         hideSidebar={hideSidebar}
         hideToc={hideToc}
+        reserveTocSpace={authorReservesTocSpace}
         contentWide={contentWide}
         navSection={navSection}
         headings={headings}

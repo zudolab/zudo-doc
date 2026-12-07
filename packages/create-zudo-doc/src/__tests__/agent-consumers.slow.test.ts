@@ -439,6 +439,8 @@ describe("packed generated agent consumers", () => {
     const project = await build(name, ["agentExport", "llmsTxt"], "en", ["ja"], base);
     const configPath = path.join(project, "zfb.config.ts");
     const packagePath = path.join(project, "package.json");
+    const buildApprovalsPath = path.join(project, "pnpm-workspace.yaml");
+    const originalBuildApprovals = await fs.readFile(buildApprovalsPath, "utf8");
     const authoredConfig = (await fs.readFile(configPath, "utf8"))
       .replace("zudoDoc({", 'zudoDoc({\n    siteUrl: "https://docs.example.test",');
     await fs.writeFile(configPath, authoredConfig);
@@ -480,9 +482,15 @@ describe("packed generated agent consumers", () => {
     const wrangler = await fs.readJson(path.join(reference, "wrangler.jsonc"));
     wrangler.name = name;
     await fs.writeJson(path.join(project, "wrangler.jsonc"), wrangler, { spaces: 2 });
+    // The fixture has untouched scaffold defaults. Its MCP reference also
+    // carries the existing sharp and workerd build approvals.
+    await fs.copyFile(path.join(reference, "pnpm-workspace.yaml"), buildApprovalsPath);
     const originalIgnore = await fs.readFile(path.join(project, ".gitignore"), "utf8");
     await fs.writeFile(path.join(project, ".gitignore"), `${originalIgnore}\n.wrangler/\n`);
     installScaffoldedDeps(project, false, { manifestEdited: true });
+
+    const installedPackage = await fs.realpath(path.join(project, "node_modules/@takazudo/zudo-doc"));
+    expect(installedPackage).toContain("@takazudo+zudo-doc@file+");
 
     // Positive omission control: the adapter build succeeds but prerendered
     // HTML is flat, so literal Wrangler assets lack the base-prefixed page.
@@ -498,6 +506,32 @@ describe("packed generated agent consumers", () => {
     try {
       const proof = manifest.documents.find((document: any) => document.title === "Agent Proof");
       await assertLocalAssets(origin, base, proof);
+      const catalogPath = "/.well-known/ai-catalog.json";
+      const catalog = await fetch(`${origin}${catalogPath}`);
+      if (base) {
+        expect(catalog.status).toBe(404);
+        await catalog.body?.cancel();
+        const prefixed = await fetch(`${origin}${base}${catalogPath}`);
+        expect(prefixed.status).toBe(404);
+        await prefixed.body?.cancel();
+      } else {
+        expect(catalog.status).toBe(200);
+        expect(catalog.headers.get("content-type")).toBe("application/ai-catalog+json");
+        expect(await catalog.json()).toMatchObject({
+          specVersion: "1.0",
+          host: { identifier: "docs.example.test", documentationUrl: "https://docs.example.test/" },
+          entries: [{
+            identifier: "urn:air:docs.example.test:mcp:docs",
+            type: "application/mcp-server-card+json",
+            url: "https://docs.example.test/mcp/server-card",
+          }],
+        });
+        for (const segment of ["ja", "other", "plain"]) {
+          const lookalike = await fetch(`${origin}/${segment}/ai-catalog.json`);
+          expect(lookalike.status, segment).toBe(404);
+          await lookalike.body?.cancel();
+        }
+      }
       expect(await (await fetch(`${origin}${base}/authored-postbuild.txt`)).text()).toBe("preserved");
       for (const url of [`${base}/llms.txt`, `${base}/agent/v1/manifest.json`, manifest.searchIndex.url,
         proof.markdownUrl, manifest.items.find((item: any) => item.pageId === proof.id).artifactUrl]) {
@@ -541,6 +575,7 @@ describe("packed generated agent consumers", () => {
     await fs.remove(path.join(project, "wrangler.jsonc"));
     await fs.remove(path.join(project, "scripts/stage-cloudflare-base.mjs"));
     await fs.writeFile(path.join(project, ".gitignore"), originalIgnore);
+    await fs.writeFile(buildApprovalsPath, originalBuildApprovals);
     installScaffoldedDeps(project, false, { manifestEdited: true });
     runOrThrow("pnpm build", project, { SKIP_DOC_HISTORY: "1" });
     const restored = await artifacts(project, base.slice(1));

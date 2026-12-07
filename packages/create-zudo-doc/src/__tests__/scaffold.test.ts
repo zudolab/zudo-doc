@@ -134,16 +134,17 @@ describe("locale validation happens before scaffold I/O", () => {
 // The locked manifest (#2653 Decision 4 / #2660 completion comment).
 // ---------------------------------------------------------------------------
 
-/** The locked ~21-file barebone (EN-only) manifest. Grew from 12 to 13 with
+/** The locked ~20-file barebone (EN-only) manifest. Grew from 12 to 13 with
  *  pnpm-workspace.yaml (#2923 — disables pnpm 11's minimumReleaseAge gate),
  *  then from 13 to 17 with the default public/ favicon set (#3186), to
  *  18 with the generated-project link checker (#3552), and to 21 with the
  *  editorial policy (AUTHORING.md) and its README.md / AGENTS.md entry
- *  points — an intended contract change: every scaffold, with every
- *  optional feature off, carries one real policy file and three pointers. */
+ *  points. pnpm 12 reads project settings from pnpm-workspace.yaml, so the
+ *  generated .npmrc is gone and the barebone set is 20 files. Every scaffold,
+ *  with every optional feature off, carries one real policy file and three
+ *  pointers. */
 const BAREBONE_MANIFEST = [
   ".gitignore",
-  ".npmrc",
   "AGENTS.md",
   "AUTHORING.md",
   "CLAUDE.md",
@@ -201,7 +202,7 @@ const ALL_FEATURES = [
   "noindex",
 ];
 
-describe("scaffold — barebone manifest (locked 21-file shape, #2653 Decision 4)", () => {
+describe("scaffold — barebone manifest (locked 20-file shape, #2653 Decision 4)", () => {
   let files: string[];
 
   beforeAll(async () => {
@@ -214,7 +215,7 @@ describe("scaffold — barebone manifest (locked 21-file shape, #2653 Decision 4
     await fs.remove(dir);
   });
 
-  it("emits EXACTLY the 21 locked-manifest files — no more, no less", () => {
+  it("emits EXACTLY the 20 locked-manifest files — no more, no less", () => {
     expect(files).toEqual(BAREBONE_MANIFEST);
   });
 });
@@ -1212,7 +1213,7 @@ describe("scaffold — changelog feature", () => {
 });
 
 describe("scaffold — every-feature manifest is exactly base + the documented per-feature deltas", () => {
-  it("all-on scaffold emits exactly the expected 35-file set", async () => {
+  it("all-on scaffold emits exactly the expected 34-file set", async () => {
     await scaffold({
       ...baseChoices,
       projectName: "test-all-on",
@@ -1227,7 +1228,6 @@ describe("scaffold — every-feature manifest is exactly base + the documented p
       ".claude/skills/zudo-doc-version-bump/SKILL.md",
       ".claude/skills/zudo-doc-writing/SKILL.md",
       ".gitignore",
-      ".npmrc",
       "AGENTS.md",
       "AUTHORING.md",
       "CLAUDE.md",
@@ -1506,11 +1506,15 @@ describe("scaffold — .gitignore base blocks", () => {
   });
 });
 
-describe("scaffold — .npmrc", () => {
-  it("exempts undici-types from the pnpm trust-downgrade policy", async () => {
+describe("scaffold — pnpm trust exclusion", () => {
+  it("exempts undici-types from the pnpm trust-downgrade policy in pnpm-workspace.yaml", async () => {
     await scaffold(baseChoices);
-    const npmrc = await fs.readFile(projectPath("test-doc", ".npmrc"), "utf-8");
-    expect(npmrc).toBe("trust-policy-exclude[]=undici-types@6.21.0\n");
+    expect(await fs.pathExists(projectPath("test-doc", ".npmrc"))).toBe(false);
+    const workspace = await fs.readFile(
+      projectPath("test-doc", "pnpm-workspace.yaml"),
+      "utf-8",
+    );
+    expect(workspace).toContain("trustPolicyExclude:\n  - undici-types@6.21.0\n");
   });
 });
 
@@ -1524,7 +1528,7 @@ describe("scaffold — pnpm-workspace.yaml (#2923)", () => {
     expect(workspaceYaml).toContain("minimumReleaseAge: 0");
   });
 
-  it("is emitted regardless of the chosen package manager (matches the .npmrc block's unconditional emission)", async () => {
+  it("is emitted regardless of the chosen package manager", async () => {
     await scaffold({ ...baseChoices, projectName: "test-npm-pm", packageManager: "npm" });
     const workspaceYaml = await fs.readFile(
       projectPath("test-npm-pm", "pnpm-workspace.yaml"),
@@ -1858,7 +1862,7 @@ describe("scaffold — CLAUDE.md generation", () => {
     expect(withDocHistory).toContain(
       "UNPUBLISHED local commits — to anyone on the LAN via the `/doc-history/*` proxy",
     );
-    expect(withDocHistory).toContain("pnpm run dev:zfb -- <flags>");
+    expect(withDocHistory).toContain("pnpm run dev:zfb <flags>");
 
     await scaffold(baseChoices);
     const without = await fs.readFile(
@@ -1871,6 +1875,28 @@ describe("scaffold — CLAUDE.md generation", () => {
     expect(without).not.toContain("dev:network");
     expect(without).not.toContain("Trusted networks only");
   });
+
+  it.each([
+    ["npm", "npm run dev:zfb -- <flags>"],
+    ["yarn", "yarn run dev:zfb <flags>"],
+    ["bun", "bun run dev:zfb <flags>"],
+  ] as const)(
+    "documents how to pass zfb flags with %s",
+    async (packageManager, command) => {
+      const projectName = `test-claudemd-flags-${packageManager}`;
+      await scaffold({
+        ...baseChoices,
+        projectName,
+        packageManager,
+        features: ["docHistory"],
+      });
+      const content = await fs.readFile(
+        projectPath(projectName, "CLAUDE.md"),
+        "utf-8",
+      );
+      expect(content).toContain(`\`${command}\``);
+    },
+  );
 
   it("documents the docSources watcher in the dev commands when a source is configured", async () => {
     await scaffold({
@@ -1916,13 +1942,13 @@ describe("scaffold — generated package.json", () => {
     });
   });
 
-  it("emits the Node 24 engine floor without an upper bound", async () => {
+  it("emits the Node 26.13.1 engine floor without an upper bound", async () => {
     await scaffold(baseChoices);
     const pkg = await fs.readJson(projectPath("test-doc", "package.json"));
-    expect(pkg.engines).toEqual({ node: ">=24" });
+    expect(pkg.engines).toEqual({ node: ">=26.13.1" });
   });
 
-  it("seeds the installation doc with the Node 24 LTS floor, both locales", async () => {
+  it("seeds the installation doc with the Node 26.13.1 floor, both locales", async () => {
     await scaffold({
       ...baseChoices,
       projectName: "test-node-floor",
@@ -1935,7 +1961,7 @@ describe("scaffold — generated package.json", () => {
       ),
       "utf-8",
     );
-    expect(en).toContain("**Node.js 24 LTS** or later");
+    expect(en).toContain("**Node.js 26.13.1** or later");
     expect(en).not.toContain("Node.js 18");
     const ja = await fs.readFile(
       projectPath(
@@ -1944,7 +1970,7 @@ describe("scaffold — generated package.json", () => {
       ),
       "utf-8",
     );
-    expect(ja).toContain("**Node.js 24 LTS** 以降");
+    expect(ja).toContain("**Node.js 26.13.1** 以降");
     expect(ja).not.toContain("Node.js 18");
   });
 
@@ -1989,7 +2015,7 @@ describe("scaffold — generated package.json", () => {
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBeUndefined();
     expect(pkg.devDependencies.wrangler).toBeUndefined();
     const workspace = await fs.readFile(projectPath("test-doc", "pnpm-workspace.yaml"), "utf8");
-    expect(workspace).toContain("onlyBuiltDependencies:\n  - esbuild\n");
+    expect(workspace).not.toContain("onlyBuiltDependencies");
     expect(workspace).toContain("allowBuilds:\n  esbuild: true\n");
     expect(workspace).not.toContain("workerd");
     expect(pkg.dependencies["@takazudo/zfb-md-wasm"]).toBe(
@@ -2078,9 +2104,9 @@ describe("scaffold — generated package.json", () => {
       ROOT_ZFB_PINS["@takazudo/zfb-adapter-cloudflare"],
     );
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBe("1.32.2");
-    expect(pkg.devDependencies.wrangler).toBe("4.169.1");
+    expect(pkg.devDependencies.wrangler).toBe("4.170.0");
     const workspace = await fs.readFile(path.join(project, "pnpm-workspace.yaml"), "utf8");
-    expect(workspace).toContain("onlyBuiltDependencies:\n  - esbuild\n  - workerd\n  - sharp\n");
+    expect(workspace).not.toContain("onlyBuiltDependencies");
     expect(workspace).toContain("allowBuilds:\n  esbuild: true\n  workerd: true\n  sharp: true\n");
     expect(pkg.scripts["preview:worker"]).toBe("wrangler dev");
     expect(pkg.scripts.build).toBe("zfb build && node scripts/stage-cloudflare-base.mjs");
@@ -2258,7 +2284,7 @@ describe("scaffold — generated package.json", () => {
       features: ["designTokenPanel"],
     });
     const pkg = await fs.readJson(projectPath("test-doc-dtp", "package.json"));
-    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.10.1");
+    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.10.3");
     // zdtp 0.9.0 has no Preact dependency, and the project does not declare one.
     expect(pkg.dependencies["preact"]).toBeUndefined();
   });
@@ -2653,6 +2679,8 @@ describe("scaffold — settings-drift guard: generator-known fields must cover e
       aiChatGlobalDailyLimit: "no CLI/prompt surface yet — companion to aiAssistant",
       tocMinDepth: "no CLI/prompt surface yet — package default is correct for all scaffolds",
       tocMaxDepth: "no CLI/prompt surface yet — package default is correct for all scaffolds",
+      reserveTocSpace:
+        "no CLI/prompt surface — package default true reserves the desktop TOC column on headingless docs; hand-edit zfb.config.ts post-scaffold to opt out",
       searchMaxBodyLength: "no CLI/prompt surface yet — package default is correct for all scaffolds",
       frontmatterPreview: "no CLI/prompt surface yet — hand-edit post-scaffold",
       assetViewerIndexing: "no CLI/prompt surface yet — hand-edit post-scaffold; each output is independently opt-in",

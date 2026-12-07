@@ -102,16 +102,18 @@ cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflar
 
 後のリリースを使う場合は`6.0.0`をインストール済みバージョンに置き換えます。参照プロジェクトの`package.json`と`wrangler.jsonc`を確認し、ヘルパーだけをコピーして、デプロイ設定は既存プロジェクトに統合します。同じヘルパーパスが存在する場合は上書きせず比較してください。検証が終わるまで参照プロジェクトを残します。これにより、作成済みの設定を置き換えずに、バージョンに合ったビルド処理を入手できます。
 
-参照プロジェクトに記載されたMCP依存関係をインストールします。現在対応する組み合わせは次のとおりです。
+インストール前に、参照プロジェクトの `pnpm-workspace.yaml` にある `workerd` と `sharp` のビルド許可を既存の設定に追加します。既存の許可は保持してください。pnpm 11 以降は、その許可を `allowBuilds` に書きます。
+
+使用中のリリースに対応する参照プロジェクトからMCP依存関係をインストールします。すでに ZFB 8.1.4 を使用しているプロジェクトでは次のコマンドを実行します。
 
 ```bash
-pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.0
-pnpm add -D wrangler@4.169.1
+pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.1.4
+pnpm add -D wrangler@4.170.0
 ```
 
-Wrangler 4.169.1 は MCP スキャフォールド専用のピンです。MCP を有効にしない Cloudflare プロジェクトには入りません。`@cloudflare/workers-types` 5.20261124.1 はこのリポジトリのワークスペース devDependency であり、生成される `package.json` に書き込まれるピンではありません。アダプターモードの `zfb preview` は Wrangler 4.85.0 を下限として扱い、それより新しい版はテスト済みベースラインを上回るとログして続行します。
+Wrangler 4.170.0 は MCP スキャフォールド専用のピンです。MCP を有効にしない Cloudflare プロジェクトには入りません。`@cloudflare/workers-types` 5.20261129.1 はこのリポジトリのワークスペース devDependency であり、生成される `package.json` に書き込まれるピンではありません。アダプターモードの `zfb preview` は Wrangler 4.85.0 を下限として扱い、それより新しい版はテスト済みベースラインを上回るとログして続行します。
 
-アダプターはプロジェクトが対応するzfbバージョンに合わせます。既存の`zudoDoc({ ... })`内で、他の設定を維持して次のフィールドを有効にします。
+以前のリリースでは、そのリリースの参照プロジェクトに記載されたバージョンを使用します。ZFB 8.1.4 へ更新するときは、`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、Cloudflare アダプターを一緒に更新します。既存の`zudoDoc({ ... })`内で、他の設定を維持して次のフィールドを有効にします。
 
 ```ts
 agentExport: true,
@@ -163,7 +165,7 @@ adapter: "@takazudo/zfb-adapter-cloudflare",
 
 1. `build`から追加した`&& node scripts/stage-cloudflare-base.mjs`だけを削除し、元のコマンドと後処理を保持します。不要になったヘルパーを削除します。
 2. MCP専用のpreview/deployスクリプトと`wrangler.jsonc`を削除します。共有していた場合はMCP用の追加部分だけを削除します。`.wrangler/`のignore指定は、残るツールが使わない場合だけ削除します。
-3. `pnpm remove @modelcontextprotocol/sdk @takazudo/zfb-adapter-cloudflare wrangler`は、残るすべての機能で使わない依存関係に対してだけ実行します。共有するアダプター、SDK、デプロイツールは保持します。
+3. `pnpm remove @modelcontextprotocol/sdk @takazudo/zfb-adapter-cloudflare wrangler`は、残るすべての機能で使わない依存関係に対してだけ実行します。共有するアダプター、SDK、デプロイツールは保持します。他の機能が必要とするビルド許可は保持します。不要になった場合は、MCP の有効化時に追加した許可を削除します。
 4. `pnpm build`を実行します。完全な静的出力にはMCPルートと`dist/_worker.js`がなく、マニフェスト、項目JSON、ページごとのMarkdownが`dist/<base>/agent/v1/`配下に残ることを確認します。有効なllmsファイルは`dist/llms.txt`と`dist/<locale>/llms.txt`に戻り、リンクには正規オリジンとbaseが保持されます。静的ページ、llmsファイル、ブラウザーアセットには、静的ホストの通常のbase配置方式を使います。削除したヘルパーはWrangler専用です。既存の静的ホスト公開手順で再ビルドした出力を公開し、古いWorkerデプロイを置き換えてエンドポイントを公開しなくします。
 
 MCPの無効化だけでは、公開静的コーパスは削除されません。それも不要な場合は`agentExport`を別途無効にして再ビルドし、公開成果物を置き換えて古い`/agent/v1/`ファイルを削除します。独立した`llmsTxt`設定はドキュメントを公開し続ける場合があります。その公開も不要なら無効にしてください。

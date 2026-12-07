@@ -112,6 +112,10 @@ export function buildDocsSchema(opts?: BuildDocsSchemaOptions) {
       unlisted: z.boolean().optional(),
       hide_sidebar: z.boolean().optional(),
       hide_toc: z.boolean().optional(),
+      // Desktop column reservation for a doc with no eligible TOC headings.
+      // Omitted inherits `reserveTocSpace` (default true). Explicit false is
+      // preserved, and true overrides a project-level false.
+      reserve_toc_space: z.boolean().optional(),
       wide: z.boolean().optional(),
       doc_history: z.boolean().optional(),
       standalone: z.boolean().optional(),

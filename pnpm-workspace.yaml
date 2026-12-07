@@ -1,2 +1,41 @@
 packages:
   - "packages/*"
+
+# pnpm 12 reads project settings from this file. .npmrc is auth and registry only.
+autoInstallPeers: true
+
+# Provenance downgrade guard. `no-downgrade` is enforced during dependency
+# resolution and is inert under --frozen-lockfile. Exempt a flagged transitive
+# dependency with trustPolicyExclude rather than turning the guard off.
+trustPolicy: no-downgrade
+# pnpm 12 rejects the pnpm 10 lockfile entries for these optional platform
+# packages as a trust downgrade. The tarball integrity matches the registry;
+# the exclusion is the exact 8.1.4 release so a later version is reviewed again.
+trustPolicyExclude:
+  - "@takazudo/zfb-darwin-arm64@8.1.4"
+  - "@takazudo/zfb-darwin-x64@8.1.4"
+
+# zfb-adapter-cloudflare's emitted bundle resolves miniflare by walking from
+# the bundle path and the workspace root. Hoist it so that lookup succeeds
+# under pnpm's isolated node_modules layout.
+publicHoistPattern:
+  - miniflare
+
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  workerd: true
+  # msw ships a postinstall that pnpm 10 ignored because it was outside
+  # onlyBuiltDependencies. Keep that script off.
+  msw: false
+
+overrides:
+  entities: "9.0.0"
+  esbuild: "^0.28.2"
+  picomatch: ">=4.0.4"
+  postcss: ">=8.5.23"
+  "yaml@2": ">=2.9.1 <3"
+  "brace-expansion@5": ">=5.0.12 <6"
+  "fast-uri@3": ">=3.1.9 <4"
+  "hono@4": ">=4.13.7 <5"
+  "nanoid@3": ">=3.3.18 <4"

@@ -20,7 +20,6 @@ import type { ZfbBuildHookContext, ZfbDevMiddlewareContext, ZfbPlugin } from "@t
 import type { SearchIndexBuildOptions, SearchIndexConfig } from "./internal/search-index/index.js";
 import { emitSearchIndex, createSearchIndexDevMiddleware } from "./internal/search-index/index.js";
 import { connectToZfbHandler } from "./connect-adapter.js";
-import { getBasePrefix } from "./plugin-utils.js";
 
 const plugin: ZfbPlugin = {
   name: "search-index",
@@ -46,16 +45,8 @@ const plugin: ZfbPlugin = {
         projectRoot: ctx.projectRoot,
       },
     );
-    // zfb's `register(path, handler)` matches against the FULL request
-    // URL (no base-stripping). For a non-root base (e.g. "/my-docs/"),
-    // requests arrive as `/my-docs/search-index.json`, so we register
-    // the full base-prefixed route. For base="/", the prefix is empty
-    // and the route is `/search-index.json` as expected. The v2
-    // middleware itself is base-tolerant (matches via
-    // `endsWith("/search-index.json")`), so it does not need a
-    // separate base-stripping pass.
-    const basePrefix = getBasePrefix(ctx.options["base"]);
-    ctx.register(`${basePrefix}/search-index.json`, connectToZfbHandler(middleware));
+    // ZFB mounts project-relative registrations under the configured site base.
+    ctx.register("/search-index.json", connectToZfbHandler(middleware));
   },
 };
 

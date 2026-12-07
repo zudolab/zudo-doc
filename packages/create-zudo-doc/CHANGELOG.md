@@ -6,6 +6,29 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- The initializer and generated projects require Node.js 26.13.1 or later. Generated `package.json` files declare `engines.node` as `>=26.13.1`.
+- Generated pnpm settings live in `pnpm-workspace.yaml`. Install scripts are approved with `allowBuilds`. `trustPolicyExclude` lists `undici-types@6.21.0`. A generated project no longer includes `.npmrc`.
+
+## [15.0.3] - 2026-12-02
+
+### Bug Fixes
+
+- Generated instructions pass zfb flags with the separator each package manager requires. npm uses `npm run dev:zfb -- <flags>`. pnpm, Yarn and Bun pass the flags directly. (#4864)
+
+### Other Changes
+
+- New projects pin the ZFB family to 8.1.4: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected.
+- New projects with the design token panel enabled pin ZDTP 0.10.3.
+
+## [15.0.2] - 2026-12-01
+
+### Other Changes
+
+- New projects pin the ZFB family to 8.1.2. The MCP preset also pins Wrangler 4.170.0.
+- New projects with the design token panel enabled pin ZDTP 0.10.2.
+
 ## [15.0.1] - 2026-11-30
 
 ### Other Changes
