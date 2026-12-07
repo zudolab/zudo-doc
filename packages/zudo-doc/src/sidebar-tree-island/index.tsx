@@ -49,6 +49,8 @@ import {
 } from "../note-tray-model/index.js";
 import { formatMonthDay } from "../format-date/index.js";
 
+export { SectionCueTooltip } from "../section-cue/tooltip-island.js";
+
 const STORAGE_KEY = "zd-sidebar-open";
 const GROUPED_TRAY_ITEM_DEPTH = 3;
 const TOGGLE_BOX_SIZE = "1.5rem";
@@ -634,7 +636,7 @@ function TrayItem({
               href={computed(() => item.value.href ?? "")}
               aria-current={computed(() => (active.value ? "page" : "false"))}
               data-nav-active={computed(() => (active.value ? "" : null))}
-              data-zd-section-cue={computed(() => item.value.sectionCue?.description ?? null)}
+              data-zd-section-cue={computed(() => item.value.sectionCue?.text ?? null)}
               aria-describedby={computed(() => item.value.sectionCue ? sectionCueElementId(cuePrefix(sectionCueIdPrefix), item.value.occurrenceId ?? item.value.slug) : null)}
               class={computed(
                 () =>
@@ -933,7 +935,7 @@ function SectionCueDescribed({
           id={computed(() => sectionCueElementId(prefix, node.value.occurrenceId ?? node.value.slug))}
           class="zd-section-cue-desc"
         >
-          {computed(() => node.value.sectionCue?.description ?? "")}
+          {computed(() => node.value.sectionCue?.text ?? "")}
         </span>
       )}
     </Show>
@@ -1082,7 +1084,7 @@ function CategoryNode({
               <a
                 href={computed(() => node.value.href ?? "")}
                 aria-current={computed(() => (active.value ? "page" : "false"))}
-                data-zd-section-cue={computed(() => node.value.sectionCue?.description ?? null)}
+                data-zd-section-cue={computed(() => node.value.sectionCue?.text ?? null)}
                 aria-describedby={computed(() => node.value.sectionCue ? sectionCueElementId(cuePrefix(sectionCueIdPrefix), node.value.occurrenceId ?? node.value.slug) : null)}
                 class={computed(
                   () =>
@@ -1166,7 +1168,7 @@ function LeafNode({ node, currentSlug, depth, isLast, sectionCueIdPrefix }: RowP
               data-nav-active={computed(() =>
                 !isRoot && active.value ? "" : null,
               )}
-              data-zd-section-cue={computed(() => node.value.sectionCue?.description ?? null)}
+              data-zd-section-cue={computed(() => node.value.sectionCue?.text ?? null)}
               aria-describedby={computed(() => node.value.sectionCue ? sectionCueElementId(cuePrefix(sectionCueIdPrefix), node.value.occurrenceId ?? node.value.slug) : null)}
               class={computed(() =>
                 isRoot

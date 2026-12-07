@@ -34,8 +34,10 @@ test.describe("Sidebar note trays", () => {
     await waitForTraySidebar(page, "notes");
 
     const sidebar = desktopSidebar(page);
+    // The locale switcher sits in the same nav and its href also ends in the
+    // current note slug. Count only the unprefixed doc links.
     const trayLinks = sidebar.locator(
-      'a[href$="/first-note"], a[href$="/first-note/"], a[href$="/second-note"], a[href$="/second-note/"], a[href$="/third-note"], a[href$="/third-note/"], a[href$="/fourth-note"], a[href$="/fourth-note/"], a[href$="/fifth-note"], a[href$="/fifth-note/"]',
+      'a[href^="/docs/"][href$="/first-note"], a[href^="/docs/"][href$="/first-note/"], a[href^="/docs/"][href$="/second-note"], a[href^="/docs/"][href$="/second-note/"], a[href^="/docs/"][href$="/third-note"], a[href^="/docs/"][href$="/third-note/"], a[href^="/docs/"][href$="/fourth-note"], a[href^="/docs/"][href$="/fourth-note/"], a[href^="/docs/"][href$="/fifth-note"], a[href^="/docs/"][href$="/fifth-note/"]',
     );
 
     await expect(trayLinks).toHaveCount(5);

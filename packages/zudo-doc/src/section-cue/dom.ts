@@ -18,7 +18,7 @@ export function sectionCueAttrs(
   if (!cue) return {};
   const describedBy = [existingDescribedBy, id].filter((part) => part && part.trim()).join(" ");
   return {
-    "data-zd-section-cue": cue.description,
+    "data-zd-section-cue": cue.text,
     "aria-describedby": describedBy,
   };
 }

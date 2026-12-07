@@ -55,12 +55,12 @@ describe("crossSectionCue", () => {
     expect(cue("content-data", "markdown-features")).toEqual({
       sectionId: "markdown-features",
       label: "Markdown Features",
-      description: 'Move to another category, "Markdown Features"',
+      text: 'Move to another category, "Markdown Features"',
     });
   });
 
   it("uses the Japanese sentence and keeps the header capitalization", () => {
-    expect(cue("content-data", "markdown-features", "ja")?.description).toBe(
+    expect(cue("content-data", "markdown-features", "ja")?.text).toBe(
       "別カテゴリ「Markdown Features」へ移動",
     );
   });

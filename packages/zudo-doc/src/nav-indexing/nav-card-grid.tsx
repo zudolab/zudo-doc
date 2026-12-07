@@ -107,7 +107,7 @@ export function NavCardGrid(props: NavCardGridProps): JSX.Element | null {
         return (
           <div key={`nav-card-${i}`} class="zd-section-cue-card">
             {link}
-            <span id={cueId} class="zd-section-cue-desc">{child.sectionCue.description}</span>
+            <span id={cueId} class="zd-section-cue-desc">{child.sectionCue.text}</span>
           </div>
         );
       })}

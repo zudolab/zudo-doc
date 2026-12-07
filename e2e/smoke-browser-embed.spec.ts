@@ -34,6 +34,7 @@ test("browser bundle renders md-wasm content through route context and real chro
     { component: "SidebarToggle", skipSsr: false, build: "browser-embed-v1" },
     { component: "SidebarTree", skipSsr: false, build: "browser-embed-v1" },
     { component: "MermaidEnlarge", skipSsr: true, build: "browser-embed-v1" },
+    { component: "SectionCueTooltip", skipSsr: false, build: "browser-embed-v1" },
   ]);
   await expect(
     page.locator('[data-zfb-island="ThemeToggle"], [data-zfb-island-skip-ssr="ThemeToggle"]'),

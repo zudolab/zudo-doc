@@ -28,7 +28,7 @@ export function withSectionCues<T extends CueNode>(
     const sameCue = cue
       ? previous?.sectionId === cue.sectionId
         && previous.label === cue.label
-        && previous.description === cue.description
+        && previous.text === cue.text
       : previous === undefined;
     if (sameCue && children === node.children) return node;
     changed = true;

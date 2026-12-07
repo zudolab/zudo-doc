@@ -96,7 +96,7 @@ export function CategoryNav(props: CategoryNavProps): JSX.Element | null {
         return (
           <div key={`cat-nav-${i}`} class="zd-section-cue-card">
             {link}
-            <span id={cueId} class="zd-section-cue-desc">{child.sectionCue.description}</span>
+            <span id={cueId} class="zd-section-cue-desc">{child.sectionCue.text}</span>
           </div>
         );
       })}

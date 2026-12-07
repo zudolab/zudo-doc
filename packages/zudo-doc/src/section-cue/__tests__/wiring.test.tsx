@@ -119,7 +119,7 @@ describe("sidebar context", () => {
     expect(marked?.sectionCue).toMatchObject({
       sectionId: "markdown-features",
       label: "Markdown Features",
-      description: 'Move to another category, "Markdown Features"',
+      text: 'Move to another category, "Markdown Features"',
     });
     expect(prepared.nodes.find((node) => node.slug === "content-data/local-sibling")?.sectionCue).toBeUndefined();
     expect(prepared.nodes.find((node) => node.slug === "content-data-extra/alias")?.sectionCue).toBeUndefined();
@@ -127,7 +127,7 @@ describe("sidebar context", () => {
     expect(prepared.nodes.find((node) => node.slug.startsWith("__link__"))?.sectionCue).toBeUndefined();
     expect(prepared.nodes.some((node) => node.label === "Missing page")).toBe(false);
     expect(prepared.navigation?.roots.find((node) => node.slug === "markdown-features")?.sectionCue?.label).toBe("Markdown Features");
-    expect(toSidebarClientData(prepared.nodes, prepared.navigation).nodes[1]?.sectionCue?.description).toContain("Markdown Features");
+    expect(toSidebarClientData(prepared.nodes, prepared.navigation).nodes[1]?.sectionCue?.text).toContain("Markdown Features");
     expect(shared).not.toHaveProperty("sectionCue");
 
     const home = deriveNavDataPrep(ctx).buildSidebarContext("ja", "markdown-features", undefined, false);

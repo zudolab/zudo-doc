@@ -66,7 +66,7 @@ function NodeItem({ node, depth, maxDepth, index }: NodeItemProps): JSX.Element 
       )}
       {node.sectionCue ? (
         <span id={sectionCueElementId("category-tree", node.slug ?? node.href ?? String(index))} class="zd-section-cue-desc">
-          {node.sectionCue.description}
+          {node.sectionCue.text}
         </span>
       ) : null}
       {hasChildren && (

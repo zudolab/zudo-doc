@@ -80,6 +80,6 @@ export function crossSectionCue(input: CrossSectionCueInput): SectionCue | undef
   return {
     sectionId: destinationSection,
     label,
-    description: template.replaceAll("{label}", label),
+    text: template.replaceAll("{label}", label),
   };
 }

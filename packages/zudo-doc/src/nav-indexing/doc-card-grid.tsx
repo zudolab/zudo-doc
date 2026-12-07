@@ -125,7 +125,7 @@ export function DocCardGrid(props: DocCardGridProps): JSX.Element | null {
         return (
           <div key={`doc-card-${i}`} class="zd-section-cue-card">
             {link}
-            <span id={cueId} class="zd-section-cue-desc">{item.sectionCue.description}</span>
+            <span id={cueId} class="zd-section-cue-desc">{item.sectionCue.text}</span>
           </div>
         );
       })}

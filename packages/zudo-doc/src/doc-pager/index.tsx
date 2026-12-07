@@ -116,7 +116,7 @@ export function createDocPager<S extends Settings = Settings>(
     return (
       <div class="zd-section-cue-card">
         {link}
-        <span id={id} class="zd-section-cue-desc">{cue.description}</span>
+        <span id={id} class="zd-section-cue-desc">{cue.text}</span>
       </div>
     );
   }

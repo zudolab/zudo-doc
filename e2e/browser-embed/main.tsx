@@ -10,7 +10,7 @@ import { createChrome } from "@takazudo/zudo-doc/chrome";
 import type { DocPageEntry, PreparedDocEntry } from "@takazudo/zudo-doc/doc-page-props";
 import { MermaidEnlarge } from "@takazudo/zudo-doc/mermaid-enlarge";
 import { SidebarToggle } from "@takazudo/zudo-doc/sidebar-toggle-island";
-import { SidebarTree } from "@takazudo/zudo-doc/sidebar-tree-island";
+import { SectionCueTooltip, SidebarTree } from "@takazudo/zudo-doc/sidebar-tree-island";
 import { ThemeToggle } from "@takazudo/zudo-doc/theme-toggle";
 
 const ISLAND_BUILD = "browser-embed-v1";
@@ -129,8 +129,9 @@ async function main() {
     {
       // HeaderWithDefaults constructs the ThemeToggle Island before the
       // color-mode gate filters it from output. MermaidEnlarge is the default
-      // skip-SSR body-end Island; SidebarToggle and SidebarTree are emitted.
-      components: [SidebarToggle, ThemeToggle, SidebarTree, MermaidEnlarge],
+      // skip-SSR body-end Island; SidebarToggle, SidebarTree and the shared
+      // section-cue tooltip controller are emitted.
+      components: [SidebarToggle, ThemeToggle, SidebarTree, MermaidEnlarge, SectionCueTooltip],
       build: ISLAND_BUILD,
     },
     () => renderToString(page),
