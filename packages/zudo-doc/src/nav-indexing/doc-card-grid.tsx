@@ -14,6 +14,9 @@
 //     of the card link — identical to nav-card-grid.
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
+import { Signpost } from "../icons/index.js";
+import { sectionCueAttrs, sectionCueElementId } from "../section-cue/dom.js";
+import type { SectionCue } from "../section-cue/types.js";
 
 /** A single resolved doc card item. */
 export interface DocCardItem {
@@ -23,6 +26,8 @@ export interface DocCardItem {
   title: string;
   /** Optional description shown below the title. */
   description?: string;
+  /** Set when the document belongs to another navigation section. */
+  sectionCue?: SectionCue;
 }
 
 export interface DocCardGridProps {
@@ -93,25 +98,37 @@ export function DocCardGrid(props: DocCardGridProps): JSX.Element | null {
         ? { "data-layout": "auto", style: { "grid-template-columns": AUTO_GRID_COLUMNS } }
         : {})}
     >
-      {items.map((item, i) => (
-        <a
-          key={`doc-card-${i}`}
-          href={item.href}
-          class="group block rounded border border-muted bg-surface px-hsp-lg py-vsp-md hover:border-accent"
-        >
-          <span class="flex items-center gap-hsp-xs">
-            <ArrowIcon />
-            <span class="font-medium text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
-              {item.title}
+      {items.map((item, i) => {
+        const cueId = sectionCueElementId("doc-card", item.href || String(i));
+        const link = (
+          <a
+            key={item.sectionCue ? undefined : `doc-card-${i}`}
+            href={item.href}
+            class="group block h-full rounded border border-muted bg-surface px-hsp-lg py-vsp-md hover:border-accent"
+            {...sectionCueAttrs(item.sectionCue, cueId)}
+          >
+            <span class="flex items-center gap-hsp-xs">
+              <ArrowIcon />
+              <span class="zd-section-cue-title font-medium text-fg group-hover:text-accent group-hover:underline group-focus-visible:text-accent group-focus-visible:underline">
+                {item.title}
+                {item.sectionCue ? <Signpost /> : null}
+              </span>
             </span>
-          </span>
-          {item.description && (
-            <span class="mt-vsp-2xs block text-small text-muted group-hover:text-accent group-focus-visible:text-accent">
-              {item.description}
-            </span>
-          )}
-        </a>
-      ))}
+            {item.description && (
+              <span class="mt-vsp-2xs block text-small text-muted group-hover:text-accent group-focus-visible:text-accent">
+                {item.description}
+              </span>
+            )}
+          </a>
+        );
+        if (!item.sectionCue) return link;
+        return (
+          <div key={`doc-card-${i}`} class="zd-section-cue-card">
+            {link}
+            <span id={cueId} class="zd-section-cue-desc">{item.sectionCue.text}</span>
+          </div>
+        );
+      })}
     </nav>
   );
 }

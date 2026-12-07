@@ -38,6 +38,9 @@ import { deriveComposeMetaTitle } from "../chrome/derive.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 import { derivePrimaryChromeSlots } from "../chrome/primary-slots.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
+import { crossSectionCue } from "../section-cue/decision.js";
+import type { SectionCue } from "../section-cue/types.js";
+import { SectionCueTooltip } from "../section-cue/tooltip-island.js";
 
 /** A heading item for the TOC. */
 export interface DocPageHeading {
@@ -65,6 +68,7 @@ export interface DocPageNavNode {
   date?: string;
   updated?: string;
   rank?: number;
+  sectionCue?: SectionCue;
 }
 
 /** Slots and parameters that vary between the 4 doc routes. */
@@ -215,6 +219,7 @@ export interface DocPageShellDeps {
     prev: DocPageNavNode | null;
     next: DocPageNavNode | null;
     locale: string;
+    currentSlug?: string;
   }) => JSX.Element;
 }
 
@@ -279,6 +284,7 @@ export function createDocPageShell<S extends Settings = Settings>(
     const {
       kind,
       locale,
+      slug,
       title,
       description,
       canonical,
@@ -452,7 +458,14 @@ export function createDocPageShell<S extends Settings = Settings>(
           </>
         }
         footerOverride={<FooterWithDefaults lang={locale} />}
-        bodyEndComponents={<DocBodyEnd />}
+        bodyEndComponents={
+          <>
+            <DocBodyEnd />
+            <Island when="load">
+              <SectionCueTooltip />
+            </Island>
+          </>
+        }
         enableClientRouter={settings.dynamicPageTransition}
         // See the `unavailableVersions` prop doc above and
         // `../version-availability/index.ts`'s "Client payload contract" for
@@ -476,7 +489,17 @@ export function createDocPageShell<S extends Settings = Settings>(
             {description && (
               <p class="mb-vsp-lg text-title text-muted" data-doc-description>{description}</p>
             )}
-            <NavCardGrid children={autoIndexChildren ?? []} />
+            <NavCardGrid children={(autoIndexChildren ?? []).map((child) => {
+              const cue = crossSectionCue({
+                currentSection: navSection,
+                destinationSlug: child.slug,
+                headerNav: ctx.settings.headerNav,
+                sectionFor: (destination) => ctx.getNavSectionForSlug(destination),
+                t: (key, loc) => ctx.t(key, loc),
+                locale,
+              });
+              return cue ? { ...child, sectionCue: cue } : child;
+            })} />
           </>
         ) : (
           /* Regular doc page. Fragment (not <div>) for the same reason. */
@@ -486,7 +509,7 @@ export function createDocPageShell<S extends Settings = Settings>(
             {contentSlot}
 
             {/* Prev / Next pagination. */}
-            <DocPager prev={prev} next={next} locale={locale} />
+            <DocPager prev={prev} next={next} locale={locale} currentSlug={slug} />
 
             {/* Document utilities (revision history + view-source link). */}
             {docHistorySlot}

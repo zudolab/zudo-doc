@@ -1,3 +1,5 @@
+import type { SectionCue } from "../section-cue/types.js";
+
 /**
  * Public types for the framework-agnostic sidebar shell.
  *
@@ -47,6 +49,11 @@ export interface SidebarNavNode {
   date?: string;
   updated?: string;
   rank?: number;
+  /**
+   * Set on this occurrence when the linked document belongs to another
+   * navigation section. Absent on the current section's own pages.
+   */
+  sectionCue?: SectionCue;
 }
 
 /**

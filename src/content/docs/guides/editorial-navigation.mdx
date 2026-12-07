@@ -281,6 +281,8 @@ Sidebar membership does not change which section owns a page. Deploying appears 
 
 That is the policy this example chooses: **the URL owns the destination**. Making Reference own the page would be a separate host decision. Your wrappers would have to select a different section for those slugs, and you would need to check the header state and the sidebar of every affected page. The package does not do this automatically.
 
+When the destination document belongs to a different header section, the sidebar, the mobile drawer, `<CategoryNav>`, `<CategoryTreeNav>`, `<DocCardNav>` and the previous/next pager draw a small signpost immediately after the link title. Hover or keyboard focus shows the destination section's header label, and that same sentence is the link's description. A page in the current section, a heading with no link, and an external URL stay plain. The pager uses the resolved previous and next documents, including an explicit `pagination_prev` or `pagination_next`, rather than the sidebar neighbor.
+
 ## Example Constraints
 
 - **Authored landing pages.** Every editorial row must have an authored page (`hasPage` and an `href`). The helper throws for a generated auto-index row or a `category_no_page` heading. With versioning enabled, the header's version switcher also builds this tree for every configured version, so keep the editorial section free of generated auto-index routes in archived versions too; an editorial row that is an auto-index in an older version fails the build.

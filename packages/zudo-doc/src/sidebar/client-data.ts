@@ -30,6 +30,7 @@ const nodeFields = {
   date: true,
   updated: true,
   rank: true,
+  sectionCue: true,
 } as const satisfies Record<keyof SidebarNavNode, boolean>;
 
 /**

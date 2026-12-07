@@ -177,6 +177,8 @@ export interface DocPagerSlotProps {
   prev: DocPageNavNode | null;
   next: DocPageNavNode | null;
   locale: string;
+  /** Page that owns the pager. Optional for replacements that ignore it. */
+  currentSlug?: string;
 }
 
 // ===========================================================================

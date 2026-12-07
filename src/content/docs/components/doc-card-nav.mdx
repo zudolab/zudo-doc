@@ -34,7 +34,7 @@ Each slug is resolved through the same locale-, version- and base-aware navigati
 />
 ```
 
-`DocCardNav` renders entirely on the server with zero client-side JavaScript.
+`DocCardNav` renders the cards on the server. The signpost and its description are in that HTML. The tooltip is the page's shared controller, not an island on the card.
 
 ## Props
 
@@ -49,6 +49,7 @@ Each slug is resolved through the same locale-, version- and base-aware navigati
 - Cards keep the order of `docs`. A slug that appears more than once is shown only at its first position.
 - A slug that does not resolve to a published page with its own URL is never turned into a link. Missing pages, drafts, invalid slugs, and categories without an index page are omitted, and the build logs a `[zudo-doc]` warning naming the slug and the reason.
 - When no slug resolves, nothing is rendered.
+- A card whose document belongs to a different header section from the current page shows a signpost after the title. The title, description and order stay as resolved. Without the current page, every card stays plain.
 
 ## WideSectionHeading
 

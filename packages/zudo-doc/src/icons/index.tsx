@@ -403,6 +403,29 @@ export function FocusFrame({ class: className }: IconProps): Child {
 // RestoreArrow — counter-clockwise reset arrow
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Signpost — a link whose document lives in another navigation section
+// ---------------------------------------------------------------------------
+
+export function Signpost({ class: className }: IconProps): Child {
+  return (
+    <svg
+      class={className ? `zd-section-cue-icon ${className}` : "zd-section-cue-icon"}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.65"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      data-zd-section-cue-icon=""
+    >
+      <path d="M9 3v2m0 9v7M4 5h12l5 4.5-5 4.5H4z" />
+    </svg>
+  );
+}
+
 export function RestoreArrow({ class: className }: IconProps): Child {
   return (
     <svg

@@ -1,3 +1,5 @@
+import type { SectionCue } from "../section-cue/types.js";
+
 /**
  * Shared data types for the package-owned navigation components.
  *
@@ -21,6 +23,10 @@ export interface NavNode {
   /** True when an MDX page backs this node. */
   hasPage: boolean;
   children: NavNode[];
+  /** Canonical document slug, when the caller still has it. */
+  slug?: string;
+  /** Set when this link's document belongs to another navigation section. */
+  sectionCue?: SectionCue;
 }
 
 /**

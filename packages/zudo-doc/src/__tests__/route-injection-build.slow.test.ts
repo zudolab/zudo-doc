@@ -1546,6 +1546,19 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // bytes additionally change only islands-fec012ec.js -> islands-e4d1581c.js;
   // styles-44b6f341.css is unchanged. Evidence:
   // docs/findings/4866-release-15.0.3-a2-causal-review.md.
+  // 2026-12-07 re-baseline (zudolab/zudo-doc#4870): cross-section signposts.
+  // PR Checks run 47861597993 captured the new normalized hashes. Every page
+  // ships the signpost rules in compiled CSS. Doc pages also mount one
+  // SectionCueTooltip island (`data-zd-section-cue-controller`); 404 changes
+  // with the stylesheet identity. The three pages are otherwise the same
+  // stub-defaults documents.
+  // 2026-12-07 re-baseline (merge #4853 onto the signpost branch): CI run
+  // 47866628238, artifact 16080797794. The no-stub content assertions pass.
+  // These stub pages still have an empty footer and no tag chips. Normalized
+  // pages differ from the local capture only in native build identity
+  // (98cae69ba3809778 -> 7d6a1733390d23df). Lengths stay 57073, 68661 and
+  // 79970. getting-started keeps the empty TOC column and the signpost
+  // controller; coverage keeps its TOC and the same controller.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);

@@ -26,7 +26,9 @@ export const settings = {
   // Mirrors the showcase default — see /docs/guides/configuration.
   dateFormat: "locale" as DateFormatSetting,
   defaultLocale: "en" as const,
-  locales: {} satisfies Record<string, LocaleConfig>,
+  locales: {
+    ja: { label: "JA", dir: "src/content/docs-ja" },
+  } satisfies Record<string, LocaleConfig>,
   mermaid: false,
   transclude: false,
   // Enabled so the SidebarResizerRestore pre-paint <script> mounts in this
@@ -103,6 +105,8 @@ export const settings = {
         { label: "Routes", path: "/docs/atlas-routes", categoryMatch: "atlas-routes" },
       ],
     },
+    { label: "Content and data", path: "/docs/content-data", categoryMatch: "content-data" },
+    { label: "Markdown Features", path: "/docs/markdown-features", categoryMatch: "markdown-features" },
   ] satisfies HeaderNavItem[] as HeaderNavItem[],
   packageOwnedRoutes: true,
 } satisfies ZudoDocConfig;

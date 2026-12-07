@@ -149,6 +149,7 @@ describe("primary chrome replacement slots", () => {
       prev: shellProps().prev,
       next: null,
       locale: "en",
+      currentSlug: "guides/custom-chrome",
     });
   });
 

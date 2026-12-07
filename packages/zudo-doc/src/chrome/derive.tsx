@@ -114,6 +114,8 @@ import {
   getThemeDefaultMode as getThemeDefaultModeBase,
 } from "../nav-data-prep/index.js";
 import { buildSidebarNavigation } from "../sidebar-utils/index.js";
+import { withSectionCues } from "../section-cue/annotate.js";
+import { crossSectionCue } from "../section-cue/decision.js";
 // Relative, not a package subpath: `resolveDateFormats` is deliberately
 // internal (absent from `package.json` exports) — the resolved roles are the
 // public surface, the resolver is not.
@@ -346,9 +348,19 @@ export function deriveNavDataPrep(ctx: ChromeContext) {
     const remap = (nodes: typeof result.nodes) => currentVersion
       ? remapVersionedHrefs(nodes, currentVersion, lang, (slug, v, l) => ctx.versionedDocsUrl(slug, v, l))
       : nodes;
+    const cueForSlug = (slug: string) => crossSectionCue({
+      currentSection: navSection,
+      destinationSlug: slug,
+      headerNav: ctx.settings.headerNav,
+      sectionFor: (destination) => ctx.getNavSectionForSlug(destination),
+      t: (key, locale) => ctx.t(key, locale),
+      locale: lang,
+    });
+    const nodes = withSectionCues(remap(result.nodes), cueForSlug);
+    const roots = withSectionCues(remap(result.navigation.roots), cueForSlug);
     return normalizeIslandData({
-      nodes: remap(result.nodes),
-      navigation: { ...result.navigation, id: `${currentVersion ?? "current"}:${result.navigation.id}`, roots: remap(result.navigation.roots) },
+      nodes,
+      navigation: { ...result.navigation, id: `${currentVersion ?? "current"}:${result.navigation.id}`, roots },
     });
   }
 
@@ -695,6 +707,14 @@ export function deriveMdxComponents(ctx: ChromeContext) {
       findNode: ctx.findNode as never,
       firstRoutedHref: ctx.firstRoutedHref as never,
       versionedDocsUrl: ctx.versionedDocsUrl,
+      crossSection: (currentSlug, destinationSlug, locale) => crossSectionCue({
+        currentSection: currentSlug?.trim() ? ctx.getNavSectionForSlug(currentSlug) : undefined,
+        destinationSlug,
+        headerNav: ctx.settings.headerNav,
+        sectionFor: (slug) => ctx.getNavSectionForSlug(slug),
+        t: (key, loc) => ctx.t(key, loc),
+        locale,
+      }),
     }) as unknown as FactoryComponent);
 
   const CategoryTreeNavWrapper =
@@ -712,6 +732,14 @@ export function deriveMdxComponents(ctx: ChromeContext) {
       groupSatelliteNodes: ctx.groupSatelliteNodes as never,
       findNode: ctx.findNode as never,
       versionedDocsUrl: ctx.versionedDocsUrl,
+      crossSection: (currentSlug, destinationSlug, locale) => crossSectionCue({
+        currentSection: currentSlug?.trim() ? ctx.getNavSectionForSlug(currentSlug) : undefined,
+        destinationSlug,
+        headerNav: ctx.settings.headerNav,
+        sectionFor: (slug) => ctx.getNavSectionForSlug(slug),
+        t: (key, loc) => ctx.t(key, loc),
+        locale,
+      }),
     }) as unknown as FactoryComponent);
 
   const SiteTreeNavWrapper =
@@ -758,6 +786,14 @@ export function deriveMdxComponents(ctx: ChromeContext) {
     toRouteSlug: ctx.toRouteSlug,
     docsUrl: (slug, locale) => ctx.docsUrl(slug, locale),
     versionedDocsUrl: ctx.versionedDocsUrl,
+    crossSection: (currentSlug, destinationSlug, locale) => crossSectionCue({
+      currentSection: currentSlug?.trim() ? ctx.getNavSectionForSlug(currentSlug) : undefined,
+      destinationSlug,
+      headerNav: ctx.settings.headerNav,
+      sectionFor: (slug) => ctx.getNavSectionForSlug(slug),
+      t: (key, loc) => ctx.t(key, loc),
+      locale,
+    }),
   });
 
   const CategoryListWrapper = createCategoryListWrapper(deriveCategoryListDeps(ctx));
@@ -841,7 +877,7 @@ export function deriveMdxComponents(ctx: ChromeContext) {
       Details: Details as never,
       // Selected-document cards resolve against this page's locale/version.
       DocCardNav: ((props: DocCardNavProps) =>
-        DocCardNavWrapper({ ...props, lang, currentVersion })) as never,
+        DocCardNavWrapper({ ...props, lang, currentVersion, currentSlug })) as never,
       // Category listings resolve against this page's locale/version (#4802).
       CategoryList: ((props: CategoryListProps) =>
         CategoryListWrapper({ ...props, lang, currentVersion })) as never,

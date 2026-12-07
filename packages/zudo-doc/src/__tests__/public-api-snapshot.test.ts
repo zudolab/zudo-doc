@@ -450,6 +450,7 @@ describe("chrome customization public type snapshots", () => {
           "prev",
           "next",
           "locale",
+          "currentSlug",
         ],
         "FooterSlotProps": [
           "lang",

@@ -37,7 +37,7 @@ Welcome to the Getting Started section. Choose a topic below to begin.
 <CategoryNav category="getting-started" />
 ```
 
-`CategoryNav`は完全にサーバー側でレンダリングされ、クライアントサイドJavaScriptはゼロです — ハイドレートディレクティブは不要です。
+`CategoryNav` はカードをサーバーで描画します。道標とその説明はその HTML に入ります。ツールチップはページ共通の制御で、カードごとのアイランドではありません。
 
 ## プロップ
 
@@ -89,6 +89,8 @@ src/content/docs/
 ### CategoryNav と独自のサイドバーツリー
 
 `CategoryNav` は URL のツリーから子を一覧にします。サイドバー設定や[編集上のツリー](../guides/editorial-navigation.mdx)が変えるのはサイドバーとモバイルのドロワーだけで、これらのカードは変わりません。サイドバーの子がディレクトリの子と異なるランディングページでは、サイドバーのメンバーシップデータと同じ順序でリンクを明示的に書いてください。
+
+文書が別のヘッダーセクションに属すカードは、タイトルの後に道標を出します。二重の矢印と説明はそのままです。ツールチップとリンクの説明は、遷移先のセクション名です。今のセクションの子は、そのセクションにある `category_no_page` グループの最初のページも含めて、印が付きません。`<CategoryTreeNav>` のリンク行も同じ規則です。
 
 ## ソース
 

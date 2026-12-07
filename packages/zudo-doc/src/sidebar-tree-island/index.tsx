@@ -24,7 +24,9 @@ import {
   ConnectorLines,
   CategoryLinkIcon,
 } from "../tree-nav-shared/index.js";
-import { ChevronRight, ChevronLeft, Search, FocusFrame, RestoreArrow } from "../icons/index.js";
+import { ChevronRight, ChevronLeft, Search, FocusFrame, RestoreArrow, Signpost } from "../icons/index.js";
+import { sectionCueElementId } from "../section-cue/dom.js";
+import { clearSectionCueTooltips, retainSectionCueTooltips } from "../section-cue/tooltip.js";
 import { ThemeToggle, type ThemeToggleLabels } from "../theme-toggle/index.js";
 import { smartBreakToHtml } from "../smart-break/index.js";
 import { AFTER_NAVIGATE_EVENT } from "../transitions/index.js";
@@ -210,6 +212,11 @@ export interface SidebarTreeProps {
   themeLabels?: ThemeToggleLabels;
   themeRespectSystem?: boolean;
   dateFormats?: ResolvedDateFormats;
+  /**
+   * Distinguishes the desktop tree from the mobile drawer so description ids
+   * stay unique while both instances are in the document.
+   */
+  sectionCueIdPrefix?: string;
 }
 
 function SidebarFooter({
@@ -278,8 +285,10 @@ export function SidebarTree({
   themeLabels,
   themeRespectSystem,
   dateFormats,
+  sectionCueIdPrefix = "sidebar",
 }: SidebarTreeProps) {
   const scope = getScope();
+  scope.onActivate(() => retainSectionCueTooltips());
   const activeSlug = useActiveSlug(navigation?.roots ?? nodes, currentSlug, currentPath);
   const query = signal("");
   const { selected, selectedNodes, broader, labels, canRestore, changeScope, save, navRef, scopeControls: baseScopeControls } = useSidebarScope({
@@ -305,6 +314,7 @@ export function SidebarTree({
       void selected.value;
       void query.value;
       branchPreview.clear();
+      clearSectionCueTooltips();
     });
   }
   const showingRootMenu = signal(false);
@@ -427,10 +437,10 @@ export function SidebarTree({
               ) : null}
               <div data-sidebar-tree-root>
                 <Show when={computed(() => selectedNodes.value.length === 1 && selectedNodes.value[0]?.shape === "note-tray")}
-                  fallback={() => <NodeList nodes={filteredNodes} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} />}>
+                  fallback={() => <NodeList nodes={filteredNodes} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />}>
                   {() => <Show when={computed(() => !!filteredNodes.value[0])}>{() => (
                     <TrayList tray={computed(() => filteredNodes.value[0]!)} itemCount={getNoteTrayItems(selectedNodes.value[0]!).length}
-                      currentSlug={activeSlug} forceOpen={computed(() => !!query.value)} locale={locale} dateFormats={dateFormats} scopeControls={scopeControls} />
+                      currentSlug={activeSlug} forceOpen={computed(() => !!query.value)} locale={locale} dateFormats={dateFormats} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />
                   )}</Show>}
                 </Show>
               </div>
@@ -476,6 +486,7 @@ interface ActiveProps {
   scopeControls?: TreeScopeControls;
   currentSlug: ReadonlySignal<string | undefined>;
   forceOpen: ReadonlySignal<boolean>;
+  sectionCueIdPrefix?: string;
 }
 interface RowProps extends ActiveProps {
   node: ReadonlySignal<SidebarNavNode>;
@@ -491,6 +502,7 @@ function TrayList({
   scopeControls,
   locale,
   dateFormats,
+  sectionCueIdPrefix,
 }: {
   tray: ReadonlySignal<SidebarNavNode>;
   itemCount: number;
@@ -508,6 +520,7 @@ function TrayList({
         depth={0}
         isLast={computed(() => items.value.length === 0)}
         forceOpen={forceOpen}
+        sectionCueIdPrefix={sectionCueIdPrefix}
       />
       <Show
         when={computed(() => sidebarStyle.value === "index")}
@@ -527,6 +540,7 @@ function TrayList({
                 traySlug={computed(() => tray.value.slug)}
                 trayOccurrence={computed(() => tray.value.occurrenceId ?? tray.value.slug)}
                 scopeControls={scopeControls}
+                sectionCueIdPrefix={sectionCueIdPrefix}
                 group={group}
                 grouping={computed(
                   () => sidebarStyle.value as "year" | "month",
@@ -560,6 +574,7 @@ function TrayList({
                 isLast={computed(() => index.value === items.value.length - 1)}
                 locale={locale}
                 dateFormats={dateFormats}
+                sectionCueIdPrefix={sectionCueIdPrefix}
               />
             )}
           </For>
@@ -579,6 +594,7 @@ function TrayItem({
   guideLeft,
   locale,
   dateFormats,
+  sectionCueIdPrefix,
 }: {
   item: ReadonlySignal<SidebarNavNode>;
   currentSlug: ReadonlySignal<string | undefined>;
@@ -590,6 +606,7 @@ function TrayItem({
   guideLeft?: string;
   locale?: string;
   dateFormats?: ResolvedDateFormats;
+  sectionCueIdPrefix?: string;
 }) {
   const active = computed(() => item.value.slug === currentSlug.value);
   const shortDate = computed(() =>
@@ -617,6 +634,8 @@ function TrayItem({
               href={computed(() => item.value.href ?? "")}
               aria-current={computed(() => (active.value ? "page" : "false"))}
               data-nav-active={computed(() => (active.value ? "" : null))}
+              data-zd-section-cue={computed(() => item.value.sectionCue?.text ?? null)}
+              aria-describedby={computed(() => item.value.sectionCue ? sectionCueElementId(cuePrefix(sectionCueIdPrefix), item.value.occurrenceId ?? item.value.slug) : null)}
               class={computed(
                 () =>
                   `flex items-start gap-hsp-xs py-vsp-2xs pr-hsp-xs lg:pr-hsp-sm text-small break-words ${active.value ? "bg-fg font-medium text-bg" : "text-muted hover:text-accent hover:underline focus:underline focus:text-accent"}`,
@@ -634,10 +653,22 @@ function TrayItem({
                   )}
                 </span>
               ) : null}
-              <span
-                class="min-w-0 flex-1"
-                rawHtml={computed(() => smartBreakToHtml(item.value.label))}
-              />
+              <Show
+                when={computed(() => !!item.value.sectionCue)}
+                fallback={() => (
+                  <span
+                    class="min-w-0 flex-1"
+                    rawHtml={computed(() => smartBreakToHtml(item.value.label))}
+                  />
+                )}
+              >
+                {() => (
+                  <span class="zd-section-cue-title min-w-0 flex-1">
+                    <span rawHtml={computed(() => smartBreakToHtml(item.value.label))} />
+                    <Signpost />
+                  </span>
+                )}
+              </Show>
               <Show when={computed(() => showDate && !!shortDate.value)}>
                 {() => (
                   <span
@@ -648,6 +679,7 @@ function TrayItem({
                 )}
               </Show>
             </a>
+            <SectionCueDescribed node={item} prefix={cuePrefix(sectionCueIdPrefix)} />
           </div>
         </div>
       )}
@@ -695,6 +727,7 @@ function TrayGroupNode({
   currentSlug,
   forceOpen,
   isLast,
+  sectionCueIdPrefix,
 }: {
   traySlug: ReadonlySignal<string>;
   trayOccurrence: ReadonlySignal<string>;
@@ -808,6 +841,7 @@ function TrayGroupNode({
                   showDate
                   locale={locale}
                   dateFormats={dateFormats}
+                  sectionCueIdPrefix={sectionCueIdPrefix}
                   depth={GROUPED_TRAY_ITEM_DEPTH}
                   guideLeft={toggleGuideLeft(1)}
                 />
@@ -826,6 +860,7 @@ function NodeList({
   depth,
   forceOpen,
   scopeControls,
+  sectionCueIdPrefix,
 }: { nodes: ReadonlySignal<SidebarNavNode[]>; depth: number } & ActiveProps) {
   return (
     <For each={nodes} by={(node) => node.occurrenceId ?? node.slug}>
@@ -842,6 +877,7 @@ function NodeList({
                 isLast={isLast}
                 forceOpen={forceOpen}
                 scopeControls={scopeControls}
+                sectionCueIdPrefix={sectionCueIdPrefix}
               />
             )}
           >
@@ -853,12 +889,54 @@ function NodeList({
                 isLast={isLast}
                 forceOpen={forceOpen}
                 scopeControls={scopeControls}
+                sectionCueIdPrefix={sectionCueIdPrefix}
               />
             )}
           </Show>
         );
       }}
     </For>
+  );
+}
+
+function cuePrefix(prefix: string | undefined): string {
+  return prefix || "sidebar";
+}
+
+function SectionCueLabel({ node }: { node: ReadonlySignal<SidebarNavNode> }) {
+  return (
+    <Show
+      when={computed(() => !!node.value.sectionCue)}
+      fallback={() => <span rawHtml={computed(() => smartBreakToHtml(node.value.label))} />}
+    >
+      {() => (
+        <span class="zd-section-cue-title">
+          <span rawHtml={computed(() => smartBreakToHtml(node.value.label))} />
+          <Signpost />
+        </span>
+      )}
+    </Show>
+  );
+}
+
+function SectionCueDescribed({
+  node,
+  prefix,
+}: {
+  node: ReadonlySignal<SidebarNavNode>;
+  prefix: string;
+}) {
+  return (
+    <Show when={computed(() => !!node.value.sectionCue)}>
+      {() => (
+        <span
+          id={computed(() => sectionCueElementId(prefix, node.value.occurrenceId ?? node.value.slug))}
+          class="zd-section-cue-desc"
+        >
+          {computed(() => node.value.sectionCue?.text ?? "")}
+        </span>
+      )}
+    </Show>
   );
 }
 
@@ -877,6 +955,7 @@ function CategoryNode({
   isLast,
   forceOpen,
   scopeControls,
+  sectionCueIdPrefix,
 }: RowProps) {
   const scope = getScope();
   const containsCurrent = computed(() =>
@@ -1003,6 +1082,8 @@ function CategoryNode({
               <a
                 href={computed(() => node.value.href ?? "")}
                 aria-current={computed(() => (active.value ? "page" : "false"))}
+                data-zd-section-cue={computed(() => node.value.sectionCue?.text ?? null)}
+                aria-describedby={computed(() => node.value.sectionCue ? sectionCueElementId(cuePrefix(sectionCueIdPrefix), node.value.occurrenceId ?? node.value.slug) : null)}
                 class={computed(
                   () =>
                     `flex-1 flex items-start gap-hsp-xs py-vsp-xs hover:underline focus:underline break-words ${active.value ? "text-bg" : "text-fg hover:text-accent focus:text-accent"}`,
@@ -1014,10 +1095,9 @@ function CategoryNode({
                     <CategoryLinkIcon class="w-[14px]" />
                   </span>
                 ) : null}
-                <span
-                  rawHtml={computed(() => smartBreakToHtml(node.value.label))}
-                />
+                <SectionCueLabel node={node} />
               </a>
+              <SectionCueDescribed node={node} prefix={cuePrefix(sectionCueIdPrefix)} />
               {focusButton}
               <button
                 type="button"
@@ -1054,6 +1134,7 @@ function CategoryNode({
               depth={depth + 1}
               forceOpen={forceOpen}
               scopeControls={scopeControls}
+              sectionCueIdPrefix={sectionCueIdPrefix}
             />
           </div>
         )}
@@ -1062,7 +1143,7 @@ function CategoryNode({
   );
 }
 
-function LeafNode({ node, currentSlug, depth, isLast }: RowProps) {
+function LeafNode({ node, currentSlug, depth, isLast, sectionCueIdPrefix }: RowProps) {
   const active = computed(() => node.value.slug === currentSlug.value);
   const isRoot = depth === 0;
   const paddingLeft = padLeft(depth, isRoot);
@@ -1085,6 +1166,8 @@ function LeafNode({ node, currentSlug, depth, isLast }: RowProps) {
               data-nav-active={computed(() =>
                 !isRoot && active.value ? "" : null,
               )}
+              data-zd-section-cue={computed(() => node.value.sectionCue?.text ?? null)}
+              aria-describedby={computed(() => node.value.sectionCue ? sectionCueElementId(cuePrefix(sectionCueIdPrefix), node.value.occurrenceId ?? node.value.slug) : null)}
               class={computed(() =>
                 isRoot
                   ? `flex items-start gap-hsp-xs py-[calc(var(--spacing-vsp-xs)_+_0.15rem)] pr-hsp-xs lg:pr-hsp-sm text-small font-semibold break-words ${active.value ? "bg-fg text-bg" : "text-fg hover:text-accent hover:underline focus:underline focus:text-accent"}`
@@ -1097,10 +1180,9 @@ function LeafNode({ node, currentSlug, depth, isLast }: RowProps) {
                   <CategoryLinkIcon class="w-[14px]" />
                 </span>
               ) : null}
-              <span
-                rawHtml={computed(() => smartBreakToHtml(node.value.label))}
-              />
+              <SectionCueLabel node={node} />
             </a>
+            <SectionCueDescribed node={node} prefix={cuePrefix(sectionCueIdPrefix)} />
           </div>
         </div>
       )}
