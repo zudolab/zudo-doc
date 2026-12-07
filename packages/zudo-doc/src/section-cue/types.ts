@@ -17,5 +17,5 @@ export interface SectionLabelSource {
   categoryMatch?: string;
   label?: string;
   labelKey?: string;
-  children?: readonly SectionLabelSource[];
+  children?: SectionLabelSource[];
 }

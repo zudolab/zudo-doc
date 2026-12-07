@@ -3,7 +3,7 @@ import { getNavSectionForSlug } from "../../nav-scope/index.js";
 import { defaultTranslations } from "../../i18n-defaults/index.js";
 import { withSectionCues } from "../annotate.js";
 import { crossSectionCue, destinationDocSlug, headerSectionLabel } from "../decision.js";
-import type { SectionLabelSource } from "../types.js";
+import type { SectionCue, SectionLabelSource } from "../types.js";
 
 const headerNav: SectionLabelSource[] = [
   { label: "Content and data", categoryMatch: "content-data" },
@@ -97,19 +97,26 @@ describe("crossSectionCue", () => {
 
 describe("withSectionCues", () => {
   it("copies the marked occurrence and leaves the shared canonical node untouched", () => {
-    const foreign = {
+    type Node = {
+      slug: string;
+      label: string;
+      href?: string;
+      children: Node[];
+      sectionCue?: SectionCue;
+    };
+    const foreign: Node = {
       slug: "markdown-features",
       label: "Markdown notes",
       href: "/docs/markdown-features/",
       children: [],
     };
-    const local = {
+    const local: Node = {
       slug: "content-data/alpha",
       label: "Alpha",
       href: "/docs/content-data/alpha/",
       children: [],
     };
-    const structural = {
+    const structural: Node = {
       slug: "__category__Group",
       label: "Group",
       children: [foreign],

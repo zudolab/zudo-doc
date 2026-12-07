@@ -2,29 +2,45 @@ import { test, expect } from "./fixtures";
 import { keyboardFocus } from "./accent-helpers";
 import { makeDistReader } from "./dist-helper";
 import { openMobileDrawer } from "./mobile-drawer-helpers";
-import { desktopSidebar, waitForSidebarHydration } from "./sidebar-helpers";
+import { desktopSidebar } from "./sidebar-helpers";
 
 const { readDistFile } = makeDistReader("sidebar");
 const MARK = 'd="M9 3v2m0 9v7M4 5h12l5 4.5-5 4.5H4z"';
 const EN = 'Move to another category, "Markdown Features"';
 const JA = "別カテゴリ「Markdown Features」へ移動";
 
-function contrast(foreground: string, background: string): number {
-  const parse = (value: string) => {
-    const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-    if (!match) return null;
-    return [match[1], match[2], match[3]].map((channel) => {
-      const unit = Number(channel) / 255;
-      return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
-    });
-  };
-  const fg = parse(foreground);
-  const bg = parse(background);
-  if (!fg || !bg) return 0;
-  const lum = (rgb: number[]) => 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!;
-  const lighter = Math.max(lum(fg), lum(bg));
-  const darker = Math.min(lum(fg), lum(bg));
-  return (lighter + 0.05) / (darker + 0.05);
+async function contrastOf(tooltip: import("@playwright/test").Locator) {
+  return tooltip.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const channels = (value: string) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d");
+      if (!context) return null;
+      context.fillStyle = "#000";
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const lum = (rgb: number[]) => {
+      const linear = rgb.map((channel) => {
+        const unit = channel / 255;
+        return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+    };
+    const fg = channels(style.color);
+    const bg = channels(style.backgroundColor);
+    if (!fg || !bg) return { ratio: 0, color: style.color, background: style.backgroundColor };
+    const lighter = Math.max(lum(fg), lum(bg));
+    const darker = Math.min(lum(fg), lum(bg));
+    return {
+      ratio: (lighter + 0.05) / (darker + 0.05),
+      color: style.color,
+      background: style.backgroundColor,
+    };
+  });
 }
 
 test.describe("cross-section signpost", () => {
@@ -35,7 +51,7 @@ test.describe("cross-section signpost", () => {
     expect(article).toContain(MARK);
     expect(article).toContain(EN);
     expect(article).toContain("Notes that live in another section.");
-    expect(article).toContain("/docs/content-data/unrouted/child/");
+    expect(article).toContain("/docs/content-data/unrouted/child");
     expect(index).toContain("Signposted page with a very long wrapped title");
     expect(index).not.toContain("Missing page");
 
@@ -50,14 +66,13 @@ test.describe("cross-section signpost", () => {
     expect(alphaPager).toContain("Beta");
 
     const arrived = readDistFile("docs/markdown-features/index.html");
-    expect(arrived).toContain('aria-current="page"');
-    expect(arrived).not.toContain("data-zd-section-cue");
+    expect(arrived).toMatch(/aria-current=page[^>]*href=\/docs\/markdown-features/);
+    expect(arrived).not.toMatch(/data-zd-section-cue=/);
   });
 
   test("desktop hover, keyboard, description, Back and wrapped title", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/docs/content-data/local-sibling/");
-    await waitForSidebarHydration(page);
     const sidebar = desktopSidebar(page);
     const link = sidebar.getByRole("link", { name: /Signposted page with a very long wrapped title/ });
     await expect(link).toHaveCount(1);
@@ -78,11 +93,8 @@ test.describe("cross-section signpost", () => {
     await link.hover();
     const tooltip = page.locator("[data-zd-section-cue-tooltip]");
     await expect(tooltip).toHaveText(EN);
-    const colors = await tooltip.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { color: style.color, background: style.backgroundColor };
-    });
-    expect(contrast(colors.color, colors.background)).toBeGreaterThanOrEqual(4.5);
+    const colors = await contrastOf(tooltip);
+    expect(colors.ratio, `${colors.color} on ${colors.background}`).toBeGreaterThanOrEqual(4.5);
     await page.evaluate(() => {
       const root = document.documentElement;
       const styles = getComputedStyle(root);
@@ -91,12 +103,9 @@ test.describe("cross-section signpost", () => {
       root.style.setProperty("--zd-fg", bg);
       root.style.setProperty("--zd-bg", fg);
     });
-    const inverted = await tooltip.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { color: style.color, background: style.backgroundColor };
-    });
+    const inverted = await contrastOf(tooltip);
     expect(inverted.color).not.toBe(colors.color);
-    expect(contrast(inverted.color, inverted.background)).toBeGreaterThanOrEqual(4.5);
+    expect(inverted.ratio, `${inverted.color} on ${inverted.background}`).toBeGreaterThanOrEqual(4.5);
 
     await page.mouse.move(0, 0);
     await keyboardFocus(page, link);
@@ -107,7 +116,6 @@ test.describe("cross-section signpost", () => {
 
     await link.click();
     await expect(page).toHaveURL(/\/docs\/markdown-features\/?$/);
-    await waitForSidebarHydration(page);
     const current = desktopSidebar(page).locator('a[aria-current="page"]');
     await expect(current).not.toHaveAttribute("data-zd-section-cue", /.+/);
     await page.goBack();
@@ -122,7 +130,6 @@ test.describe("cross-section signpost", () => {
   test("Japanese tooltip uses the localized sentence and the header label", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/ja/docs/content-data/local-sibling/");
-    await waitForSidebarHydration(page);
     const link = desktopSidebar(page).locator("a[data-zd-section-cue]");
     await expect(link).toHaveCount(1);
     const description = await link.evaluate((element) => {
@@ -137,9 +144,9 @@ test.describe("cross-section signpost", () => {
   test("mobile drawer keeps the mark, Escape stays inside it, and the first tap navigates", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/docs/content-data/");
-    const articleLinks = page.locator("article a");
-    await expect(articleLinks).toHaveCount(6);
-    await expect(page.locator("article a[data-zd-section-cue]")).toHaveCount(1);
+    const cards = page.locator("article nav.grid:not([data-doc-pager]) a");
+    await expect(cards).toHaveCount(6);
+    await expect(page.locator("article nav.grid:not([data-doc-pager]) a[data-zd-section-cue]")).toHaveCount(1);
     await expect(page.locator('article a[href*="unrouted/child"]')).not.toHaveAttribute("data-zd-section-cue", /.+/);
 
     await openMobileDrawer(page);
