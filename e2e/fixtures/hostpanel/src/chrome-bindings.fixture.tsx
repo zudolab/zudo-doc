@@ -20,23 +20,14 @@ import type { Child, Description } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { Island } from "@takazudo/zfb";
 import { defineChromeBindings } from "@takazudo/zudo-doc/chrome-bindings";
-import type { DocsBridge } from "@takazudo/zudo-doc/route-context";
 import type { ChromeHostBindings } from "@takazudo/zudo-doc/factory-context";
 
 import { settings } from "@/config/settings";
-import { defaultLocale } from "@/config/i18n";
-import { tagVocabulary } from "@/config/tag-vocabulary";
 import sidebars from "@/config/sidebars";
 import { frontmatterRenderers } from "@/config/frontmatter-preview-renderers";
 import { createBuildFrontmatterPreviewEntries } from "@takazudo/zudo-doc/frontmatter-preview-data";
 import { defaultFrontmatterPreviewIgnoreKeys } from "@takazudo/zudo-doc/frontmatter-preview-defaults";
-import { collectTags } from "@/utils/tags";
-import { toRouteSlug } from "@takazudo/zudo-doc/slug";
-import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
-import { mergeLocaleDocs } from "@takazudo/zudo-doc/locale-merge";
-import { isDefaultLocaleOnlyPath } from "@/utils/base";
 
-import { memoizeDerived } from "@takazudo/zudo-doc/nav-source-cache";
 import { SearchWidget } from "../pages/lib/_search-widget";
 import {
   BodyEndIslands as BodyEndIslandsSeam,
@@ -70,46 +61,6 @@ const buildFrontmatterPreviewEntries = createBuildFrontmatterPreviewEntries({
   frontmatterPreview: settings.frontmatterPreview,
   defaultIgnoreKeys: defaultFrontmatterPreviewIgnoreKeys,
 });
-
-// ---------------------------------------------------------------------------
-// Footer tag loader (host-side; moved verbatim from the former
-// _footer-with-defaults.tsx via the deleted pages/lib/_chrome.ts). Reads the
-// request's docs through the `stableDocs` bridge the footer passes in and
-// aggregates tags per locale, memoized on the bridge's identity-stable arrays.
-// Threaded as hostBindings.loadTagsForLocale.
-// ---------------------------------------------------------------------------
-
-function loadTagsForLocale(lang: string, stableDocs: DocsBridge) {
-  if (lang === defaultLocale) {
-    const baseDocs = stableDocs("docs");
-    return memoizeDerived([baseDocs], "footerTaglist;default", () => {
-      const docs: DocPageEntry[] = baseDocs.filter(
-        (d) => !d.data.draft && !d.data.unlisted && !d.data.category_no_page,
-      );
-      const tagMap = collectTags(
-        docs,
-        (entryId, data) => data.slug ?? toRouteSlug(entryId),
-      );
-      return [...tagMap.values()].sort((a, b) => a.tag.localeCompare(b.tag, lang));
-    });
-  }
-  const baseDocs = stableDocs("docs");
-  const localeDocs = stableDocs(`docs-${lang}`);
-  return memoizeDerived([baseDocs, localeDocs], `footerTaglist;${lang}`, () => {
-    const result = mergeLocaleDocs({
-      baseDocs: baseDocs.filter((d) => !d.data.draft),
-      localeDocs: localeDocs.filter((d) => !d.data.draft),
-      applyDefaultLocaleOnlyFilter: true,
-      isDefaultLocaleOnlyPath,
-    });
-    const docs: DocPageEntry[] = result.docs.filter((d) => !d.data.category_no_page);
-    const tagMap = collectTags(
-      docs,
-      (entryId, data) => data.slug ?? toRouteSlug(entryId),
-    );
-    return [...tagMap.values()].sort((a, b) => a.tag.localeCompare(b.tag, lang));
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Showcase MDX content overrides (host-bound; identical to the former
@@ -183,8 +134,6 @@ const baseBindings = defineChromeBindings({
   sidebarsConfig: sidebars,
   frontmatterRenderers,
   buildFrontmatterPreviewEntries,
-  loadTagsForLocale,
-  tagVocabulary,
   BodyEndIslands: BodyEndIslandsWithHostPanel,
   // Resolves `settings.headerRightItems`' serialized
   // `{ type: "component", component: "host-token-trigger" }` entry.

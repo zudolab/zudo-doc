@@ -227,7 +227,7 @@ describe("home.sections", () => {
       siteTreeNavSecondary: ["guides"],
     });
     const html = render(
-      <HomePageView {...props()} tagCount={1} tags={[{ tag: "a", count: 1, href: "/docs/tags/a" }]} />,
+      <HomePageView {...props()} tagCount={1} tags={[{ id: "a", label: "a", count: 1, href: "/docs/tags/a" }]} />,
     );
     const section = html.slice(html.indexOf('data-zd-home-section="site-tree"'));
     expect(section).toContain("data-home-secondary-nav");

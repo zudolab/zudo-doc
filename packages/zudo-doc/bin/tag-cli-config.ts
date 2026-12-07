@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { isAbsolute, resolve } from "node:path";
 
+import { tagVocabularyProblems } from "@takazudo/zudo-doc/tags-audit";
 import type { TagCliConfig } from "@takazudo/zudo-doc/tags-audit";
 
 const GOVERNANCE_MODES = new Set(["off", "warn", "strict"]);
@@ -30,19 +31,11 @@ function validateConfig(value: unknown, configPath: string): TagCliConfig {
       "`contentDirs` must be a non-empty array of project-relative paths",
     );
   }
-  if (
-    !Array.isArray(config.vocabulary) ||
-    config.vocabulary.some(
-      (entry) =>
-        entry === null ||
-        typeof entry !== "object" ||
-        typeof (entry as { id?: unknown }).id !== "string" ||
-        (entry as { id: string }).id.trim().length === 0,
-    )
-  ) {
+  const vocabularyProblems = tagVocabularyProblems(config.vocabulary);
+  if (vocabularyProblems.length > 0) {
     throw invalidConfig(
       configPath,
-      "`vocabulary` must be an array of entries with non-empty string ids",
+      `\`vocabulary\` is invalid:\n  - ${vocabularyProblems.join("\n  - ")}`,
     );
   }
   if (

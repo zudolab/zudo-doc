@@ -58,8 +58,8 @@ function serialize(node: Child): string {
 // ---------------------------------------------------------------------------
 
 const sampleTags = [
-  { tag: "typescript", href: "/docs/tags/typescript" },
-  { tag: "astro", href: "/docs/tags/astro" },
+  { id: "typescript", label: "typescript", href: "/docs/tags/typescript" },
+  { id: "astro", label: "astro", href: "/docs/tags/astro" },
 ];
 
 describe("DocTags", () => {
@@ -83,8 +83,8 @@ describe("DocTags", () => {
     const html = serialize(
       <DocTags placement="after-title" tags={sampleTags} />,
     );
-    expect(html).toContain("#typescript");
-    expect(html).toContain("#astro");
+    expect(html).toContain('#</span>typescript');
+    expect(html).toContain('#</span>astro');
   });
 
   it("includes aria-label using the default taggedWithLabel", () => {
@@ -135,5 +135,19 @@ describe("DocTags", () => {
       <DocTags placement="before-footer" tags={sampleTags} />,
     );
     expect(html).toContain("mt-vsp-xl mb-0");
+  });
+
+  it("shows the label, keeps the ID in the href, and announces the label", () => {
+    const html = serialize(
+      <DocTags
+        placement="after-title"
+        tags={[{ id: "type-guide", label: "ガイド", href: "/ja/docs/tags/type-guide" }]}
+        taggedWithLabel="タグ"
+      />,
+    );
+    expect(html).toContain('href="/ja/docs/tags/type-guide"');
+    expect(html).toContain('#</span>ガイド');
+    expect(html).toContain('aria-label="タグ: ガイド"');
+    expect(html).not.toContain(">type-guide<");
   });
 });

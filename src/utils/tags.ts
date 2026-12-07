@@ -1,50 +1,37 @@
-// Host thin-stub — see @takazudo/zudo-doc/tag-helpers (epic #2344, S7).
+// Host thin-stub over @takazudo/zudo-doc/tag-helpers (#4852).
 //
-// `resolveTag` and `resolvePageTags` are now parameterized pure functions in the
-// package; this current host adapter supplies `settings.tagVocabulary` /
-// `settings.tagGovernance` + the
-// `tagVocabulary` entries from `@/config/tag-vocabulary`.
-//
-// `collectTags` stays host-side for current zfb entry typing. It accepts current
-// entries and delegates exact-id recognition to the package.
+// Binds the showcase's `settings.tagVocabulary` / `settings.tagGovernance` and
+// the `tagVocabulary` entries from `@/config/tag-vocabulary` to the package's
+// tag resolver. Tag IDs are identity; labels are presentation only.
 
 import type { DocPageEntry } from "@takazudo/zudo-doc/doc-page-props";
 import { settings } from "@/config/settings";
 import { tagVocabulary } from "@/config/tag-vocabulary";
-import {
-  resolveTag as _resolveTag,
-  resolvePageTags as _resolvePageTags,
-} from "@takazudo/zudo-doc/tag-helpers";
+import { createTagResolver } from "@takazudo/zudo-doc/tag-helpers";
 
 export type { ResolvedTag } from "@takazudo/zudo-doc/tag-helpers";
 
 export interface TagInfo {
-  tag: string;
+  /** Tag ID. */
+  id: string;
   count: number;
   docs: { slug: string; title: string; description?: string }[];
 }
 
-// Helpers that pass the host's settings + vocabulary entries to the package fns.
-function getVocab() {
-  return settings.tagVocabulary ? tagVocabulary : false;
-}
+/** The showcase's bound tag resolver. */
+export const tags = createTagResolver({
+  vocabulary: settings.tagVocabulary ? tagVocabulary : false,
+  governance: settings.tagGovernance,
+});
 
-/**
- * Resolve a raw tag string to its canonical form.
- *
- * Thin wrapper around `@takazudo/zudo-doc/tag-helpers` `resolveTag` that
- * injects the host's tag vocabulary and governance settings.
- */
+/** Validate a tag ID and report whether the vocabulary registers it. */
 export function resolveTag(raw: string) {
-  return _resolveTag(raw, getVocab(), settings.tagGovernance);
+  return tags.resolve(raw);
 }
 
-/**
- * Resolve a list of raw tag strings (e.g. from frontmatter), preserving order
- * and removing exact duplicates.
- */
+/** Validate and de-duplicate a page's tag IDs, preserving authored order. */
 export function resolvePageTags(rawTags: readonly string[]): string[] {
-  return _resolvePageTags(rawTags, getVocab(), settings.tagGovernance);
+  return tags.resolvePageTags(rawTags);
 }
 
 export function collectTags(
@@ -54,19 +41,14 @@ export function collectTags(
   const tagMap = new Map<string, TagInfo>();
 
   for (const entry of entries) {
-    const rawTags = entry.data.tags ?? [];
+    const ids = tags.resolvePageTags(entry.data.tags ?? [], `the frontmatter of "${entry.id}"`);
     const slug = slugFn(entry.id, entry.data);
-
-    const seen = new Set<string>();
-    for (const raw of rawTags) {
-      const resolved = resolveTag(raw);
-      if (seen.has(resolved.canonical)) continue;
-      seen.add(resolved.canonical);
-
-      if (!tagMap.has(resolved.canonical)) {
-        tagMap.set(resolved.canonical, { tag: resolved.canonical, count: 0, docs: [] });
+    for (const id of ids) {
+      let info = tagMap.get(id);
+      if (!info) {
+        info = { id, count: 0, docs: [] };
+        tagMap.set(id, info);
       }
-      const info = tagMap.get(resolved.canonical)!;
       info.count++;
       info.docs.push({
         slug,

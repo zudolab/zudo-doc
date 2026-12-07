@@ -81,7 +81,12 @@ const veryLongExample = "${"long-example".repeat(30)}";
   } satisfies MetaTagsConfig as MetaTagsConfig,
   sitemap: false,
   docMetainfo: false,
-  docTags: false,
+  // Tag pages + chips with stable IDs and localized labels (#4852). The
+  // copied showcase tag-vocabulary.ts supplies the entries.
+  docTags: true,
+  tagPlacement: "after-title" as const,
+  tagGovernance: "warn" as const,
+  tagVocabulary: true,
   llmsTxt: true,
   agentExport: true,
   mcp: true,

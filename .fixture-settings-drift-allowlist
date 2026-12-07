@@ -35,27 +35,24 @@ versioning:githubUrl
 hostpanel:githubUrl
 
 # ── tagPlacement ──────────────────────────────────────────────────────────────
-# reason: tag UI is not exercised in any fixture (docTags: false everywhere)
+# reason: tag UI is exercised only by the i18n fixture (#4852)
 sidebar:tagPlacement
-i18n:tagPlacement
 theme:tagPlacement
 smoke:tagPlacement
 versioning:tagPlacement
 hostpanel:tagPlacement
 
 # ── tagGovernance ─────────────────────────────────────────────────────────────
-# reason: tag governance enforcement is not tested in fixtures
+# reason: tag governance is exercised only by the i18n fixture (#4852)
 sidebar:tagGovernance
-i18n:tagGovernance
 theme:tagGovernance
 smoke:tagGovernance
 versioning:tagGovernance
 hostpanel:tagGovernance
 
 # ── tagVocabulary ─────────────────────────────────────────────────────────────
-# reason: tag vocabulary lookup is not tested in fixtures
+# reason: tag vocabulary labels are exercised only by the i18n fixture (#4852)
 sidebar:tagVocabulary
-i18n:tagVocabulary
 theme:tagVocabulary
 smoke:tagVocabulary
 versioning:tagVocabulary

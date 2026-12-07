@@ -174,27 +174,25 @@ Start with the **essentials**, then explore the live examples.
   /**
    * Tag governance enforcement level.
    *
-   * - `"off"`    — no vocabulary-aware enforcement (pre-vocabulary behaviour).
+   * - `"off"`    — valid unregistered IDs are allowed and are not audit findings. Labels, translations and groups still apply when `tagVocabulary` is on.
    * - `"warn"`   — tag audit reports unknown tags but the build still passes.
    * - `"strict"` — unknown tags fail `pnpm check` / `pnpm build` via Zod.
    *
-   * Orthogonal to `tagVocabulary`. `tagGovernance` controls the enforcement
-   * level when the vocabulary is consulted; `tagVocabulary` controls whether
-   * it is consulted at all.
+   * Independent of `tagVocabulary`: `tagGovernance` decides membership only,
+   * while `tagVocabulary` decides whether vocabulary metadata (labels, locale
+   * labels, groups) is available. The tag ID grammar applies in every mode.
    */
   tagGovernance: "warn" as TagGovernanceMode,
   /**
-   * Whether `tag-vocabulary.ts` is consulted at runtime.
+   * Whether vocabulary metadata from `tag-vocabulary.ts` is available.
    *
-   * - `true`  — canonical validation and grouped-footer rendering are active.
-   *             Governance level is decided by
-   *             `tagGovernance`.
-   * - `false` — the vocabulary file is ignored entirely, regardless of
-   *             `tagGovernance`. Tags stay completely loose. Useful to keep
-   *             the vocabulary file in the repo while temporarily running
-   *             unfiltered.
+   * - `true`  — labels, locale labels and groups (grouped footer) are used,
+   *             and `tagGovernance` decides membership findings.
+   * - `false` — the vocabulary file is ignored: labels fall back to IDs, the
+   *             footer is flat and there is no membership check. Tag IDs
+   *             must still match the ID grammar.
    *
-   * Orthogonal to `tagGovernance`. Defaults are `true` / `"warn"`.
+   * Independent of `tagGovernance`. The showcase uses `true` / `"warn"`.
    */
   tagVocabulary: true as boolean,
   llmsTxt: true,

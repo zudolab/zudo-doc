@@ -13,7 +13,8 @@
  * Do NOT compile it — it is only ever run through tsx.
  *
  * Flags:
- *   --ci     force non-zero exit on any hard issue regardless of governance
+ *   --ci     force non-zero exit on unknown tags regardless of governance
+ *            (invalid tag IDs always exit non-zero)
  *   --json   emit the report as JSON instead of colorized text
  */
 
@@ -91,7 +92,9 @@ async function main(): Promise<void> {
   }
 
   const hardIssues = hasHardIssues(report);
-  if (hardIssues && (flags.ci || config.governance === "strict")) {
+  // Invalid tag IDs break tag routes, so they fail in every governance mode;
+  // unknown (valid, unregistered) IDs fail only under --ci or strict.
+  if (report.invalid.length > 0 || (hardIssues && (flags.ci || config.governance === "strict"))) {
     process.exit(1);
   }
   if (hardIssues) {

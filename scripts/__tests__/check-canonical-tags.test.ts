@@ -30,7 +30,7 @@ describe("check-canonical-tags", () => {
         line: 2,
         field: "tags",
         value: "tutorial",
-        canonical: "type:tutorial",
+        canonical: "type-tutorial",
       }),
     ]);
   });
@@ -46,11 +46,11 @@ describe("check-canonical-tags", () => {
       mkdirSync(generatorDir, { recursive: true });
       writeFileSync(
         join(enDir, "example.mdx"),
-        "---\ntitle: Example\ntags: [type:guide]\n---\n",
+        "---\ntitle: Example\ntags: [type-guide]\n---\n",
       );
       writeFileSync(
         join(jaDir, "example.mdx"),
-        "---\ntitle: 例\ntags: [level:beginner]\n---\n",
+        "---\ntitle: 例\ntags: [level-beginner]\n---\n",
       );
       writeFileSync(
         join(generatorDir, "starter.ts"),
@@ -62,19 +62,30 @@ describe("check-canonical-tags", () => {
         expect.objectContaining({
           path: "packages/create-zudo-doc/src/starter.ts",
           value: "guide",
-          canonical: "type:guide",
+          canonical: "type-guide",
         }),
       ]);
       expect(result.parityIssues).toEqual([
         {
           relativePath: "guides/example.mdx",
-          enTags: ["type:guide"],
-          jaTags: ["level:beginner"],
+          enTags: ["type-guide"],
+          jaTags: ["level-beginner"],
         },
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("flags the retired colon IDs with their replacement IDs", () => {
+    expect(
+      scanCanonicalSource("---\ntags: [type:guide, level:advanced]\n---\n", "page.mdx").map(
+        (finding) => [finding.value, finding.canonical],
+      ),
+    ).toEqual([
+      ["type:guide", "type-guide"],
+      ["level:advanced", "level-advanced"],
+    ]);
   });
 
   it("does not traverse materialized fixture dependency symlinks", () => {

@@ -174,8 +174,8 @@ function Meta({
       <span key="tags" class="zd-category-list-tags">
         <span class="sr-only">{labels.tags}: </span>
         {item.tags.map((tag) => (
-          <span key={tag} class="zd-category-list-tag rounded border border-muted px-hsp-2xs">
-            {tag}
+          <span key={tag.id} class="zd-category-list-tag rounded border border-muted px-hsp-2xs">
+            {tag.label}
           </span>
         ))}
       </span>,

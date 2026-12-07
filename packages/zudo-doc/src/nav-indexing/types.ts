@@ -30,22 +30,24 @@ export interface NavNode {
 }
 
 /**
- * A single tag entry with pre-resolved href — for `TagNav` "all" variant.
+ * A tag with its ID, resolved display label and pre-resolved href — for
+ * `TagNav` "page" variant and the per-page chip rows. `id` is identity (and
+ * the component key); `label` is what readers and assistive tech get.
  */
-export interface TagItem {
-  tag: string;
-  count: number;
+export interface TagLink {
+  /** Stable tag ID. */
+  id: string;
+  /** Display label resolved for the page locale. */
+  label: string;
   /** Pre-resolved href including locale prefix and base path. */
   href: string;
 }
 
 /**
- * A tag with its pre-resolved href — for `TagNav` "page" variant.
+ * A tag link with its document count — for `TagNav` "all" variant.
  */
-export interface TagLink {
-  tag: string;
-  /** Pre-resolved href. */
-  href: string;
+export interface TagItem extends TagLink {
+  count: number;
 }
 
 /**

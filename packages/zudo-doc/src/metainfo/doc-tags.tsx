@@ -2,15 +2,15 @@
 import type { Child } from "@takazudo/zfb/zudo-react";
 
 /**
- * A single resolved tag with its navigation href. The legacy
- * `doc-tags` called `resolvePageTags(tags)` and used `TagNav`
- * which computed `tagHref()` internally. v2 delegates both to the
- * caller so the component has no upward dependency on project routing
- * utilities.
+ * A single resolved tag: its ID, display label and navigation href. The
+ * caller resolves all three so the component has no upward dependency on
+ * project routing utilities or the tag vocabulary.
  */
 export interface ResolvedTag {
-  /** Raw tag string (e.g. `"typescript"`). */
-  tag: string;
+  /** Stable tag ID (e.g. `"type-guide"`) — the component key. */
+  id: string;
+  /** Display label resolved for the page locale (e.g. `"Guide"`). */
+  label: string;
   /** Pre-computed href for the tag page. */
   href: string;
 }
@@ -44,7 +44,7 @@ export interface DocTagsProps {
    */
   tagsLabel?: string;
   /**
-   * Used in each tag's `aria-label` (`"Tagged with: <tag>"`). Defaults
+   * Used in each tag's `aria-label` (`"Tagged with: <label>"`). Defaults
    * to `"Tagged with"`.
    */
   taggedWithLabel?: string;
@@ -80,11 +80,11 @@ export function DocTags(props: DocTagsProps): Child {
     <div class={spacingClass}>
       <div class="flex flex-wrap items-center gap-x-hsp-xs gap-y-vsp-xs">
         <span class="text-caption text-muted">{tagsLabel}:</span>
-        {tags.map(({ tag, href }) => (
+        {tags.map(({ id, label, href }) => (
           <a
-            key={tag}
+            key={id}
             href={href}
-            aria-label={`${taggedWithLabel}: ${tag}`}
+            aria-label={`${taggedWithLabel}: ${label}`}
             data-zd-tag-chip
             class="group relative inline-flex no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
@@ -98,7 +98,7 @@ export function DocTags(props: DocTagsProps): Child {
               class="relative inline-flex items-center text-caption text-fg bg-bg pl-hsp-sm pr-hsp-lg py-vsp-2xs group-hover:text-bg group-hover:bg-fg"
               style="clip-path: polygon(1px 1px, calc(100% - 13px) 1px, calc(100% - 1px) 50%, calc(100% - 13px) calc(100% - 1px), 1px calc(100% - 1px))"
             >
-              #{tag}
+              <span aria-hidden="true">#</span>{label}
             </span>
           </a>
         ))}

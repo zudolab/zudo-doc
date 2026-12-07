@@ -195,8 +195,16 @@ export interface CategoryListItem {
   updated?: string;
   /** Labels of the subcategories between the listed category and the item. */
   path: string[];
-  /** Canonical tags (already resolved and deduplicated). */
-  tags: string[];
+  /** The item's tags: ID (identity/key) + locale label (text), authored order. */
+  tags: CategoryListTag[];
+}
+
+/** One tag shown on a category-list item. */
+export interface CategoryListTag {
+  /** Stable tag ID. */
+  id: string;
+  /** Display label resolved for the render locale. */
+  label: string;
 }
 
 export type CategoryListKind = "note-tray" | "tree";
@@ -227,8 +235,8 @@ export type CategoryListResolution =
 export interface ResolveCategoryListOptions {
   scope?: CategoryListScope;
   limit: number;
-  /** Canonical tags for a route slug. Omitted → no tags. */
-  tagsFor?: (slug: string) => readonly string[];
+  /** Resolved tags for a route slug. Omitted → no tags. */
+  tagsFor?: (slug: string) => readonly CategoryListTag[];
   /**
    * True when the route slug is a category landing page (an `index` file).
    * Distinguishes a category whose documents are all hidden (valid, empty)
@@ -258,7 +266,13 @@ function toItem(
   withRank: boolean,
 ): CategoryListItem {
   const description = node.description?.trim();
-  const tags = tagsFor ? [...new Set(tagsFor(node.slug))] : [];
+  const tags: CategoryListTag[] = [];
+  const seen = new Set<string>();
+  for (const tag of tagsFor ? tagsFor(node.slug) : []) {
+    if (seen.has(tag.id)) continue;
+    seen.add(tag.id);
+    tags.push(tag);
+  }
   return {
     slug: node.slug,
     title: node.label,

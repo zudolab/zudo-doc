@@ -9,6 +9,7 @@ import {
 import { findContainingNoteTray, getNoteTrayItems } from "../note-tray-model/index.js";
 import type { DateFormatSetting } from "../settings.js";
 import { resolveDateFormats } from "../date-format-resolve/index.js";
+import type { TagView } from "../tag-helpers/index.js";
 
 export interface NoteTrayIndexNode extends NoteTrayIndexItem {
   shape?: "note-tray";
@@ -54,8 +55,10 @@ export interface NoteTrayIndexDeps {
   ) => NoteTrayIndexNode[];
   findNode: (tree: NoteTrayIndexNode[], slug: string) => NoteTrayIndexNode | undefined;
   toRouteSlug: (slug: string) => string;
-  resolveTag: (raw: string) => string;
-  tagHref: (tag: string, locale: string) => string;
+  /** Validate + de-duplicate a doc's tag IDs (authored order preserved). */
+  resolvePageTags: (ids: readonly string[], where?: string) => string[];
+  /** `{ id, label, href }` view of a tag ID in a locale. */
+  tagView: (id: string, locale: string) => TagView;
   t: (key: string, locale: string) => string;
   versionedDocsUrl: (slug: string, versionSlug: string, lang: string) => string;
   /**
@@ -96,12 +99,13 @@ export function createNoteTrayIndexWrapper(
       source.navDocs.map((doc) => [doc.data.slug ?? deps.toRouteSlug(doc.id), doc]),
     );
     const items = getNoteTrayItems(tray).map((item): NoteTrayIndexItem => {
-      const rawTags = docsBySlug.get(item.slug)?.data.tags ?? [];
-      const tags = [...new Set(rawTags.map(deps.resolveTag))];
+      const doc = docsBySlug.get(item.slug);
       return {
         ...item,
         tagLinks: deps.docTags
-          ? tags.map((tag) => ({ tag, href: deps.tagHref(tag, lang) }))
+          ? deps
+              .resolvePageTags(doc?.data.tags ?? [], `the frontmatter of "${doc?.id ?? item.slug}"`)
+              .map((id) => deps.tagView(id, lang))
           : undefined,
       };
     });

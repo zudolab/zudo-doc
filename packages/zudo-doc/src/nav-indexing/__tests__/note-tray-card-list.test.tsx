@@ -9,7 +9,7 @@ describe("NoteTrayIndex card style", () => {
   it("renders cards with h2 links, excerpts, tags, and showDate-gated dates", () => {
     const tagged = item("card", {
       date: "2026-08-22",
-      tagLinks: [{ tag: "preact", href: "/docs/tags/preact" }],
+      tagLinks: [{ id: "preact", label: "preact", href: "/docs/tags/preact" }],
     });
     const shown = renderNav(NoteTrayIndex({ ...base, style: "cards", showDate: true, items: [tagged] }));
     const hidden = renderNav(NoteTrayIndex({ ...base, style: "cards", items: [tagged] }));
@@ -32,7 +32,7 @@ describe("NoteTrayIndex card style", () => {
   });
 
   it("links both date presentations to their own card's accent, with or without tags", () => {
-    for (const tagLinks of [undefined, [{ tag: "preact", href: "/docs/tags/preact" }]]) {
+    for (const tagLinks of [undefined, [{ id: "preact", label: "preact", href: "/docs/tags/preact" }]]) {
       const root = renderNav(NoteTrayIndex({
         ...base,
         style: "cards",
@@ -94,7 +94,7 @@ describe("NoteTrayIndex card style", () => {
       style: "cards",
       items: [item("heading", {
         href: undefined,
-        tagLinks: [{ tag: "preact", href: "/docs/tags/preact" }],
+        tagLinks: [{ id: "preact", label: "preact", href: "/docs/tags/preact" }],
       })],
     }));
     expect(root.querySelector("h2")).not.toBeNull();

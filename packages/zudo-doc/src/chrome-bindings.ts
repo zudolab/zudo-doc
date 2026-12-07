@@ -38,7 +38,6 @@ import type { BreadcrumbItem } from "./breadcrumb/index.js";
 import type { DocPageNavNode } from "./doc-page-shell/index.js";
 import type { HeadingItem } from "./toc/index.js";
 import type { ChromeHostBindings } from "./factory-context/index.js";
-import type { DocsBridge } from "./docs-corpus/index.js";
 import type { HeaderRightComponentRegistry } from "./header/types.js";
 import type { ResolvedDateFormats } from "./settings.js";
 
@@ -110,17 +109,6 @@ export interface DocHistorySlotProps {
  * REQUIRES any prop is drift.
  */
 export type DesignTokenPanelBootstrapSlotProps = Record<never, never>;
-
-/**
- * One footer tag entry the `loadTagsForLocale` result is read for —
- * `footer-with-defaults` maps over the array reading `{ tag, count }`. The
- * return contract is a `readonly` array of these (extra per-entry fields, e.g.
- * the `docs` on `collectTags`' `TagInfo`, are allowed — a supertype element).
- */
-export interface FooterTagEntry {
-  tag: string;
-  count: number;
-}
 
 /**
  * Props the chrome passes to each `frontmatterRenderers[key]` renderer —
@@ -252,8 +240,6 @@ export interface ChromeBindingsInput {
    * object (no index signature) must be accepted WITHOUT a cast.
    */
   sidebarsConfig?: object;
-  /** Footer tag vocabulary (data slot); read structurally by `footer-with-defaults`. */
-  tagVocabulary?: readonly unknown[];
   /**
    * Frontmatter preview renderers keyed by field (renderer record). Each value
    * must be callable with {@link FrontmatterRendererSlotProps} (the fixed
@@ -285,14 +271,6 @@ export interface ChromeBindingsInput {
   buildFrontmatterPreviewEntries?: (
     data: Record<string, unknown>,
   ) => readonly (readonly [string, unknown])[];
-  /**
-   * Footer tag-list loader. `footer-with-defaults` calls it with the locale and
-   * the page's docs bridge (identity-stable, draft-filtered entries per
-   * collection, from the request's content view) and maps the result reading
-   * `{ tag, count }` — see {@link FooterTagEntry}. A wrong return type (e.g. a
-   * non-array) is a compile error.
-   */
-  loadTagsForLocale?: (lang: string, stableDocs: DocsBridge) => readonly FooterTagEntry[];
   /**
    * Extra content rendered inside the doc content header. An arg-object
    * RENDERER — the `ChromeHostBindings` type is already call-side-precise, so

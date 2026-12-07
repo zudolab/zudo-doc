@@ -7,6 +7,11 @@ sidebar_position: 1167
 ### Breaking Changes
 
 - Node.js 26.13.1 が下限です。`engines.node` は `>=26.13.1` です。Node 24 はサポート範囲外です。CI は Node.js 26.13.1 を検証します。
+- タグ ID と表示ラベルを分離しました。タグ ID はフロントマターでもボキャブラリでも、どのガバナンスモードでも `^[a-z0-9]+(?:-[a-z0-9]+)*$` に一致する必要があり、タグページの URL セグメントとしてそのまま使われます。各ボキャブラリエントリには空でない `label` が必要で、`locales.<code>.label` / `.description` を追加できます。チップ、タグページ、パンくず、トップページのタグ一覧、フッタータグリスト、`CategoryList`、アクセシブルネームはページのロケールで解決したラベルを表示し、所属、件数、URL は ID で決まります。ボキャブラリ ID の重複、空のラベル、不正な形のエントリは設定解決時に失敗します。`type:guide` のようなコロン付き ID は無効になりました。ボキャブラリとフロントマターで同時に変更してください(エイリアスやリダイレクトはありません)。これにより、`/docs/tags/type%3Aguide/` のようなタグリンクが Cloudflare 上で 404 になる問題も解消します。
+- `tagVocabulary: true` のとき、`"off"` を含むどの `tagGovernance` モードでもラベル、翻訳、グループが使えるようになりました。ガバナンスは登録されていない有効な ID を許可するかどうかだけを決めます。`"strict"` で有効かつ空のボキャブラリは、すべてのタグ参照を拒否します。
+- フッタータグリストは、タグページと同じロケールごとのタグデータからカラムを作るようになりました。`loadTagsForLocale` と `tagVocabulary` の chrome binding、および `FooterTagEntry` 型は削除しました。代わりに `tagVocabularyEntries` でボキャブラリを渡してください。
+- タグのビューデータは `{ id, label, href }` を使います。`TagItem`、`TagLink`、`ResolvedTag`(DocTags)、`FooterTagItem`、`CategoryListItem.tags` の形が変わり、`TagInfo.tag` は `TagInfo.id` に、`TagDetailPageView` は `tag` の代わりに `id` を受け取るようになりました。
+- タグ監査は無効なタグ ID をどのモードでも報告し(常に非ゼロで終了)、未登録の ID は `"warn"` / `"strict"` のときだけ報告します。
 
 ### Changes
 

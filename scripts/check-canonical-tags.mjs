@@ -14,13 +14,20 @@ const DEFAULT_ROOT = resolve(SCRIPT_DIR, "..");
 
 export const RETIRED_TAG_ALIASES = new Map([
   ["cf-worker", "cloudflare-worker"],
-  ["guide", "type:guide"],
-  ["guides", "type:guide"],
-  ["reference", "type:reference"],
-  ["tutorial", "type:tutorial"],
-  ["tutorials", "type:tutorial"],
-  ["beginner", "level:beginner"],
-  ["advanced", "level:advanced"],
+  ["guide", "type-guide"],
+  ["guides", "type-guide"],
+  ["reference", "type-reference"],
+  ["tutorial", "type-tutorial"],
+  ["tutorials", "type-tutorial"],
+  ["beginner", "level-beginner"],
+  ["advanced", "level-advanced"],
+  // Colon IDs retired by the ID/label split (#4852): a colon is outside the
+  // tag ID grammar, so these can never be valid again.
+  ["type:guide", "type-guide"],
+  ["type:reference", "type-reference"],
+  ["type:tutorial", "type-tutorial"],
+  ["level:beginner", "level-beginner"],
+  ["level:advanced", "level-advanced"],
 ]);
 
 const SCAN_TARGETS = [

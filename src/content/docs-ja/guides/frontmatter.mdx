@@ -16,7 +16,7 @@ title: My Documentation Page
 description: A comprehensive guide to something important.
 sidebar_position: 3
 sidebar_label: My Page
-tags: [type:tutorial, setup]
+tags: [type-tutorial, setup]
 ---
 
 Your content here.
@@ -53,7 +53,7 @@ title: Quick Start
 | `updated` | `"YYYY-MM-DD"` | いいえ | — | どのドキュメントにも指定できる任意の更新日 |
 | `copy_markdown` | boolean | いいえ | `copyMarkdown`を継承 | このページのMarkdownコピーボタンの表示を切り替え |
 | `search_exclude` | boolean | いいえ | `false` | ページを検索インデックスから除外 |
-| `tags` | string[] | いいえ | -- | 横断的なナビゲーション用タグ |
+| `tags` | string[] | いいえ | -- | 横断的なナビゲーション用のタグ ID（`^[a-z0-9]+(?:-[a-z0-9]+)*$`。表示ラベルはタグ語彙から解決） |
 | `draft` | boolean | いいえ | `false` | 本番ビルドから除外（開発時は表示） |
 | `unlisted` | boolean | いいえ | `false` | ビルドされるがサイドバー、検索、検索エンジンから非表示 |
 | `hide_sidebar` | boolean | いいえ | `false` | 左サイドバーを非表示にし、コンテンツを狭いコンテナに中央揃え |

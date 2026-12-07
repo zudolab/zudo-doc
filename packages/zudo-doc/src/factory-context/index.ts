@@ -29,7 +29,7 @@ import type { UrlHelpers } from "../url-helpers/index.js";
 import type { NavSourceDocsAPI } from "../nav-source-docs/index.js";
 import type { DocRouteEntriesAPI } from "../doc-route-entries/index.js";
 import type { RouteEnumeratorsAPI } from "../route-enumerators/index.js";
-import type { ResolvedTag } from "../tag-helpers/index.js";
+import type { ResolvedTag, TagResolver, TagView } from "../tag-helpers/index.js";
 import type { DocNavNode, DocPageEntry } from "../doc-page-props/index.js";
 import type { HeadingItem } from "../extract-headings/index.js";
 import type { CategoryMeta } from "../sidebar-tree/index.js";
@@ -140,9 +140,10 @@ export interface FactoryContext<S = Settings> {
 // importable from the config eval graph and client islands unchanged.
 // ===========================================================================
 
-/** Aggregated `tag → docs` index entry built by `collectTags`. */
+/** Aggregated `tag ID → docs` index entry built by `collectTags`. */
 export interface TagInfo {
-  tag: string;
+  /** The tag ID (identity). Resolve display text through `tags.label`. */
+  id: string;
   count: number;
   docs: { slug: string; title: string; description?: string }[];
 }
@@ -203,8 +204,17 @@ export interface RouteContext<S = Settings>
   getNavSubtree(tree: DocNavNode[], categoryMatch?: string): DocNavNode[];
   /** Extract TOC headings from a doc body (bound to settings depth/strategy). */
   extractHeadings(body: string): HeadingItem[];
-  /** Resolve a raw tag against the bound vocabulary + governance. */
+  /**
+   * The bound tag resolver (vocabulary metadata + governance): validation,
+   * membership, localized labels/descriptions and explicit groups.
+   */
+  tags: TagResolver;
+  /** Validate a tag ID against the bound vocabulary + governance. */
   resolveTagBound(raw: string): ResolvedTag;
+  /** Base-prefixed tag detail page href for an ID in a locale. */
+  tagHref(id: string, locale: string): string;
+  /** `{ id, label, href }` presentation view of a tag ID in a locale. */
+  tagView(id: string, locale: string): TagView;
   /** Aggregate a `tag → docs` index from a doc collection. */
   collectTags(
     entries: ReadonlyArray<{
@@ -276,10 +286,6 @@ export interface ChromeHostBindings {
   frontmatterRenderers?: Record<string, FactoryComponent>;
   /** Frontmatter preview entry builder. Default: `() => []`. */
   buildFrontmatterPreviewEntries?: (...args: unknown[]) => unknown[];
-  /** Footer tag-list loader. Default: `() => []`. */
-  loadTagsForLocale?: (...args: unknown[]) => unknown[];
-  /** Tag vocabulary for footer columns + the tags area. Default: `[]`. */
-  tagVocabulary?: readonly unknown[];
   /** Body-end islands (bootstrap islands). Default: the package-island subset
    *  derived from `settings` (no host-only client-router / token-panel boots). */
   BodyEndIslands?: FactoryComponent;

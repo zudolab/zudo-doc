@@ -16,7 +16,7 @@ title: My Documentation Page
 description: A comprehensive guide to something important.
 sidebar_position: 3
 sidebar_label: My Page
-tags: [type:tutorial, setup]
+tags: [type-tutorial, setup]
 ---
 
 Your content here.
@@ -53,7 +53,7 @@ title: Quick Start
 | `updated` | `"YYYY-MM-DD"` | No | — | Optional update date on any document |
 | `copy_markdown` | boolean | No | Inherits `copyMarkdown` | Show or hide the Copy Markdown button on this page |
 | `search_exclude` | boolean | No | `false` | Exclude the page from search indexing |
-| `tags` | string[] | No | -- | Tags for cross-cutting navigation |
+| `tags` | string[] | No | -- | Tag IDs for cross-cutting navigation (`^[a-z0-9]+(?:-[a-z0-9]+)*$`; display labels come from the tag vocabulary) |
 | `draft` | boolean | No | `false` | Exclude from production build (visible in dev) |
 | `unlisted` | boolean | No | `false` | Built but hidden from sidebar, search, and search engines |
 | `hide_sidebar` | boolean | No | `false` | Hide the left sidebar, center content in a narrower container |
