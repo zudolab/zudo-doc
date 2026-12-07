@@ -16,15 +16,16 @@
 //      `DesktopTocToggle` Island (the collapse/expand button). This stays in
 //      the body because it is an interactive island, not a pre-paint script.
 //
-// Both factories receive `shouldRenderDefaultToc` (computed by the shell from
-// `shouldRenderToc && !customTocIsPresent`) alongside the `tocToggle` setting
-// value, and gate on the SAME shared predicate (`tocPrepaintActive`) so the
-// script and the toggle button always appear together on exactly the pages
-// that show the package's OWN default TOC — never on a page with a custom
-// `hostBindings.Toc` override, since `data-toc-hidden` persists across SPA
-// navigation and an unscoped script/button could collapse a custom Toc
-// reached after hiding the default TOC elsewhere (the #2571 pattern, applied
-// to the customTocIsPresent gate this feature adds on top of it).
+// The toggle button is gated on `tocPrepaintActive` (`tocToggle` AND a real
+// default TOC). The head script uses `tocVisibilityPrepaintActive`, which is
+// that same case PLUS a reserved empty default column. Client-side navigation
+// preserves `html[data-toc-hidden]`, so a headingless page that only added
+// `.zd-toc-col` would reload at a different width than a transition unless
+// the script restores the preference there too. The button stays off that
+// page: an empty column has no TOC control. Neither factory runs when
+// `tocToggle` is off, so stale storage cannot override the author, and
+// neither runs for a custom `hostBindings.Toc` (`data-toc-hidden` would
+// otherwise follow the reader onto that slot).
 
 import type { Description } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
@@ -40,6 +41,12 @@ export interface TocPrepaintProps {
    * either has no TOC at all or renders a custom `hostBindings.Toc` override.
    */
   shouldRenderDefaultToc?: boolean;
+  /**
+   * Whether this page reserves an empty default TOC column. The head script
+   * restores the reader's collapsed preference before paint. The toggle
+   * button ignores this flag.
+   */
+  restoreReservedColumn?: boolean;
 }
 
 /** Settings subset read by the toc-prepaint factories. */
@@ -48,20 +55,32 @@ export interface TocPrepaintSettings {
 }
 
 /**
- * Shared gate for BOTH toc-prepaint factories: the head pre-paint `<script>`
- * and the `afterSidebar` toggle Island must appear on exactly the same pages,
- * so they read the same predicate here rather than each inlining
- * `settings.tocToggle && shouldRenderDefaultToc` (a one-sided edit could
- * otherwise let the script and the button desync — the #2571 pattern).
- *
- * The predicate cannot know whether a custom Toc exists on its own — the
- * shell computes `shouldRenderDefaultToc` and passes it in.
+ * Gate for the `afterSidebar` toggle Island. True only on a real default TOC
+ * while `tocToggle` is enabled. A reserved empty column does not get a button.
  */
 export function tocPrepaintActive(
   settings: TocPrepaintSettings,
   shouldRenderDefaultToc?: boolean,
 ): boolean {
   return Boolean(settings.tocToggle) && Boolean(shouldRenderDefaultToc);
+}
+
+/**
+ * Gate for the head pre-paint script. Runs for a real default TOC and for a
+ * reserved empty default column, and never when `tocToggle` is off.
+ */
+export function tocVisibilityPrepaintActive(
+  settings: TocPrepaintSettings,
+  options?: {
+    shouldRenderDefaultToc?: boolean;
+    restoreReservedColumn?: boolean;
+  },
+): boolean {
+  return (
+    Boolean(settings.tocToggle) &&
+    (Boolean(options?.shouldRenderDefaultToc) ||
+      Boolean(options?.restoreReservedColumn))
+  );
 }
 
 /**
@@ -87,18 +106,26 @@ export const TOC_VISIBILITY_PREPAINT_SCRIPT = `(function(){try{if(localStorage.g
  * Create a `TocVisibilityPrepaint` component bound to the host's settings.
  *
  * Returns the pre-paint `<script>` (for the page `<head>`) when
- * `settings.tocToggle` is enabled AND the page actually renders the default
- * TOC; returns `undefined` otherwise — the SAME gating as
- * {@link createTocPrepaint}, so the head script and the afterSidebar toggle
- * button always appear together.
+ * `settings.tocToggle` is enabled AND the page renders the default TOC or
+ * reserves its empty column. Returns `undefined` when the toggle is off, so
+ * a stored "hidden" preference cannot collapse the author's column.
+ * The toggle button ({@link createTocPrepaint}) stays on the real TOC only.
  */
 export function createTocVisibilityPrepaint(
   settings: TocPrepaintSettings,
 ): (props: TocPrepaintProps) => JSX.Element | undefined {
   function TocVisibilityPrepaint({
     shouldRenderDefaultToc,
+    restoreReservedColumn,
   }: TocPrepaintProps): JSX.Element | undefined {
-    if (!tocPrepaintActive(settings, shouldRenderDefaultToc)) return undefined;
+    if (
+      !tocVisibilityPrepaintActive(settings, {
+        shouldRenderDefaultToc,
+        restoreReservedColumn,
+      })
+    ) {
+      return undefined;
+    }
 
     return (
       <script

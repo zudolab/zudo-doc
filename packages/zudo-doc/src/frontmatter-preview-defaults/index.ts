@@ -30,6 +30,7 @@ export const defaultFrontmatterPreviewIgnoreKeys: readonly string[] = [
   "unlisted",
   "hide_sidebar",
   "hide_toc",
+  "reserve_toc_space",
   "wide",
   "doc_history",
   "standalone",

@@ -75,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarResizer: false,
   sidebarToggle: false,
   tocToggle: false,
+  reserveTocSpace: true,
   imageEnlarge: false,
   dynamicPageTransition: false,
   frontmatterPreview: false,

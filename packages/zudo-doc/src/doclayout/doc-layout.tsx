@@ -189,6 +189,17 @@ export interface DocLayoutProps extends DocLayoutHtmlAttrs {
   hideToc?: boolean;
 
   /**
+   * Reserve the desktop TOC column when this page has no TOC slot.
+   * Defaults to `false` so home, 404, version, and other non-doc layouts
+   * keep today's width. The doc shell passes the resolved author preference
+   * (custom Toc slots pass `false`). `hideToc` and an actual `toc` slot both
+   * suppress the spacer, so a real or custom TOC is never paired with a
+   * second rail. The spacer is geometry only: an empty, non-focusable div
+   * with no landmark, list, title, or control.
+   */
+  reserveTocSpace?: boolean;
+
+  /**
    * Opt the content band into the **wide** layout. Sets `data-zd-wide` on
    * `.zd-doc-content-band`, letting the reading column fill most of the
    * viewport instead of the standard capped width (see the
@@ -280,6 +291,7 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
     articleAttrs,
     toc,
     hideToc = false,
+    reserveTocSpace = false,
     contentWide = false,
     navSection,
     footer,
@@ -297,6 +309,10 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
   const hasSidebar = sidebar !== undefined;
   const showSidebar = !hideSidebar && hasSidebar;
   const showToc = !hideToc && toc !== undefined;
+  // Empty desktop column. Same hook class as the real default TOC so the
+  // xl width, the inter-column gap, and `data-toc-hidden` apply unchanged.
+  // Below xl, `hidden` removes it from the flex line and the gap goes with it.
+  const reserveTocColumn = reserveTocSpace && !hideToc && toc === undefined;
 
   // Keep the root attributes limited to this shell's string-valued contract
   // and preserve their configured insertion order during SSR.
@@ -414,6 +430,13 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
                 {afterContent}
               </main>
               {showToc && toc}
+              {reserveTocColumn && (
+                <div
+                  class="zd-toc-col hidden xl:flex"
+                  data-zd-toc-reserve=""
+                  aria-hidden="true"
+                />
+              )}
             </div>
           </div>
           {footer}

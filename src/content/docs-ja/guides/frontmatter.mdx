@@ -57,7 +57,8 @@ title: Quick Start
 | `draft` | boolean | いいえ | `false` | 本番ビルドから除外（開発時は表示） |
 | `unlisted` | boolean | いいえ | `false` | ビルドされるがサイドバー、検索、検索エンジンから非表示 |
 | `hide_sidebar` | boolean | いいえ | `false` | 左サイドバーを非表示にし、コンテンツを狭いコンテナに中央揃え |
-| `hide_toc` | boolean | いいえ | `false` | 右側の目次を非表示 |
+| `hide_toc` | boolean | いいえ | `false` | 右側の目次と、予約された列を非表示 |
+| `reserve_toc_space` | boolean | いいえ | `reserveTocSpace`（`true`）を継承 | 対象となる見出しがないページでデスクトップの目次列を予約 |
 | `wide` | boolean | いいえ | `false` | コンテンツバンドを広げてビューポートの大部分を埋める（全幅レイアウト） |
 | `doc_history` | boolean | いいえ | 自動 | doc-historyボタンの表示を上書き（自動：`*/index`ページは非表示、詳細ページは表示） |
 | `standalone` | boolean | いいえ | `false` | サイドバーナビゲーションから非表示だがインデックスされる（`unlisted`とは異なる） |
@@ -372,7 +373,7 @@ hide_sidebar: true
 - **必須：** いいえ
 - **デフォルト：** `false`
 
-`true`に設定すると、右側の目次（セクションナビゲーション）とモバイルの目次の両方が非表示になります。メインコンテンツエリアが利用可能な幅いっぱいに広がります。
+`true`に設定すると、右側の目次（セクションナビゲーション）とモバイルの目次の両方が非表示になり、予約されていたデスクトップの列も一緒に外れます。メインコンテンツエリアが利用可能な幅いっぱいに広がります。このフラグがない見出しのないページは、[`reserve_toc_space`](#フィールド詳細-reserve_toc_space) が `false` でない限り、その列を保ちます。
 
 ```mdx
 ---
@@ -402,6 +403,32 @@ hide_toc: true
 両方のオプションを組み合わせた[ライブデモ](./layout-demos/hide-both.mdx)もご覧ください。
 
 </Tip>
+
+### `reserve_toc_space`
+
+- **型：** `boolean`
+- **必須：** いいえ
+- **デフォルト：** [`reserveTocSpace`](./configuration.mdx#サイト設定-reservetocspace)（`true`）を継承
+
+ページに対象となる見出しがないとき、`true` はデスクトップの目次列と、その横のギャップを予約します。記事は、目次があるページと揃います。`false` は記事を利用可能な幅まで広げます。これはデフォルトが変わる前の挙動です。ページの値は、どちらの方向でもプロジェクトより優先されます。`false` はプロジェクトの `true` から外れ、`true` はプロジェクトが `reserveTocSpace: false` のときも列を予約します。
+
+予約した列は空です。目次ではなく、1280px 未満では存在しません。対象となる見出しがあるページは、これが `false` でも本物の目次を描画します。`hide_toc: true` と `standalone: true` は、これが `true` でも列を外します。`wide` は変えません。
+
+```mdx
+---
+title: Release index
+reserve_toc_space: false
+---
+```
+
+```mdx
+---
+title: Keep the column
+reserve_toc_space: true
+---
+```
+
+アップグレードするプロジェクトは、見出しのないドキュメント、書いたカテゴリ索引、生成されたカテゴリ索引で、オプトアウトしない限り予約された列を得ます。生成された索引に自身のフロントマターはなく、プロジェクト設定を継承します。
 
 ### `wide`
 

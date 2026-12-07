@@ -57,7 +57,8 @@ title: Quick Start
 | `draft` | boolean | No | `false` | Exclude from production build (visible in dev) |
 | `unlisted` | boolean | No | `false` | Built but hidden from sidebar, search, and search engines |
 | `hide_sidebar` | boolean | No | `false` | Hide the left sidebar, center content in a narrower container |
-| `hide_toc` | boolean | No | `false` | Hide the right-side table of contents |
+| `hide_toc` | boolean | No | `false` | Hide the right-side table of contents and its reserved column |
+| `reserve_toc_space` | boolean | No | Inherits `reserveTocSpace` (`true`) | Reserve the desktop TOC column when the page has no eligible headings |
 | `wide` | boolean | No | `false` | Widen the content band to fill most of the viewport (full-width layout) |
 | `doc_history` | boolean | No | Auto | Override doc-history button visibility (auto: hidden on `*/index` pages, shown on detail pages) |
 | `standalone` | boolean | No | `false` | Hidden from sidebar nav but still indexed (unlike `unlisted`) |
@@ -372,7 +373,7 @@ See the [live demo](./layout-demos/hide-sidebar.mdx) to experience this layout o
 - **Required:** No
 - **Default:** `false`
 
-When set to `true`, the right-side table of contents (section navigation) and the mobile TOC are both hidden. The main content area expands to fill the available width.
+When set to `true`, the right-side table of contents (section navigation) and the mobile TOC are both hidden, and the reserved desktop column is removed with them. The main content area expands to fill the available width. A headingless page without this flag keeps that column unless [`reserve_toc_space`](#fields-reserve_toc_space) is `false`.
 
 ```mdx
 ---
@@ -402,6 +403,32 @@ hide_toc: true
 See the [live demo](./layout-demos/hide-both.mdx) to see both options combined.
 
 </Tip>
+
+### `reserve_toc_space`
+
+- **Type:** `boolean`
+- **Required:** No
+- **Default:** inherits [`reserveTocSpace`](./configuration.mdx#site-settings-reservetocspace) (`true`)
+
+When the page has no eligible headings, `true` reserves the desktop TOC column and the gap beside it, so the article lines up with a page that renders a TOC. `false` lets the article use the available width, which was the behavior before the default changed. A page value wins over the project in both directions: `false` opts out of a project default of `true`, and `true` reserves the column when the project set `reserveTocSpace: false`.
+
+The reserved column is empty. It is not a table of contents, and it is absent below 1280px. Pages that have eligible headings still render the real TOC when this is `false`. `hide_toc: true` and `standalone: true` remove the column even when this is `true`. `wide` does not change it.
+
+```mdx
+---
+title: Release index
+reserve_toc_space: false
+---
+```
+
+```mdx
+---
+title: Keep the column
+reserve_toc_space: true
+---
+```
+
+Upgrading projects get the reserved column on headingless docs, authored category indexes, and generated category indexes unless they opt out. A generated index has no frontmatter of its own and inherits the project setting.
 
 ### `wide`
 

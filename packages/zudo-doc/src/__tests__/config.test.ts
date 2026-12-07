@@ -139,6 +139,14 @@ describe("zudoDoc() returns a complete ZfbConfig", () => {
     expect(full.bundle).toEqual({ exclude: ["components/*.stories.tsx"] });
   });
 
+  it("defaults reserveTocSpace to true when an existing config omits it", () => {
+    const existingConfig = { siteName: "Existing" } satisfies Parameters<typeof zudoDoc>[0];
+    expect(routesOptions(zudoDoc(existingConfig))?.settings.reserveTocSpace).toBe(true);
+    expect(routesOptions(zudoDoc({ reserveTocSpace: true }))?.settings.reserveTocSpace).toBe(true);
+    expect(routesOptions(zudoDoc({ reserveTocSpace: false }))?.settings.reserveTocSpace).toBe(false);
+    expect(DEFAULT_SETTINGS.reserveTocSpace).toBe(true);
+  });
+
   it("passes `strictContentBridge` through only when given", () => {
     const bare = zudoDoc({ siteName: "X" });
     expect(bare).not.toHaveProperty("strictContentBridge");
