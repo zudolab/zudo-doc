@@ -816,7 +816,7 @@ zfb の CJK フレンドリーな改行 / 強調処理を有効化します。
 
 ## タグ
 
-`tagVocabulary` と `tagGovernance` は**直交**しています — 一方はランタイムのゲート、もう一方は強制レベルです。語彙の*エントリ*は [`tagVocabularyEntries`](#エスケープハッチフィールド) エスケープハッチで別途供給します。
+`tagVocabulary` と `tagGovernance` は**独立**しています。`tagVocabulary` はラベル、翻訳、グループを使うかどうかを決め、`tagGovernance` は登録されていない有効な ID を許可するかどうかだけを決めます。無効な ID はどのモードでも失敗します。語彙の*エントリ*は [`tagVocabularyEntries`](#エスケープハッチフィールド) エスケープハッチで別途供給します。
 
 ### docTags
 
