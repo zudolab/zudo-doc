@@ -59,6 +59,8 @@ test.beforeAll(async ({}, testInfo) => {
 trustPolicy: no-downgrade
 publicHoistPattern:
   - miniflare
+allowBuilds:
+  esbuild: true
 overrides:
 ${overrideLines}
 `);
