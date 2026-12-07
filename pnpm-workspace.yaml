@@ -54,3 +54,6 @@ minimumReleaseAgeExclude:
   - "@takazudo/zfb-win32-x64-msvc@8.2.0"
   - "@takazudo/zfb@8.2.0"
   - "@takazudo/zdtp@0.10.4"
+  - "@cloudflare/workers-utils@0.62.0"
+  - miniflare@5.20261203.0-beta
+  - wrangler@4.171.1

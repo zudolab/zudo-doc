@@ -1,21 +1,7 @@
 ---
 title: Unreleased
 description: 次のリリースに向けた変更。
-sidebar_position: 1167
+sidebar_position: 1168
 ---
 
-### Breaking Changes
-
-- Node.js 26.13.1 が下限です。`engines.node` は `>=26.13.1` です。Node 24 はサポート範囲外です。CI は Node.js 26.13.1 を検証します。
-- タグ ID と表示ラベルを分離しました。タグ ID はフロントマターでもボキャブラリでも、どのガバナンスモードでも `^[a-z0-9]+(?:-[a-z0-9]+)*$` に一致する必要があり、タグページの URL セグメントとしてそのまま使われます。各ボキャブラリエントリには空でない `label` が必要で、`locales.<code>.label` / `.description` を追加できます。チップ、タグページ、パンくず、トップページのタグ一覧、フッタータグリスト、`CategoryList`、アクセシブルネームはページのロケールで解決したラベルを表示し、所属、件数、URL は ID で決まります。ボキャブラリ ID の重複、空のラベル、不正な形のエントリは設定解決時に失敗します。`type:guide` のようなコロン付き ID は無効になりました。ボキャブラリとフロントマターで同時に変更してください(エイリアスやリダイレクトはありません)。これにより、`/docs/tags/type%3Aguide/` のようなタグリンクが Cloudflare 上で 404 になる問題も解消します。
-- `tagVocabulary: true` のとき、`"off"` を含むどの `tagGovernance` モードでもラベル、翻訳、グループが使えるようになりました。ガバナンスは登録されていない有効な ID を許可するかどうかだけを決めます。`"strict"` で有効かつ空のボキャブラリは、すべてのタグ参照を拒否します。
-- フッタータグリストは、タグページと同じロケールごとのタグデータからカラムを作るようになりました。`loadTagsForLocale` と `tagVocabulary` の chrome binding、および `FooterTagEntry` 型は削除しました。代わりに `tagVocabularyEntries` でボキャブラリを渡してください。
-- タグのビューデータは `{ id, label, href }` を使います。`TagItem`、`TagLink`、`ResolvedTag`(DocTags)、`FooterTagItem`、`CategoryListItem.tags` の形が変わり、`TagInfo.tag` は `TagInfo.id` に、`TagDetailPageView` は `tag` の代わりに `id` を受け取るようになりました。
-- タグ監査は無効なタグ ID をどのモードでも報告し(常に非ゼロで終了)、未登録の ID は `"warn"` / `"strict"` のときだけ報告します。
-
-### Changes
-
-- サイドバー、モバイルのドロワー、カテゴリカード、文書カード、前後のページャーは、リンク先の文書が別のヘッダーセクションに属すとき、タイトルの直後に小さな道標を出します。ホバーまたはキーボードフォーカスで、そのセクション名を示します（`Move to another category, "Markdown Features"` / `別カテゴリ「Markdown Features」へ移動`）。同じ文がリンクの説明です。今のセクションのページ、リンクのない見出し、外部 URL、同じセクションの隣接ページは今までどおりです。セクションを出る `pagination_prev` または `pagination_next` は印が付きます。(#4870)
-- ワークスペースは `@takazudo/zdtp` 0.10.4 を使います。任意ピアは `^0.10.0` のままです。0.10.4 はそのパッケージ内で ZFB 8.2.0 を採用し、`@takazudo/zfb` のピアは `^8.0.0` のままです。公開パッケージは Node.js `>=24` を受け付けます。
-- `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` の最小対応バージョンは 8.2.0 になりました。zfb 8.1.5 と 8.2.0 では `@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、`@takazudo/zfb-adapter-cloudflare` にパッケージ固有の変更はありません。zfb 8.2.0 は、起動後に dev サーバーの準備完了が反転していた macOS の read-start mtime の余裕を外し、取り下げられた `pin-project-lite` と脆弱な `serde_json` を更新し、欠けている Darwin バイナリの診断を移動後のトラブルシューティングページへ向けます。zfb 8.1.5 は起動の進行を報告して dist のシードページを識別し、サーバー監視を通して起動テレメトリを保ち、dist シードのソースヘッダーを dev サーバーが実際に配信する HTML に限定し、正常終了中の ready バナーを抑止します。
-- 対象となる目次見出しがないデスクトップのドキュメントは、その列とギャップをデフォルトで予約するようになりました（`reserveTocSpace`、デフォルト `true`）。見出しのないページ、書いたカテゴリ索引、生成されたカテゴリ索引は、1280px 以上で、目次がある比較対象のページと揃います。予約した列は空です。目次のランドマーク、リスト、タイトル、モバイルの開閉、トグルはありません。以前の、見出しのないページが幅いっぱいに広がるレイアウトが必要なら、`reserveTocSpace: false` にするか、1ページだけ `reserve_toc_space: false` にします。プロジェクトが外しているとき、ページは `reserve_toc_space: true` にできます。`hide_toc: true` と `standalone: true` は、目次と予約したスペースの両方を外したままです。対象となる見出しがあるページは、予約を切っていても本物の目次を描画します。`tocToggle` が有効なとき、目次を畳むと空の列も外れます。無効なとき、保存された読者の好みは適用されません。1280px 未満ではスペーサーとそのギャップはありません。(#4868)
+現時点で未リリースの変更はありません。
