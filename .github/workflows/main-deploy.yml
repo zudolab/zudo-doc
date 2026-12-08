@@ -338,7 +338,7 @@ jobs:
       - name: Verify production site has root asset URLs
         run: |
           set -euo pipefail
-          PROD_URL="https://zudo-doc.takazudomodular.com/"
+          PROD_URL="https://zudo-doc.zudolab.dev/"
           echo "Checking root asset URLs at: $PROD_URL"
           HTML=$(curl -fsSL --retry 10 --retry-delay 6 --retry-max-time 90 --retry-all-errors "$PROD_URL") \
             || { echo "::error::failed to fetch $PROD_URL after retries (curl exit $?)"; exit 1; }
@@ -355,7 +355,7 @@ jobs:
       - name: Public-asset smoke gate
         run: |
           set -euo pipefail
-          PROD_URL="https://zudo-doc.takazudomodular.com"
+          PROD_URL="https://zudo-doc.zudolab.dev"
           STATUS=$(curl -fsSL --retry 10 --retry-delay 6 --retry-max-time 90 --retry-all-errors -o /dev/null -w '%{http_code}' "$PROD_URL/img/logo.svg") \
             || { echo "::error::failed to fetch $PROD_URL/img/logo.svg after retries (curl exit $?)"; exit 1; }
           [ "$STATUS" = "200" ] || { echo "::error::$PROD_URL/img/logo.svg returned HTTP $STATUS, expected 200"; exit 1; }
@@ -368,7 +368,7 @@ jobs:
       - name: CSS-shape smoke gate (#1395)
         uses: ./.github/actions/css-shape-smoke-gate
         with:
-          deploy-url: https://zudo-doc.takazudomodular.com
+          deploy-url: https://zudo-doc.zudolab.dev
 
       # SSR endpoint smoke gate — asserts the Workers SSR entry is wired up
       # and responding with JSON (not a static 404.html from the asset layer).
@@ -378,7 +378,7 @@ jobs:
       - name: POST /api/ai-chat returns JSON (SSR smoke gate)
         run: |
           set -euo pipefail
-          PROD_URL="https://zudo-doc.takazudomodular.com"
+          PROD_URL="https://zudo-doc.zudolab.dev"
           CONTENT_TYPE=$(curl -sS -o /dev/null -w '%{content_type}' \
             -X POST "$PROD_URL/api/ai-chat" \
             -H 'Content-Type: application/json' \

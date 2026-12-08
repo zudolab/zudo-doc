@@ -205,9 +205,9 @@ export const EJECTABLE: Record<string, EjectableEntry> = {
 };
 
 const CUSTOMIZING_GUIDE_URL =
-  "https://zudo-doc.takazudomodular.com/docs/reference/customizing/";
+  "https://zudo-doc.zudolab.dev/docs/reference/customizing/";
 const MDX_EXTRAS_GUIDE_URL =
-  "https://zudo-doc.takazudomodular.com/docs/guides/custom-components/#global-registration-mdxextras";
+  "https://zudo-doc.zudolab.dev/docs/guides/custom-components/#global-registration-mdxextras";
 
 function assertNeverClassification(value: never): never {
   throw new Error(`Unknown ejectable classification: ${JSON.stringify(value)}`);

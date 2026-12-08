@@ -28,6 +28,7 @@ describe("custom Worker deployment contract", () => {
     expect(config).toContain('[assets]\ndirectory = "./dist"');
     expect(config).toContain('binding = "ASSETS"');
     expect(config).toContain("run_worker_first = false");
+    expect(config).toContain('pattern = "zudo-doc.zudolab.dev"');
     expect(config).toContain('pattern = "zudo-doc.takazudomodular.com"');
     expect(config).toContain('binding = "RATE_LIMIT"');
 
@@ -42,12 +43,24 @@ describe("custom Worker deployment contract", () => {
     }
   });
 
-  it("imports the generated adapter default and exports it without a wrapper", () => {
+  it("uses the new production origin for canonical output, Worker context, and smoke tests", () => {
+    const origin = "https://zudo-doc.zudolab.dev";
+    expect(read("src/config/settings.ts")).toContain(`siteUrl: "${origin}"`);
+    expect(read("wrangler.toml")).toContain(`DOCS_SITE_URL = "${origin}"`);
+    expect(read("worker-configuration.d.ts")).toContain(`DOCS_SITE_URL: "${origin}"`);
+    expect(read("packages/search-worker/wrangler.toml")).toContain(`DOCS_SITE_URL = "${origin}"`);
+    const workflow = read(".github/workflows/main-deploy.yml");
+    expect(workflow).not.toContain("zudo-doc.takazudomodular.com");
+    expect(workflow.split(origin)).toHaveLength(5);
+  });
+
+  it("delegates to the generated adapter without copying its handler", () => {
     const entry = read("worker-entry.ts");
 
     expect(entry).toContain('import adapterWorker from "./dist/_worker.js";');
-    expect(entry).toMatch(/export default adapterWorker;\s*$/);
-    expect(entry).not.toMatch(/export default \{/);
+    expect(entry).toContain("return adapterWorker.fetch(request, env, ctx);");
+    expect(entry).toContain('const LEGACY_HOST = "zudo-doc.takazudomodular.com";');
+    expect(entry).not.toContain("...adapterWorker");
 
     const previewEntry = read("worker-preview-entry.ts");
     expect(previewEntry).toContain('import adapterWorker from "./dist/_worker.js";');
@@ -77,6 +90,7 @@ describe("custom Worker deployment contract", () => {
     expect(previewConfig).toContain('[assets]\ndirectory = "./dist"');
     expect(previewConfig).not.toContain('binding = "RATE_LIMIT"');
     expect(previewConfig).not.toContain("PRODUCTION_RATE_LIMIT_KV");
+    expect(previewConfig).not.toContain('pattern = "zudo-doc.zudolab.dev"');
     expect(previewConfig).not.toContain('pattern = "zudo-doc.takazudomodular.com"');
     expect(previewConfig).not.toContain("PRODUCTION_CUSTOM_DOMAIN");
 

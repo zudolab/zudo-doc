@@ -182,7 +182,7 @@ All three workflows (`main-deploy.yml`, `pr-checks.yml`, `preview-deploy.yml`) u
 
 - **build-site** — full clone (`fetch-depth: 0`), `pnpm build` — preBuild populates `.zfb/doc-history-meta.json` with real git dates so the SSG HTML contains the visible Created/Updated/Author block
 - **build-history** — full clone (`fetch-depth: 0`), `@takazudo/zudo-doc-history-server generate` — generates per-page dropdown JSON files for the DocHistory island
-- **deploy/preview** — merges both artifacts, deploys via `wrangler deploy` to Cloudflare Workers static assets at `zudo-doc.takazudomodular.com`
+- **deploy/preview** — merges both artifacts, deploys via `wrangler deploy` to Cloudflare Workers static assets at `zudo-doc.zudolab.dev`
 
 E2E tests also run with full clone (no `SKIP_DOC_HISTORY`).
 

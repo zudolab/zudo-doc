@@ -54,7 +54,7 @@ Optional and non-breaking. When set, the ai-chat per-IP rate limiter keys client
 
 ## 3. Verify DOCS_SITE_URL
 
-`wrangler.toml` already sets `DOCS_SITE_URL = "https://zudo-doc.takazudomodular.com"`. For preview deploys, override per-deploy:
+`wrangler.toml` already sets `DOCS_SITE_URL = "https://zudo-doc.zudolab.dev"`. For preview deploys, override per-deploy:
 
 ```sh
 wrangler deploy --var DOCS_SITE_URL=<preview-url>
@@ -73,8 +73,22 @@ Or override via the Cloudflare dashboard per environment to avoid preview worker
 
 ```toml
 [[routes]]
-pattern = "zudo-doc.takazudomodular.com"
+pattern = "zudo-doc.zudolab.dev"
 custom_domain = true
 ```
 
-The domain binding is activated on first `wrangler deploy`. Ensure the DNS record for `zudo-doc.takazudomodular.com` exists in the Cloudflare zone (CNAME or proxied A record pointing at the Worker). Cloudflare will issue a certificate automatically.
+The Cloudflare Dashboard can pre-bind the new hostname on the `zudo-doc`
+Worker via **Settings → Domains & Routes → Add → Custom Domain**. Cloudflare
+provisions its DNS record and certificate for the managed zone. Keep the
+former hostname `zudo-doc.takazudomodular.com` bound for legacy document links.
+The production Worker returns 404 on the old host for `/mcp`, `/api`, their
+descendants, and `/.well-known/ai-catalog.json` (with or without a trailing slash).
+The Cloudflare redirect for old document links must exclude those retired
+paths so the Worker can return 404 instead of redirecting clients.
+Both routes are declared inside the production-only Wrangler block; the
+preview Worker must not acquire either route.
+
+Once the new host is reachable, deploy the canonical-host change via the
+normal production workflow. Confirm the new host's home and localized
+documentation, canonical/sitemap URLs, static assets, MCP discovery and the
+AI chat demo. Verify that the same API paths on the old hostname return 404.

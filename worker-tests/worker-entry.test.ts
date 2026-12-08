@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-import generatedWorker from "../dist/_worker.js";
 import previewWorker from "../worker-preview-entry";
 import worker, {
   AiChatDailySpendCap,
@@ -33,8 +32,8 @@ async function fetchPreview(request: Request): Promise<Response> {
 }
 
 describe("custom Worker entry", () => {
-  it("re-exports the generated adapter handler unchanged", () => {
-    expect(worker).toBe(generatedWorker);
+  it("exports the production fetch handler and admission object", () => {
+    expect(worker.fetch).toBeTypeOf("function");
     expect(AiChatDailySpendCap).toBeTypeOf("function");
   });
 
@@ -75,6 +74,41 @@ describe("custom Worker entry", () => {
     });
   });
 
+  it("returns 404 for the retired API paths on the old hostname only", async () => {
+    const legacy = "https://zudo-doc.takazudomodular.com";
+    const current = "https://zudo-doc.zudolab.dev";
+    for (const path of ["/mcp", "/mcp/server-card", "/.well-known/ai-catalog.json", "/api", "/api/ai-chat"]) {
+      for (const method of ["GET", "HEAD", "OPTIONS", "POST"]) {
+        const response = await exports.default.fetch(
+          new Request(`${legacy}${path}?retired=1`, { method }),
+        );
+        expect(response.status, `${method} ${path}`).toBe(404);
+        await response.body?.cancel();
+      }
+    }
+
+    for (const [path, method, expected] of [
+      ["/", "GET", 200],
+      ["/mcp", "OPTIONS", 204],
+      ["/mcp/server-card", "GET", 200],
+      ["/.well-known/ai-catalog.json", "GET", 200],
+      ["/api/ai-chat", "POST", 200],
+    ] as const) {
+      const response = await exports.default.fetch(
+        new Request(`${current}${path}`, {
+          method,
+          ...(method === "POST" && { headers: { "content-type": "application/json" }, body: "{}" }),
+        }),
+      );
+      expect(response.status, `${method} ${path}`).toBe(expected);
+      await response.body?.cancel();
+    }
+
+    const oldDocs = await exports.default.fetch(new Request(`${legacy}/docs/getting-started/`));
+    expect(oldDocs.status).toBe(200);
+    await oldDocs.body?.cancel();
+  });
+
   it("serves the stateless MCP protocol through the generated Worker", async () => {
     const client = new Client({ name: "worker-contract", version: "1.0.0" });
     const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
@@ -106,7 +140,7 @@ describe("custom Worker entry", () => {
       expect(fetched.isError).not.toBe(true);
       expect(fetched.structuredContent).toMatchObject({
         id: found[0]!.id,
-        url: expect.stringMatching(/^https:\/\/zudo-doc\.takazudomodular\.com\//),
+        url: expect.stringMatching(/^https:\/\/zudo-doc\.zudolab\.dev\//),
       });
       expect((fetched.structuredContent as { text: string }).text.length).toBeGreaterThan(0);
 
@@ -131,10 +165,10 @@ describe("custom Worker entry", () => {
     expect(card.headers.get("cache-control")).toBe("public, max-age=3600");
     expect(await card.json()).toMatchObject({
       $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
-      name: "com.takazudomodular.zudo-doc/docs",
+      name: "dev.zudolab.zudo-doc/docs",
       title: "zudo-doc",
-      websiteUrl: "https://zudo-doc.takazudomodular.com/",
-      remotes: [{ type: "streamable-http", url: "https://zudo-doc.takazudomodular.com/mcp" }],
+      websiteUrl: "https://zudo-doc.zudolab.dev/",
+      remotes: [{ type: "streamable-http", url: "https://zudo-doc.zudolab.dev/mcp" }],
     });
 
     const catalogUrl = "https://example.com/.well-known/ai-catalog.json";
@@ -145,14 +179,14 @@ describe("custom Worker entry", () => {
       specVersion: "1.0",
       host: {
         displayName: "zudo-doc",
-        identifier: "zudo-doc.takazudomodular.com",
-        documentationUrl: "https://zudo-doc.takazudomodular.com/",
+        identifier: "zudo-doc.zudolab.dev",
+        documentationUrl: "https://zudo-doc.zudolab.dev/",
       },
       entries: [{
-        identifier: "urn:air:zudo-doc.takazudomodular.com:mcp:docs",
+        identifier: "urn:air:zudo-doc.zudolab.dev:mcp:docs",
         displayName: "zudo-doc",
         type: "application/mcp-server-card+json",
-        url: "https://zudo-doc.takazudomodular.com/mcp/server-card",
+        url: "https://zudo-doc.zudolab.dev/mcp/server-card",
       }],
     });
     for (const segment of ["ja", "other", "plain"]) {
@@ -224,7 +258,7 @@ describe("custom Worker entry", () => {
     const signal = "search=yes, ai-input=yes, ai-train=no";
     const robots = await exports.default.fetch(new Request("https://example.com/robots.txt"));
     expect(await robots.text()).toBe(
-      `User-agent: *\nContent-Signal: ${signal}\nAllow: /\nSitemap: https://zudo-doc.takazudomodular.com/sitemap.xml\n`,
+      `User-agent: *\nContent-Signal: ${signal}\nAllow: /\nSitemap: https://zudo-doc.zudolab.dev/sitemap.xml\n`,
     );
     for (const path of ["/", "/ja/", "/docs/getting-started/", "/llms.txt"]) {
       const response = await exports.default.fetch(new Request(`https://example.com${path}`));

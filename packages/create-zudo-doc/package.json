@@ -4,7 +4,7 @@
   "description": "Create a new zudo-doc documentation site",
   "license": "MIT",
   "author": "Takeshi Takatsudo",
-  "homepage": "https://zudo-doc.takazudomodular.com",
+  "homepage": "https://zudo-doc.zudolab.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zudolab/zudo-doc.git",

@@ -58,6 +58,28 @@ export class AiChatDailySpendCap extends DurableObject<Cloudflare.Env> {
   }
 }
 
-// The adapter owns Assets dispatch and AsyncLocalStorage context propagation.
-// Keep its handler object unchanged instead of wrapping or copying it here.
-export default adapterWorker;
+const LEGACY_HOST = "zudo-doc.takazudomodular.com";
+
+export default {
+  async fetch(request, env, ctx) {
+    const { hostname, pathname } = new URL(request.url);
+    if (
+      hostname === LEGACY_HOST &&
+      (pathname === "/mcp" ||
+        pathname.startsWith("/mcp/") ||
+        pathname === "/api" ||
+        pathname.startsWith("/api/") ||
+        pathname === "/.well-known/ai-catalog.json" ||
+        pathname === "/.well-known/ai-catalog.json/")
+    ) {
+      return new Response(null, { status: 404 });
+    }
+
+    // The adapter still owns Assets dispatch and AsyncLocalStorage for all
+    // other requests. Call its method on the original handler object.
+    if (typeof adapterWorker.fetch !== "function") {
+      throw new TypeError("Cloudflare adapter does not export a fetch handler");
+    }
+    return adapterWorker.fetch(request, env, ctx);
+  },
+} satisfies ExportedHandler<Cloudflare.Env>;

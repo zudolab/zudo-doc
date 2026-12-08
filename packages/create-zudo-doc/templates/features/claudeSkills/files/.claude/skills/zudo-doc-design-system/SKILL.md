@@ -17,9 +17,9 @@ docs, kept up to date at the source:
 
 | Topic | Where to look |
 |-------|------|
-| Spacing, typography, layout tokens | https://zudo-doc.takazudomodular.com/docs/reference/design-system |
-| Component-first methodology | https://zudo-doc.takazudomodular.com/docs/reference/component-first |
-| Color tokens, palette, schemes | https://zudo-doc.takazudomodular.com/docs/reference/color |
+| Spacing, typography, layout tokens | https://zudo-doc.zudolab.dev/docs/reference/design-system |
+| Component-first methodology | https://zudo-doc.zudolab.dev/docs/reference/component-first |
+| Color tokens, palette, schemes | https://zudo-doc.zudolab.dev/docs/reference/color |
 
 For the actual token values in THIS project, the source of truth is local:
 `src/styles/global.css` (the `:root` custom-property override block) plus the
@@ -87,7 +87,7 @@ Any element that navigates (rendered as `<a href>` or behaves as a link) MUST ha
 Precedent to copy the pattern from: every package-owned interactive
 component already follows it (sidebar tree nav, header nav, breadcrumb
 trail, and more, all shipped from `@takazudo/zudo-doc`) — see the live
-showcase at https://zudo-doc.takazudomodular.com for a working reference.
+showcase at https://zudo-doc.zudolab.dev for a working reference.
 Match the same hover/focus pairing in any new component you add under
 `src/components/`, or in a package component you swizzle out via
 `zudo-doc eject <component>`.

@@ -5,7 +5,7 @@
   "description": "Standalone doc git-history service for zudo-doc — HTTP server + CLI batch generator. Decouples expensive `git log --follow` calls from the main build pipeline.",
   "license": "MIT",
   "author": "Takeshi Takatsudo",
-  "homepage": "https://zudo-doc.takazudomodular.com",
+  "homepage": "https://zudo-doc.zudolab.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zudolab/zudo-doc.git",
