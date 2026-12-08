@@ -131,7 +131,7 @@ describe("custom Worker entry", () => {
     expect(card.headers.get("cache-control")).toBe("public, max-age=3600");
     expect(await card.json()).toMatchObject({
       $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
-      name: "com.takazudomodular.zudo-doc/docs",
+      name: "dev.zudolab.zudo-doc/docs",
       title: "zudo-doc",
       websiteUrl: "https://zudo-doc.zudolab.dev/",
       remotes: [{ type: "streamable-http", url: "https://zudo-doc.zudolab.dev/mcp" }],
