@@ -28,6 +28,7 @@ describe("custom Worker deployment contract", () => {
     expect(config).toContain('[assets]\ndirectory = "./dist"');
     expect(config).toContain('binding = "ASSETS"');
     expect(config).toContain("run_worker_first = false");
+    expect(config).toContain('pattern = "zudo-doc.zudolab.dev"');
     expect(config).toContain('pattern = "zudo-doc.takazudomodular.com"');
     expect(config).toContain('binding = "RATE_LIMIT"');
 
@@ -40,6 +41,17 @@ describe("custom Worker deployment contract", () => {
       expect(source).toContain("'_worker.js' '_zfb_inner.mjs'");
       expect(source).toContain("dist/.assetsignore");
     }
+  });
+
+  it("uses the new production origin for canonical output, Worker context, and smoke tests", () => {
+    const origin = "https://zudo-doc.zudolab.dev";
+    expect(read("src/config/settings.ts")).toContain(`siteUrl: "${origin}"`);
+    expect(read("wrangler.toml")).toContain(`DOCS_SITE_URL = "${origin}"`);
+    expect(read("worker-configuration.d.ts")).toContain(`DOCS_SITE_URL: "${origin}"`);
+    expect(read("packages/search-worker/wrangler.toml")).toContain(`DOCS_SITE_URL = "${origin}"`);
+    const workflow = read(".github/workflows/main-deploy.yml");
+    expect(workflow).not.toContain("zudo-doc.takazudomodular.com");
+    expect(workflow.split(origin)).toHaveLength(5);
   });
 
   it("imports the generated adapter default and exports it without a wrapper", () => {
@@ -77,6 +89,7 @@ describe("custom Worker deployment contract", () => {
     expect(previewConfig).toContain('[assets]\ndirectory = "./dist"');
     expect(previewConfig).not.toContain('binding = "RATE_LIMIT"');
     expect(previewConfig).not.toContain("PRODUCTION_RATE_LIMIT_KV");
+    expect(previewConfig).not.toContain('pattern = "zudo-doc.zudolab.dev"');
     expect(previewConfig).not.toContain('pattern = "zudo-doc.takazudomodular.com"');
     expect(previewConfig).not.toContain("PRODUCTION_CUSTOM_DOMAIN");
 

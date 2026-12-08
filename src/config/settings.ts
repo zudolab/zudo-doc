@@ -156,7 +156,7 @@ Start with the **essentials**, then explore the live examples.
   // Not yet wired: wiring requires adding an editLink slot to BodyFootUtilArea (v2 package API change, #2140).
   editUrl: false as string | false,
   githubUrl: "https://github.com/zudolab/zudo-doc" as string | false,
-  siteUrl: "https://zudo-doc.takazudomodular.com" as string, // canonical prod host; sitemap/canonical links use this regardless of deploy URL
+  siteUrl: "https://zudo-doc.zudolab.dev" as string, // canonical prod host; sitemap/canonical links use this regardless of deploy URL
   metaTags: {
     description: true,
     keywords: false,
@@ -368,7 +368,7 @@ Start with the **essentials**, then explore the live examples.
         ],
       },
     ],
-    copyright: `Copyright © ${new Date().getFullYear()} <a href="https://x.com/Takazudo">Takazudo</a>. Built with <a href="https://zudo-doc.takazudomodular.com/docs/getting-started/"><span class="zd-product-name">zudo-doc</span></a>.`,
+    copyright: `Copyright © ${new Date().getFullYear()} <a href="https://x.com/Takazudo">Takazudo</a>. Built with <a href="https://zudo-doc.zudolab.dev/docs/getting-started/"><span class="zd-product-name">zudo-doc</span></a>.`,
     /**
      * Opt-in footer tag index. Leave `enabled: false` (or omit the block
      * entirely) to render the footer unchanged from today.

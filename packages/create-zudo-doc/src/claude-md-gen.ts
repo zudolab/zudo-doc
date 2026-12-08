@@ -42,7 +42,7 @@ export function generateCLAUDEFile(
   const additionalLocales = localePlan.i18n ? localePlan.additionalLangs : [];
   const componentsReference = choices.features.includes("mcp")
     ? "https://github.com/zudolab/zudo-doc/tree/main/src/content/docs/components/"
-    : "https://zudo-doc.takazudomodular.com/docs/components/";
+    : "https://zudo-doc.zudolab.dev/docs/components/";
 
   lines.push(`# ${siteName}`);
   lines.push(``);

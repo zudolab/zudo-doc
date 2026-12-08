@@ -8,7 +8,7 @@ inputs:
   deploy-url:
     description: >
       Base URL of the deployed site (no trailing slash).
-      e.g. "https://zudo-doc.takazudomodular.com" or a preview alias URL.
+      e.g. "https://zudo-doc.zudolab.dev" or a preview alias URL.
     required: true
 
 runs:
