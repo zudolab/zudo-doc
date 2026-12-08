@@ -80,12 +80,15 @@ custom_domain = true
 The Cloudflare Dashboard can pre-bind the new hostname on the `zudo-doc`
 Worker via **Settings → Domains & Routes → Add → Custom Domain**. Cloudflare
 provisions its DNS record and certificate for the managed zone. Keep the
-former hostname `zudo-doc.takazudomodular.com` bound as a compatibility alias:
-existing document links and MCP clients can still reach the same Worker.
+former hostname `zudo-doc.takazudomodular.com` bound for legacy document links.
+The production Worker returns 404 on the old host for `/mcp`, `/api`, their
+descendants, and `/.well-known/ai-catalog.json` (with or without a trailing slash).
+The Cloudflare redirect for old document links must exclude those retired
+paths so the Worker can return 404 instead of redirecting clients.
 Both routes are declared inside the production-only Wrangler block; the
 preview Worker must not acquire either route.
 
 Once the new host is reachable, deploy the canonical-host change via the
 normal production workflow. Confirm the new host's home and localized
-documentation, canonical/sitemap URLs, static assets, and MCP discovery.
-Do not redirect existing MCP API calls to a different origin implicitly.
+documentation, canonical/sitemap URLs, static assets, MCP discovery and the
+AI chat demo. Verify that the same API paths on the old hostname return 404.

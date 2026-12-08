@@ -54,12 +54,13 @@ describe("custom Worker deployment contract", () => {
     expect(workflow.split(origin)).toHaveLength(5);
   });
 
-  it("imports the generated adapter default and exports it without a wrapper", () => {
+  it("delegates to the generated adapter without copying its handler", () => {
     const entry = read("worker-entry.ts");
 
     expect(entry).toContain('import adapterWorker from "./dist/_worker.js";');
-    expect(entry).toMatch(/export default adapterWorker;\s*$/);
-    expect(entry).not.toMatch(/export default \{/);
+    expect(entry).toContain("return adapterWorker.fetch(request, env, ctx);");
+    expect(entry).toContain('const LEGACY_HOST = "zudo-doc.takazudomodular.com";');
+    expect(entry).not.toContain("...adapterWorker");
 
     const previewEntry = read("worker-preview-entry.ts");
     expect(previewEntry).toContain('import adapterWorker from "./dist/_worker.js";');

@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-import generatedWorker from "../dist/_worker.js";
 import previewWorker from "../worker-preview-entry";
 import worker, {
   AiChatDailySpendCap,
@@ -33,8 +32,8 @@ async function fetchPreview(request: Request): Promise<Response> {
 }
 
 describe("custom Worker entry", () => {
-  it("re-exports the generated adapter handler unchanged", () => {
-    expect(worker).toBe(generatedWorker);
+  it("exports the production fetch handler and admission object", () => {
+    expect(worker.fetch).toBeTypeOf("function");
     expect(AiChatDailySpendCap).toBeTypeOf("function");
   });
 
@@ -73,6 +72,41 @@ describe("custom Worker entry", () => {
       response:
         "This feature is disabled on this demo. Need per project setup to enable this.",
     });
+  });
+
+  it("returns 404 for the retired API paths on the old hostname only", async () => {
+    const legacy = "https://zudo-doc.takazudomodular.com";
+    const current = "https://zudo-doc.zudolab.dev";
+    for (const path of ["/mcp", "/mcp/server-card", "/.well-known/ai-catalog.json", "/api", "/api/ai-chat"]) {
+      for (const method of ["GET", "HEAD", "OPTIONS", "POST"]) {
+        const response = await exports.default.fetch(
+          new Request(`${legacy}${path}?retired=1`, { method }),
+        );
+        expect(response.status, `${method} ${path}`).toBe(404);
+        await response.body?.cancel();
+      }
+    }
+
+    for (const [path, method, expected] of [
+      ["/", "GET", 200],
+      ["/mcp", "OPTIONS", 204],
+      ["/mcp/server-card", "GET", 200],
+      ["/.well-known/ai-catalog.json", "GET", 200],
+      ["/api/ai-chat", "POST", 200],
+    ] as const) {
+      const response = await exports.default.fetch(
+        new Request(`${current}${path}`, {
+          method,
+          ...(method === "POST" && { headers: { "content-type": "application/json" }, body: "{}" }),
+        }),
+      );
+      expect(response.status, `${method} ${path}`).toBe(expected);
+      await response.body?.cancel();
+    }
+
+    const oldDocs = await exports.default.fetch(new Request(`${legacy}/docs/getting-started/`));
+    expect(oldDocs.status).toBe(200);
+    await oldDocs.body?.cancel();
   });
 
   it("serves the stateless MCP protocol through the generated Worker", async () => {

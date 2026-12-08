@@ -71,7 +71,8 @@ run_worker_first = false
 [[routes]]
 pattern = "zudo-doc.zudolab.dev"
 custom_domain = true
-# Keep existing document links and MCP clients working during the migration.
+# Keep existing document links working during the migration. The old API
+# paths return 404 in the production entry.
 [[routes]]
 pattern = "zudo-doc.takazudomodular.com"
 custom_domain = true
