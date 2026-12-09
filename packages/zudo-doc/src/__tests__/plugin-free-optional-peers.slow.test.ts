@@ -540,6 +540,7 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
       const first = waitForBody(4791, "/docs/getting-started", DOCS_MARKER);
       expect(first.status, first.body.slice(0, 500)).toBe(200);
       expect(first.body).toContain(DOCS_MARKER);
+      expect(first.body).toContain("data-zfb-island");
       const docPath = join(absent.dir, "src/content/docs/getting-started/index.mdx");
       writeFileSync(docPath, `${readFileSync(docPath, "utf-8")}\nEDIT-1\n`);
       const edited = waitForBody(4791, "/docs/getting-started", "EDIT-1");
