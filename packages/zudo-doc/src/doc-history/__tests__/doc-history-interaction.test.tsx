@@ -2,6 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DocHistoryData } from "../../island-types/index.js";
 import { renderIsland, flushAll } from "../../__tests__/helpers/zudo-react.js";
+
+// No zfb plugin in unit tests. This stands in for the docHistory-on swap so
+// Compare reaches the installed diff peer through the real loader.
+vi.mock("@takazudo/zudo-doc/diff-loader-gate", async () => import("../../diff-loader.js"));
+
 import { DocHistory } from "../index.js";
 
 const data: DocHistoryData = {

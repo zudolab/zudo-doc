@@ -2,20 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import type { ZfbSetupContext } from "@takazudo/zfb/plugins";
 
-import plugin, { ZDTP_LOADER_SPECIFIER } from "../plugins/zdtp-loader.js";
+import plugin, {
+  ZDTP_DISABLED_MESSAGE_PREFIX,
+  ZDTP_LOADER_GATE_SPECIFIER,
+} from "../plugins/zdtp-loader.js";
 
-// #4261 (option D pairing): the stub stays throwing, but the throw is the ONLY
-// signal a host gets, so the message has to name the way out. The old message
-// said only "designTokenPanel is disabled", which is a dead end for a host that
-// deliberately left the package panel off and mounts its own panel through
-// `@takazudo/zudo-doc/design-token-panel-bootstrap` — the reachable path the
-// plugin's header comment used to call "unreachable in practice".
-describe("plugins/zdtp-loader stub source", () => {
-  function captureStubSource(): string {
+// #4877: the disabled module is the on-disk gate. This plugin runs only when
+// zdtp is bundled and replaces the gate with the real loader. It must not
+// alias bare `@takazudo/zdtp`.
+describe("plugins/zdtp-loader enabled source", () => {
+  function captureSource(): string {
     let captured: string | undefined;
     const ctx = {
       addVirtualModule(specifier: string, load: () => string) {
-        if (specifier === ZDTP_LOADER_SPECIFIER) captured = load();
+        if (specifier === ZDTP_LOADER_GATE_SPECIFIER) captured = load();
       },
     } as unknown as ZfbSetupContext;
 
@@ -25,25 +25,15 @@ describe("plugins/zdtp-loader stub source", () => {
     return captured as string;
   }
 
-  it("shadows exactly the package-owned loader subpath", () => {
-    expect(ZDTP_LOADER_SPECIFIER).toBe("@takazudo/zudo-doc/zdtp-loader");
+  it("replaces the gate specifier, never the real loader or bare @takazudo/zdtp", () => {
+    expect(ZDTP_LOADER_GATE_SPECIFIER).toBe("@takazudo/zudo-doc/zdtp-loader-gate");
+    const source = captureSource();
+    expect(source).toContain('export * from "@takazudo/zudo-doc/zdtp-loader"');
+    expect(source).not.toContain("@takazudo/zdtp");
+    expect(source).not.toContain("zdtp-loader-gate");
   });
 
-  it("throws with a message naming bundleZdtp and the bootstrap subpath", () => {
-    const source = captureStubSource();
-
-    expect(source).toContain("throw new Error(");
-    expect(source).toContain("bundleZdtp");
-    expect(source).toContain("designTokenPanel");
-    expect(source).toContain("@takazudo/zudo-doc/design-token-panel-bootstrap");
-    expect(source).toContain("@takazudo/zdtp");
-  });
-
-  it("still throws when evaluated", () => {
-    const source = captureStubSource();
-    // Evaluate the stub body the way the island bundle would: the `export {}`
-    // line is ESM-only syntax, so strip it for the Function-based check.
-    const body = source.replace(/^export \{\};$/m, "");
-    expect(() => new Function(body)()).toThrow(/bundleZdtp/);
+  it("keeps the disabled-message prefix for emitted-bundle searches", () => {
+    expect(ZDTP_DISABLED_MESSAGE_PREFIX).toBe("@takazudo/zdtp is not bundled");
   });
 });

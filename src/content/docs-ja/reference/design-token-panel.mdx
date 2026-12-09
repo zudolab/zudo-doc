@@ -285,7 +285,7 @@ pnpm add @takazudo/zdtp@0.9.0
 
 `@takazudo/zdtp` は初期ページバンドルには含まれません。`bootstrapDesignTokenPanel` はマウント時に小さな暫定クリックリスナーを登録するだけで、実際の zdtp の動的インポート（とそれに続く `configurePanel` の呼び出し）は、ヘッダーのトリガーが最初に `toggle-design-token-panel` をディスパッチしたときに実行されます。インポートが解決する前に届いたクリックはキューにためられ、configure完了後に正味1回分の表示/非表示にまとめられるため、すばやい連続クリックが二重に発火することはありません。
 
-ブートストラップは、パッケージ所有のサブパス `@takazudo/zudo-doc/zdtp-loader` を経由してのみ zdtp を読み込みます。プリセットは、zdtp がバンドルされていない場合 — `bundleZdtp ?? designTokenPanel` として解決されます — にこの指定子だけをスタブモジュールに差し替えます。そのため `bundleZdtp` を一度も設定しないプロジェクトは、これまでどおりの挙動のままです: パネルがオフなら zdtp のチャンクは一切出力されません。`bundleZdtp: true` を設定すれば、パネルがオフのままでも本物のローダーを維持できます — その理由は[自前のパネルをマウントする](#実装-自前のパネルをマウントする)を参照してください。ホスト側で独自に書いた `import "@takazudo/zdtp"` には、どちらの場合も影響しません。
+ブートストラップは `@takazudo/zudo-doc/zdtp-loader-gate` を経由してのみ zdtp を読み込みます。このモジュールは例外を投げ、`@takazudo/zdtp` を import しません。そのため zdtp をバンドルしないプロジェクトは zdtp のチャンクを出力せず、パッケージのインストールも不要です。無効なモジュールはプラグインによる差し替えではなくパッケージが配布する既定のファイルなので、設定が `plugins: []` で終わっていても同じです。バンドルが有効なとき — `bundleZdtp ?? designTokenPanel` として解決されます — `zudoDoc()` は `@takazudo/zudo-doc/plugins/zdtp-loader` を登録し、ゲートを本物の `@takazudo/zudo-doc/zdtp-loader` に差し替えます。`bundleZdtp` を一度も設定しないプロジェクトは、これまでどおりパネルがオフなら zdtp のチャンクは出力されません。`bundleZdtp: true` を設定すれば、パネルがオフのままでも本物のローダーを維持できます。理由は[自前のパネルをマウントする](#実装-自前のパネルをマウントする)を参照してください。ホスト側で独自に書いた `import "@takazudo/zdtp"` には影響しません。プラグイン一覧を自分で空にする場合は、`bundleZdtp` が true のあいだ zdtp-loader プラグインを残してください。
 
 保存済みの状態を持つ再訪ユーザーは、そのクリックを待つ必要がありません。マウント時にブートストラップは、アクティブな（パックスコープの）ストレージプレフィックス配下の `localStorage` を確認し、以下のいずれかが真であれば、操作前に即座に zdtp を読み込みます:
 
@@ -328,7 +328,7 @@ export function HostPanelBootstrap() {
 これを機能させるには、2つの設定を連動させて変更します:
 
 - `designTokenPanel: false` — パッケージ側は何もマウントしません。パネルを描画するのは自前のアイランドだけになります。
-- `bundleZdtp: true` — ローダーを本物のまま維持します。パネルをオフにしたままこれを未設定にすると、`@takazudo/zudo-doc/zdtp-loader` は例外を投げるスタブに差し替わり、ビルド自体は正常に成功したように見えても、パネルを開いた瞬間に自前のブートストラップの動的インポートが失敗します。
+- `bundleZdtp: true` — `zudoDoc()` がゲートを本物のローダーに差し替えます。パネルをオフにしたままこれを未設定にすると、`loadZdtp()` は例外を投げる `@takazudo/zudo-doc/zdtp-loader-gate` を読み込み、ビルド自体は正常に成功したように見えても、パネルを開いた瞬間に自前のブートストラップの動的インポートが失敗します。`plugins: []` で上書きするとこの差し替えが外れるので、本物のローダーが必要なときは `@takazudo/zudo-doc/plugins/zdtp-loader` をその配列に残してください。
 
 トリガーもホスト側の担当です。`designTokenPanel: false` にすると、`settings.headerRightItems` の組み込み `design-token-panel` トリガーは除外されます（パッケージ側のパネルアイランドが無い状態でイベントだけをディスパッチする「死んだボタン」を描画しないため）。そのため自前のパネルには自前のボタンが必要です — `headerRightComponents` 経由で解決される `headerRightItems` エントリでも、任意の要素でもかまいませんが、`window` に `toggle-design-token-panel` をディスパッチしてください。
 

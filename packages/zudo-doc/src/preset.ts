@@ -141,7 +141,7 @@ export interface PresetSettings {
   trailingSlash: boolean;
   minifyHtml?: boolean;
   mermaid: boolean;
-  /** KaTeX math rendering; when off, `@takazudo/zudo-doc/katex-loader` is shadowed (bare `katex` is not). */
+  /** KaTeX math rendering; when on, the preset swaps `@takazudo/zudo-doc/katex-loader-gate` for the real loader (bare `katex` is not aliased). */
   math?: boolean;
   /** Enable transclusion of other Markdown/MDX files. */
   transclude?: boolean;
@@ -158,7 +158,7 @@ export interface PresetSettings {
   changelogs?: PresetChangelogConfig[] | false;
   /** Metadata fields shown in the doc metadata area. */
   docMetainfoFields?: Array<"created" | "updated" | "author">;
-  /** Per-page git history; when off, `@takazudo/zudo-doc/diff-loader` is shadowed (bare `diff` is not). */
+  /** Per-page git history; when on, the preset swaps `@takazudo/zudo-doc/diff-loader-gate` for the real loader (bare `diff` is not aliased). */
   docHistory?: boolean;
   /** Whether the doc history dropdown UI and related artifacts are enabled. */
   docHistoryUi?: boolean;
@@ -891,31 +891,35 @@ function buildPlugins(
         onBroken: settings.onBrokenMarkdownLinks,
       },
     },
-    // zdtp not bundled → shadow the bootstrap's `@takazudo/zudo-doc/zdtp-loader`
-    // lazy import with a throwing virtual module so the island build emits no
-    // zdtp chunks (#4201). Bundling follows `bundleZdtp ?? designTokenPanel`:
-    // omit `bundleZdtp` and it tracks the panel exactly as before; set it to
-    // `true` with the panel off when the host mounts its own panel through
-    // `design-token-panel-bootstrap` (#4261). Preset-level rather than inside
-    // the routes plugin because the bootstrap is reachable from chrome even
-    // when packageOwnedRoutes is off.
+    // zdtp bundled → replace `@takazudo/zudo-doc/zdtp-loader-gate` (the
+    // disabled default, which does not import `@takazudo/zdtp`) with the real
+    // `@takazudo/zudo-doc/zdtp-loader` (#4201, #4877). Bundling follows
+    // `bundleZdtp ?? designTokenPanel`: omit `bundleZdtp` and it tracks the
+    // panel exactly as before; set it to `true` with the panel off when the
+    // host mounts its own panel through `design-token-panel-bootstrap`
+    // (#4261). The gate, not this plugin, is what keeps a `plugins: []`
+    // consumer free of the optional peer. Preset-level rather than inside the
+    // routes plugin because the bootstrap is reachable from chrome even when
+    // packageOwnedRoutes is off.
     ...(resolvesBundleZdtp(settings)
-      ? []
-      : [{ name: "@takazudo/zudo-doc/plugins/zdtp-loader", options: {} }]),
-    // math off → shadow math-block's `@takazudo/zudo-doc/katex-loader` with a
-    // throwing virtual module so a site without the optional katex peer gets no
-    // Rolldown UNRESOLVED_IMPORT warning (#4651). The bare `katex` is untouched.
+      ? [{ name: "@takazudo/zudo-doc/plugins/zdtp-loader", options: {} }]
+      : []),
+    // math on → replace `@takazudo/zudo-doc/katex-loader-gate` with the real
+    // loader (#4651). Math off keeps the gate, which does not mention `katex`,
+    // so a site without the optional peer gets no UNRESOLVED_IMPORT warning
+    // even when `plugins: []` drops this plugin. The bare `katex` is untouched.
     ...(settings.math
-      ? []
-      : [{ name: "@takazudo/zudo-doc/plugins/katex-loader", options: {} }]),
-    // docHistory off → shadow doc-history's `@takazudo/zudo-doc/diff-loader`
-    // the same way (#4652). Gated on `docHistory`, NOT `docHistoryUi`: the
+      ? [{ name: "@takazudo/zudo-doc/plugins/katex-loader", options: {} }]
+      : []),
+    // docHistory on → replace `@takazudo/zudo-doc/diff-loader-gate` the same
+    // way (#4652, #4882). Gated on `docHistory`, NOT `docHistoryUi`: the
     // dates-only mode (`docHistory: true, docHistoryUi: false`) keeps the doc
-    // history feature on, so the shadow stays out of every configuration where
-    // the Compare view is still part of the enabled feature. Bare `diff` is
-    // untouched.
+    // history feature on, so the real loader is installed in every
+    // configuration where Compare is still part of the enabled feature.
+    // docHistory off keeps the gate, which does not mention `diff`. Bare
+    // `diff` is untouched.
     ...(settings.docHistory
-      ? []
-      : [{ name: "@takazudo/zudo-doc/plugins/diff-loader", options: {} }]),
+      ? [{ name: "@takazudo/zudo-doc/plugins/diff-loader", options: {} }]
+      : []),
   ];
 }

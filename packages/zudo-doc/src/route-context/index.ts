@@ -336,6 +336,26 @@ export interface PreparedDocPageProps {
 }
 
 /**
+ * Context `getDocPageStaticProps` reads.
+ *
+ * A zfb `StaticPropsContext` is assignable, so a doc route can keep passing
+ * the context `getStaticProps` receives. `{ content, props }` is also
+ * accepted when `props` is the `DocRouteProps` value that route's `paths()`
+ * returned (the entry variant or the auto-index variant). An alias route can
+ * pass that item through with no cast.
+ *
+ * `DocRouteProps` is an interface union and declares no string index
+ * signature, so it is not assignable to zfb's
+ * `Readonly<Record<string, unknown>>` props field. The union below is the
+ * whole compatibility fix: both call shapes typecheck, and route preparation
+ * is unchanged.
+ */
+export type DocPageStaticPropsContext = {
+  readonly content: ContentView;
+  readonly props: DocRouteProps | StaticPropsContext["props"];
+};
+
+/**
  * The doc routes' `getStaticProps` step: prepares the matched entry's document
  * through the request's view and derives its TOC headings from the compiler's
  * heading list. Auto-index pages have no document and add nothing.
@@ -343,12 +363,22 @@ export interface PreparedDocPageProps {
  * ```ts
  * export const getStaticProps = (ctx: StaticPropsContext) =>
  *   getDocPageStaticProps(ctx, settings);
+ *
+ * const item = (await docsPaths({ content })).find(
+ *   (entry) => entry.params.slug.length === 0,
+ * );
+ * if (item) {
+ *   await getDocPageStaticProps({ content, props: item.props }, settings);
+ * }
  * ```
  */
 export async function getDocPageStaticProps(
-  ctx: Pick<StaticPropsContext, "content" | "props">,
+  ctx: DocPageStaticPropsContext,
   toc: DocPageTocSettings,
 ): Promise<{ props: PreparedDocPageProps | Record<string, never> }> {
+  // `paths()` props are DocRouteProps at the route boundary. zfb stores them
+  // on StaticPropsContext as a string-indexed record, which those interfaces
+  // are not assignable to in either direction. The read is the same as before.
   const props = ctx.props as unknown as DocRouteProps;
   if (props.kind !== "entry") return { props: {} };
   const prepared = await ctx.content.prepare<DocPageEntry["data"]>(props.entry.ref);

@@ -40,62 +40,14 @@ const pkgRoot = resolve(__dirname, "../..");
 
 // Optional peers that ARE reachable from the always-bundled graph and are an
 // accepted, permanent part of the consumer contract. Each needs a reason.
+//
+// `diff`, `katex`, and `@takazudo/zdtp` are intentionally absent (#4877,
+// #4882). The always-bundled graph imports the on-disk gates
+// (`diff-loader-gate`, `katex-loader-gate`, `zdtp-loader-gate`), which do not
+// name those packages. The real loaders are reached only when the preset's
+// enable plugin replaces the gate. Allowlisting them again would hide a
+// regression that forces every `plugins: []` consumer to install the peer.
 const ALLOWED_UNCONDITIONAL_OPTIONAL_PEERS = new Set([
-  // #2342 — doc-history's diff viewer; the chrome graph always bundles the
-  // doc-history path, so `diff` is reachable regardless of the docHistory
-  // setting, via `_chrome → doc-history → @takazudo/zudo-doc/diff-loader`.
-  // Since #4209 it is reachable WITHOUT being build-fatal, and since #4652
-  // doc-history reaches diff only through that package-owned loader (a lazy,
-  // rejection-handled dynamic import of the self-reference); the loader holds
-  // the rejection-handled `import("diff").then(ok, onRejected)`, which the
-  // bundler leaves as a bare specifier when the package is absent (the #4015
-  // precedent below). With `docHistory` off the preset's `diff-loader` plugin
-  // shadows the loader with a throwing virtual module, so the bundler never
-  // sees the bare `diff` edge. Still allowlisted because this guard records
-  // dynamic specifiers too; the build-fatality property is proved by the
-  // packed-tarball OPT-KATEX-DIFF case in route-injection-build.slow.test.ts.
-  "diff",
-  // #2668 — `chrome/derive`'s `deriveBodyEndIslands` statically imports the real
-  // `DesignTokenPanelBootstrap` (so the island auto-mounts with zero host
-  // wiring); RENDERING is gated on `designTokenPanel`, but the SHELL always
-  // reaches the graph regardless of the flag.
-  //
-  // Since #3282 (epic #3261) the shell carries no top-level VALUE import of
-  // `@takazudo/zdtp` root — only a runtime `import("@takazudo/zdtp")` inside
-  // `loadZdtp()`, reached on the first toggle or a persisted-state probe hit.
-  // Since #4018 the `/constants` leaf is no longer imported either — those four
-  // data constants are vendored in-package (`src/design-token-panel-constants.ts`,
-  // conformance-tested against the real leaf), so the ONLY remaining reach is
-  // that rejection-handled dynamic import. Since #4201 it goes through the
-  // package-owned `@takazudo/zudo-doc/zdtp-loader` re-export (which the walk
-  // below follows into `src/zdtp-loader.ts`), so that a panel-off build can
-  // alias it to a stub and emit no zdtp chunks.
-  //
-  // Still allowlisted because this guard's `onResolve` filter is `/.*/` and
-  // records dynamic kinds too, so the specifier shows up here — but it is
-  // reachable WITHOUT being build-fatal: #4015 proved by real build that esbuild tolerates
-  // an `import(...).catch(...)` whose package is absent, leaving the bare
-  // specifier in the output. Deleting this entry would therefore fail the first
-  // `it` with `unexpected = ["@takazudo/zdtp"]` while proving nothing; the
-  // build-fatality property is measured directly by the packed-tarball
-  // no-zdtp build case in route-injection-build.slow.test.ts (#4009).
-  //
-  // zdtp's actual bytes also stay out of the eager bundle (proved by the
-  // static-import-graph laziness assertions in the same slow file, and by
-  // design-token-panel-static-graph.test.ts). `diff` above is precedent for a
-  // dynamically-imported-only optional peer staying allowlisted.
-  "@takazudo/zdtp",
-  // Reached via `mdx-components → math-block → @takazudo/zudo-doc/katex-loader`.
-  // Since #4651 math-block reaches katex only through that package-owned
-  // loader (a rejection-handled dynamic import of the self-reference), and the
-  // loader holds the rejection-handled `import("katex").then(ok, onRejected)`
-  // (awaited at module top level) — reachable but not build-fatal when absent,
-  // like `@takazudo/zdtp` above. With `math` off the preset's `katex-loader`
-  // plugin shadows the loader with a throwing virtual module, so the bundler
-  // never sees the bare `katex` edge; rendering a <MathBlock> without katex
-  // throws a clear error instead. Proved by the packed-tarball OPT-KATEX-DIFF
-  // and OPT-KATEX-MATH cases in route-injection-build.slow.test.ts.
-  "katex",
   // Reached via `html-preview-wrapper → highlight-runtime` for browser-time
   // HTML/CSS/JS highlighting.
   "@takazudo/zfb-md-wasm",
@@ -306,10 +258,12 @@ describe("always-bundled route graph does not reach un-allowlisted optional peer
     expect(names.has("preact")).toBe(false);
     expect(names.has("@takazudo/zfb")).toBe(true);
     expect(specifiers.has("@takazudo/zfb/zudo-react/jsx-runtime")).toBe(true);
-    // At least one known-allowlisted optional peer must still be seen — if this
-    // stops holding, the collector is under-reporting rather than the graph
-    // having genuinely cleaned up.
-    expect(names.has("diff")).toBe(true);
+    // The collector must still see a known optional peer. `diff` left the
+    // default graph (#4882); the highlighter peer remains.
+    expect(names.has("@takazudo/zfb-md-wasm")).toBe(true);
+    expect(names.has("diff")).toBe(false);
+    expect(names.has("katex")).toBe(false);
+    expect(names.has("@takazudo/zdtp")).toBe(false);
 
     // Package self-imports must be TRAVERSED, never collected as dependencies.
     // `routes/_chrome.tsx` imports `@takazudo/zudo-doc/chrome-bindings`, and

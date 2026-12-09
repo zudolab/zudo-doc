@@ -40,6 +40,15 @@ async function dispatchCommand(
   }, detail);
 }
 
+function withSearchBase(html: string, base: string): string {
+  return html.replace(/<site-search\b[^>]*>/, (tag) => {
+    if (!tag.includes("data-base=")) {
+      throw new Error("site-search is missing data-base");
+    }
+    return tag.replace(/data-base=(?:"[^"]*"|[^\s>]+)/, `data-base=${base}`);
+  });
+}
+
 test.describe("Search widget host control", () => {
   test("Ctrl+K opens search and the input keeps its hints", async ({ page }) => {
     await page.goto(DOCS_PAGE, { waitUntil: "domcontentloaded" });
@@ -301,4 +310,39 @@ test.describe("Search widget host control", () => {
     await expect(search.locator("[data-search-results]").getByText("Runtime Gamma Note")).toHaveCount(0);
     await expect(search.locator("[data-search-dialog]")).toBeHidden();
   });
+
+  for (const base of ["/docs/", "/ja/"]) {
+    test(`a non-root base ${base} fetches that index and can search it`, async ({ page }) => {
+      const urls: string[] = [];
+      await page.route("**/docs/getting-started*", async (route) => {
+        if (route.request().resourceType() !== "document") {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        const body = withSearchBase(await response.text(), base);
+        await route.fulfill({ response, body });
+      });
+      await page.route("**/search-index.json", async (route) => {
+        urls.push(new URL(route.request().url()).pathname);
+        await fulfillIndex(route, [
+          {
+            title: "Base Path Note",
+            url: `${base}guides`,
+            description: "Indexed under this base.",
+            body: "zzbase token",
+          },
+        ]);
+      });
+
+      await page.goto(DOCS_PAGE, { waitUntil: "domcontentloaded" });
+      const dialog = page.locator("[data-search-dialog]");
+      const results = page.locator("[data-search-results]");
+      await dispatchCommand(page, { type: "open" });
+      await expect(dialog).toBeVisible();
+      await expect.poll(() => urls).toEqual([`${base}search-index.json`]);
+      await page.locator("[data-search-input]").fill("zzbase");
+      await expect(results.getByText("Base Path Note")).toBeVisible({ timeout: 10_000 });
+    });
+  }
 });

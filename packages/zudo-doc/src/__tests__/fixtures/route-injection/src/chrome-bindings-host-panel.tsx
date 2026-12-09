@@ -8,7 +8,7 @@
 // through the public `@takazudo/zudo-doc/design-token-panel-bootstrap`
 // subpath while the PACKAGE panel stays off (`designTokenPanel: false`). That
 // combination only works when `bundleZdtp: true` is also set — otherwise the
-// preset shadows `@takazudo/zudo-doc/zdtp-loader` with a throwing stub (#4201)
+// preset leaves `@takazudo/zudo-doc/zdtp-loader-gate` in place (#4201, #4877)
 // and the mounted panel's `loadZdtp()` rejects the moment it is opened,
 // despite the build going green. See `bundleZdtp` in
 // `packages/zudo-doc/src/config.ts` for the full contract.

@@ -1,11 +1,9 @@
-// MathBlock's ONLY route to the optional `katex` peer (#4651, from #4648).
-// `math-block` imports THIS subpath by its bare package name rather than
-// `katex` directly, so that when `math` is off the preset's `katex-loader`
-// plugin can shadow exactly this specifier with a throwing virtual module —
-// the SSR bundle then never asks the bundler to resolve an absent `katex`,
-// which Rolldown otherwise reports as an `UNRESOLVED_IMPORT` warning on every
-// math-free build. Shadowing the bare `katex` instead would hijack a host's
-// own katex imports.
+// The real optional-`katex` loader (#4651, from #4648). Not on the default
+// graph: math-block imports `@takazudo/zudo-doc/katex-loader-gate`, which
+// exports null and does not mention `katex`. When `math` is on, the preset's
+// plugin replaces that gate with a re-export of THIS module. The load stays
+// a rejection-handled dynamic import so a math-on build without `katex`
+// warns instead of failing. Bare `katex` is never aliased.
 //
 // The load stays a rejection-handled DYNAMIC import, never a static
 // `export … from "katex"`: with `math: true` and katex not installed, a static
@@ -27,3 +25,6 @@ function pickKatex(m: unknown): KatexLike | null {
 
 /** katex's API, or `null` when the optional peer is not installed. */
 export const katex: KatexLike | null = await import("katex").then(pickKatex, () => null);
+
+/** `"active"` once this real loader is the module the gate specifier resolves to. */
+export const katexLoaderGate: "disabled" | "active" = "active";
