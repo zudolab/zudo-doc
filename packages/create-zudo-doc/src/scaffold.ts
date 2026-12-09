@@ -745,8 +745,13 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 8.2.0 package
-    // family. 8.2.0 drops the macOS read-start mtime slack that flipped
+    // @takazudo/zfb-<platform>); pinned to the exact stable 8.3.0 package
+    // family. 8.3.0 reports the prepared representation on the dev
+    // server's content-prepare line, carries a failed dev tick's page
+    // selection and entry-runner work into the next tick, and points CLI,
+    // package README, and scaffold template links at zfb.zudolab.dev.
+    // Runtime, md-wasm, and the Cloudflare adapter have no package-specific
+    // changes in 8.3.0. 8.2.0 drops the macOS read-start mtime slack that flipped
     // dev-server readiness after boot, refreshes yanked pin-project-lite
     // and vulnerable serde_json, and points the missing Darwin binary
     // diagnostic at the moved troubleshooting page. 8.1.5 reports startup
@@ -761,7 +766,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^8.2.0. Linux
+    // watchDirectories on addVirtualModule. Peers are ^8.3.0. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -1052,9 +1057,17 @@ function generatePackageJson(
     // the exact 8.2.0 zfb pin, so the family moves together. 8.1.5 and
     // 8.2.0 have no package-specific changes in zfb-runtime, zfb-md-wasm,
     // or zfb-adapter-cloudflare. No scaffold config migration.
-    "@takazudo/zfb": "8.2.0",
-    "@takazudo/zfb-runtime": "8.2.0",
-    "@takazudo/zfb-md-wasm": "8.2.0",
+    // 8.3.0: zfb reports the prepared representation on the dev server's
+    // content-prepare line and carries a failed dev tick's page selection
+    // and entry-runner work into the next tick. CLI, README, and scaffold
+    // template links point at zfb.zudolab.dev. zfb-runtime's peer is the
+    // exact 8.3.0 zfb pin, so the family moves together. zfb-runtime,
+    // zfb-md-wasm, and zfb-adapter-cloudflare have no package-specific
+    // changes. The four published md-wasm WASM hashes changed; their byte
+    // lengths stayed the same. No scaffold config migration.
+    "@takazudo/zfb": "8.3.0",
+    "@takazudo/zfb-runtime": "8.3.0",
+    "@takazudo/zfb-md-wasm": "8.3.0",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1120,7 +1133,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "8.2.0";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "8.3.0";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.2";

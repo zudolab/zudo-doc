@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Changes
+
+- The minimum supported versions of `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` are now 8.3.0. zfb 8.3.0 reports the prepared representation on the dev server's content-prepare line and carries a failed dev tick's page selection and entry-runner work into the next tick. CLI, package README, and scaffold template links point at `zfb.zudolab.dev`. `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` have no package-specific changes. The published md-wasm artifact hashes changed; their byte lengths did not.
 
 ## [16.0.0] - 2026-12-08
 
