@@ -1,0 +1,12 @@
+---
+title: 16.0.1
+description: 16.0.1のリリースノート。
+sidebar_position: 1168
+---
+
+リリース日: 2026-12-09
+
+### その他の変更
+
+- ワークスペースは `@takazudo/zdtp` 0.10.5 を使います。任意ピアは `^0.10.0` のままです。0.10.5 はそのパッケージ内で ZFB 8.3.0 を採用し、`@takazudo/zfb` のピアは `^8.0.0` のままです。公開パッケージは Node.js `>=24` を受け付けます。
+- `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` の最小対応バージョンは 8.3.0 になりました。zfb 8.3.0 は、dev サーバーの content-prepare 行に準備した表現を報告し、失敗した dev tick のページ選択と entry-runner の作業を次の tick へ引き継ぎます。CLI、パッケージ README、スキャフォールドのテンプレートのリンクは `zfb.zudolab.dev` を指します。`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、`@takazudo/zfb-adapter-cloudflare` にパッケージ固有の変更はありません。公開された md-wasm のアーティファクトのハッシュは変わり、バイト長は同じです。
