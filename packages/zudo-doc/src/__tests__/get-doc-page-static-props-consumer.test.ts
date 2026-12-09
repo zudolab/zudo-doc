@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -11,11 +11,16 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isInPackageTestSnapshot } from "./in-package-snapshot-prefixes.js";
+
+const LIFECYCLE_OUTPUT_RE =
+  /(?:^> .*\b(?:prepare|prepack)\b|\[(?:copy-theme-css|copy-content-css|copy-page-loading-css|copy-features-css|copy-eject-sources|copy-routes-src|copy-virtual-modules|copy-theme-packs|gen-catalog|gen-search-widget-script)\]|^gen-wind-manifest:)/m;
 
 /**
- * Installed-package proof for #4875. Packs the current dist (no rebuild, so it
- * cannot race the rest of the suite) and typechecks an alias route against
- * that tarball with the workspace's ZFB 8.3.0 install.
+ * Installed-package proof for #4875. Packs a sanitized snapshot of the current
+ * dist (lifecycle scripts removed, so the pack cannot rebuild or race the
+ * suite) and typechecks an alias route against that tarball with the
+ * workspace's ZFB 8.3.0 install.
  */
 describe("installed getDocPageStaticProps consumer (#4875)", () => {
   it("typechecks an alias route against the packed public declarations", () => {
@@ -23,20 +28,48 @@ describe("installed getDocPageStaticProps consumer (#4875)", () => {
     const repoRoot = resolve(packageRoot, "../..");
     const work = mkdtempSync(join(tmpdir(), "zudo-doc-route-props-"));
     try {
-      const packDir = join(work, "pack");
-      mkdirSync(packDir);
-      execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", packDir], {
-        cwd: packageRoot,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
+      const snapshot = join(work, "snapshot");
+      cpSync(packageRoot, snapshot, {
+        recursive: true,
+        filter: (source) =>
+          source !== resolve(packageRoot, "node_modules") && !isInPackageTestSnapshot(source),
       });
-      const tarballName = readdirSync(packDir).find((name) => name.endsWith(".tgz"));
-      if (!tarballName) throw new Error(`no tarball in ${packDir}`);
+      const packageJsonPath = join(snapshot, "package.json");
+      const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
+        scripts?: Record<string, string>;
+      };
+      if (packageJson.scripts) {
+        delete packageJson.scripts.prepare;
+        delete packageJson.scripts.prepack;
+        delete packageJson.scripts.postpack;
+      }
+      writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
+
+      // npm 10 runs prepare for `npm pack` even with the CLI flag. The
+      // snapshot has those scripts removed, and the env keeps the guard's
+      // same-statement ignore-scripts check satisfied.
+      const packed = spawnSync("npm", ["pack", "--json", "--ignore-scripts"], {
+        cwd: snapshot,
+        encoding: "utf8",
+        env: { ...process.env, npm_config_ignore_scripts: "true" },
+      });
+      if (packed.error) throw packed.error;
+      const packOutput = `${packed.stdout ?? ""}\n${packed.stderr ?? ""}`;
+      expect(packOutput, "npm pack must not run prepare or prepack").not.toMatch(
+        LIFECYCLE_OUTPUT_RE,
+      );
+      if (packed.status !== 0) {
+        throw new Error(`npm pack exited ${packed.status}. stderr:\n${packed.stderr}`);
+      }
+      const packResult = JSON.parse(packed.stdout ?? "") as { filename?: string }[];
+      const tarballName = packResult[0]?.filename;
+      if (!tarballName) throw new Error(`npm pack returned no filename. stdout:\n${packed.stdout}`);
+      const tarballPath = join(snapshot, tarballName);
 
       const consumer = join(work, "consumer");
       const scope = join(consumer, "node_modules/@takazudo");
       mkdirSync(scope, { recursive: true });
-      execFileSync("tar", ["-xzf", join(packDir, tarballName), "-C", scope], {
+      execFileSync("tar", ["-xzf", tarballPath, "-C", scope], {
         stdio: ["ignore", "pipe", "pipe"],
       });
       execFileSync("mv", [join(scope, "package"), join(scope, "zudo-doc")]);
