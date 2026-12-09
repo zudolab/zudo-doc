@@ -1599,6 +1599,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // bytes additionally change only islands-a376ffb5.js -> islands-c6c75cc6.js;
   // styles-44b6f341.css is unchanged. Evidence:
   // docs/findings/4881-release-16.0.1-a2-causal-review.md.
+  // 2026-12-09 re-baseline (plugin-free optional peers, #4877 / #4882):
+  // local capture of this branch. The same describe's content assertions
+  // pass. Raw lengths stay 57073, 68661 and 79970. Native build identity
+  // moves 428919b14847d242 -> 7d29a6f842ef76e1 (1/3/5 attributes). Normalized
+  // HTML strips the islands filename hash and does not contain the gate
+  // specifiers or the disabled-loader messages, so the fingerprint change is
+  // that identity. The client graph now imports the on-disk loader gates.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
@@ -3297,12 +3304,19 @@ describe("OPT-KATEX-DIFF no-katex-diff: the published package builds with the op
     // `@takazudo/zudo-doc/katex-loader` (which the preset shadows with a
     // throwing virtual module when `math` is off); the loader itself keeps the
     // rejection-handled `import("katex")` for `math: true` without katex.
-    const mathBlock = readFileSync(join(pkgDest, "dist/math-block/index.js"), "utf-8");
-    expect(mathBlock, "math-block must not import katex statically").not.toMatch(/from\s*["']katex["']/);
-    expect(mathBlock, "math-block must not import bare katex at all").not.toMatch(/import\(\s*["']katex["']/);
-    expect(mathBlock, "math-block must load the katex gate via import(...).then(ok, onRejected)").toMatch(
+    // MDX binds `math-block/bundled.js` (the gate). The public
+    // `math-block/index.js` loads the real loader so a direct Node render
+    // still uses an installed katex peer (#4572) without putting that edge
+    // on the chrome graph.
+    const mathBundled = readFileSync(join(pkgDest, "dist/math-block/bundled.js"), "utf-8");
+    expect(mathBundled, "MDX math-block must not import katex statically").not.toMatch(/from\s*["']katex["']/);
+    expect(mathBundled, "MDX math-block must not import bare katex at all").not.toMatch(/import\(\s*["']katex["']/);
+    expect(mathBundled, "MDX math-block must load the katex gate via import(...).then(ok, onRejected)").toMatch(
       /import\("@takazudo\/zudo-doc\/katex-loader-gate"\)\.then\([^;]*?,\s*\(\)\s*=>/,
     );
+    const mathPublic = readFileSync(join(pkgDest, "dist/math-block/index.js"), "utf-8");
+    expect(mathPublic, "public math-block must not import bare katex").not.toMatch(/import\(\s*["']katex["']/);
+    expect(mathPublic, "public math-block must load the real loader").toMatch(/katex-loader/);
     const katexGate = readFileSync(join(pkgDest, "dist/katex-loader-gate.js"), "utf-8");
     expect(katexGate, "the default gate must not mention katex").not.toMatch(/["']katex["']/);
     const katexLoader = readFileSync(join(pkgDest, "dist/katex-loader.js"), "utf-8");

@@ -17,3 +17,6 @@ export interface DiffLineChange {
 
 /** `null` until the doc-history plugin swaps this module for the real loader. */
 export const diffLines: ((oldText: string, newText: string) => DiffLineChange[]) | null = null;
+
+/** `"disabled"` while this on-disk module is still the one the bundler loads. */
+export const diffLoaderGate: "disabled" | "active" = "disabled";

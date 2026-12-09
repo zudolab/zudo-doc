@@ -46,7 +46,7 @@ import { ADMONITION_COMPONENTS } from "./vocabulary.js";
 import { CodeGroup } from "../code-group/index.js";
 import { Tabs } from "../code-syntax/index.js";
 import { TabItem } from "../tab-item/index.js";
-import { MathBlock } from "../math-block/index.js";
+import { MathBlock } from "../math-block/bundled.js";
 
 /** Any Preact-renderable component (function returning a VNode/children). */
 type AnyComponent = (props: Record<string, unknown>) => unknown;

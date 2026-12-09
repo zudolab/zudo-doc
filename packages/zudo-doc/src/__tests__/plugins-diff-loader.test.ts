@@ -28,7 +28,9 @@ describe("plugins/diff-loader enabled source", () => {
   it("replaces the gate with the real loader and never aliases bare diff", () => {
     expect(DIFF_LOADER_GATE_SPECIFIER).toBe("@takazudo/zudo-doc/diff-loader-gate");
     const source = captureSource();
-    expect(source).toBe('export { diffLines } from "@takazudo/zudo-doc/diff-loader";\n');
+    expect(source).toBe(
+      'export { diffLines, diffLoaderGate } from "@takazudo/zudo-doc/diff-loader";\n',
+    );
     expect(source).not.toMatch(/from\s*["']diff["']/);
     expect(source).not.toMatch(/import\s*\(\s*["']diff["']/);
   });
@@ -39,5 +41,6 @@ describe("diff-loader-gate default module", () => {
     expect(gateSource).not.toMatch(/["']diff["']/);
     const gate = await import("../diff-loader-gate.js");
     expect(gate.diffLines).toBeNull();
+    expect(gate.diffLoaderGate).toBe("disabled");
   });
 });

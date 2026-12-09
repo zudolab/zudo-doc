@@ -26,3 +26,6 @@ function pickDiffLines(m: unknown): DiffLines | null {
 
 /** diff's `diffLines`, or `null` when the optional peer is not installed. */
 export const diffLines: DiffLines | null = await import("diff").then(pickDiffLines, () => null);
+
+/** `"active"` once this real loader is the module the gate specifier resolves to. */
+export const diffLoaderGate: "disabled" | "active" = "active";

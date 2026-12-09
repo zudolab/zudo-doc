@@ -28,7 +28,9 @@ describe("plugins/katex-loader enabled source", () => {
   it("replaces the gate with the real loader and never aliases bare katex", () => {
     expect(KATEX_LOADER_GATE_SPECIFIER).toBe("@takazudo/zudo-doc/katex-loader-gate");
     const source = captureSource();
-    expect(source).toBe('export { katex } from "@takazudo/zudo-doc/katex-loader";\n');
+    expect(source).toBe(
+      'export { katex, katexLoaderGate } from "@takazudo/zudo-doc/katex-loader";\n',
+    );
     expect(source).not.toMatch(/from\s*["']katex["']/);
     expect(source).not.toMatch(/import\s*\(\s*["']katex["']/);
   });
@@ -39,5 +41,6 @@ describe("katex-loader-gate default module", () => {
     expect(gateSource).not.toMatch(/["']katex["']/);
     const gate = await import("../katex-loader-gate.js");
     expect(gate.katex).toBeNull();
+    expect(gate.katexLoaderGate).toBe("disabled");
   });
 });

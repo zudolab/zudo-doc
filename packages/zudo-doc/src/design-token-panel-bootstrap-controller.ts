@@ -461,7 +461,7 @@ function bootstrapDesignTokenPanelForScope(
       // is true, the preset's zdtp-loader plugin replaces the gate with
       // `@takazudo/zudo-doc/zdtp-loader` (#4201, #4261).
       zdtpImport = (
-        import("@takazudo/zudo-doc/zdtp-loader-gate") as Promise<ZdtpModule>
+        import("@takazudo/zudo-doc/zdtp-loader-gate") as unknown as Promise<ZdtpModule>
       ).catch((err: unknown) => {
         // The memo resets ONLY here, on import rejection (see RETRY SCOPE).
         zdtpImport = null;

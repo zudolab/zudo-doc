@@ -19,5 +19,6 @@ describe("zdtp-loader-gate default module", () => {
 
   it("throws the bundleZdtp diagnostic when evaluated", async () => {
     await expect(import("../zdtp-loader-gate.js")).rejects.toThrow(/bundleZdtp/);
+    await expect(import("../zdtp-loader-gate.js")).rejects.toThrow(/plugins: \[\]/);
   });
 });

@@ -1,14 +1,10 @@
 /** @jsxRuntime automatic */
-// katex present: rendering is unchanged by the optional-peer loading (#4209).
-// Unit tests have no zfb plugin, so this file stands in for the math-on
-// swap: the gate specifier resolves to the real loader, which imports katex.
-import { describe, expect, it, vi } from "vitest";
+// katex present: the public entry loads the real katex loader (#4209, #4572).
+import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { renderSsr as renderToString } from "../../__tests__/helpers/zudo-react.js";
-
-vi.mock("@takazudo/zudo-doc/katex-loader-gate", async () => import("../../katex-loader.js"));
 
 import { MathBlock } from "../index.js";
 

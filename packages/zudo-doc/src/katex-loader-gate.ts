@@ -8,4 +8,12 @@
 // of the real loader. A host import of the peer is never aliased.
 
 /** `null` until the math plugin swaps this module for the real loader. */
-export const katex = null;
+export const katex: {
+  renderToString(
+    latex: string,
+    options: { displayMode: boolean; throwOnError: boolean },
+  ): string;
+} | null = null;
+
+/** `"disabled"` while this on-disk module is still the one the bundler loads. */
+export const katexLoaderGate: "disabled" | "active" = "disabled";

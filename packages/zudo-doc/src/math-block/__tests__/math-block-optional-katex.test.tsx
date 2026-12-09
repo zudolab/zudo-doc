@@ -1,8 +1,13 @@
 /** @jsxRuntime automatic */
-// katex is an optional peer (#4209): math-block must evaluate without it and
-// only fail — clearly — when a <MathBlock> is actually rendered.
+// katex is an optional peer (#4209): the public entry fails clearly when the
+// peer cannot be loaded, and the MDX binding fails clearly when the loader
+// plugin never replaced the disabled gate (#4877).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderSsr as renderToString } from "../../__tests__/helpers/zudo-react.js";
+import {
+  KATEX_GATE_DISABLED_MESSAGE,
+  KATEX_MISSING_PEER_MESSAGE,
+} from "../render.js";
 
 afterEach(() => {
   vi.doUnmock("katex");
@@ -10,18 +15,21 @@ afterEach(() => {
 });
 
 describe("math-block with katex unavailable", () => {
-  it("module evaluation succeeds when the disabled gate is in place", async () => {
+  it("public entry evaluates and names the missing peer when katex cannot be loaded", async () => {
     vi.resetModules();
-    const mod = await import("../index.js");
-    expect(typeof mod.MathBlock).toBe("function");
+    vi.doMock("katex", () => {
+      throw new Error('Cannot find package "katex"');
+    });
+    const { MathBlock } = await import("../index.js");
+    expect(typeof MathBlock).toBe("function");
+    expect(() => renderToString(<MathBlock latex="x^2" />)).toThrow(KATEX_MISSING_PEER_MESSAGE);
   });
 
-  it("rendering throws a clear error naming the optional peer", async () => {
+  it("MDX binding names the dropped loader plugin while the gate stays disabled", async () => {
     vi.resetModules();
-    const { MathBlock } = await import("../index.js");
-    expect(() => renderToString(<MathBlock latex="x^2" />)).toThrow(
-      'MathBlock requires the optional peer "katex": install it and set math: true',
-    );
+    const { MathBlock } = await import("../bundled.js");
+    expect(typeof MathBlock).toBe("function");
+    expect(() => renderToString(<MathBlock latex="x^2" />)).toThrow(KATEX_GATE_DISABLED_MESSAGE);
   });
 
   it("real loader resolves to null when katex cannot be resolved", async () => {
@@ -31,5 +39,6 @@ describe("math-block with katex unavailable", () => {
     });
     const loader = await import("../../katex-loader.js");
     expect(loader.katex).toBeNull();
+    expect(loader.katexLoaderGate).toBe("active");
   });
 });

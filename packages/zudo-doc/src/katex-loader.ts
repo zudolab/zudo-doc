@@ -25,3 +25,6 @@ function pickKatex(m: unknown): KatexLike | null {
 
 /** katex's API, or `null` when the optional peer is not installed. */
 export const katex: KatexLike | null = await import("katex").then(pickKatex, () => null);
+
+/** `"active"` once this real loader is the module the gate specifier resolves to. */
+export const katexLoaderGate: "disabled" | "active" = "active";

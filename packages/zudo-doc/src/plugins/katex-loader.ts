@@ -18,7 +18,7 @@ import type { ZfbPlugin, ZfbSetupContext } from "@takazudo/zfb/plugins";
 export const KATEX_LOADER_GATE_SPECIFIER = "@takazudo/zudo-doc/katex-loader-gate";
 
 const ENABLED_LOADER_SOURCE =
-  'export { katex } from "@takazudo/zudo-doc/katex-loader";\n';
+  'export { katex, katexLoaderGate } from "@takazudo/zudo-doc/katex-loader";\n';
 
 const plugin: ZfbPlugin = {
   name: "katex-loader",

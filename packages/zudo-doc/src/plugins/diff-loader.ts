@@ -17,7 +17,7 @@ import type { ZfbPlugin, ZfbSetupContext } from "@takazudo/zfb/plugins";
 export const DIFF_LOADER_GATE_SPECIFIER = "@takazudo/zudo-doc/diff-loader-gate";
 
 const ENABLED_LOADER_SOURCE =
-  'export { diffLines } from "@takazudo/zudo-doc/diff-loader";\n';
+  'export { diffLines, diffLoaderGate } from "@takazudo/zudo-doc/diff-loader";\n';
 
 const plugin: ZfbPlugin = {
   name: "diff-loader",

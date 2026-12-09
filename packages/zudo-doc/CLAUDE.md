@@ -287,11 +287,18 @@ spreads it into `defineConfig` and keeps only the shell fields it still owns
   that plugin `addVirtualModule`s the gate specifier with a re-export of the
   real `@takazudo/zudo-doc/{katex,diff,zdtp}-loader`. A config that replaces
   the plugin list with `plugins: []` keeps the gates even if the feature flag
-  is set; keep the one loader plugin to opt in. Never alias the bare package
+  is set. That case is not silent: a `MathBlock` page fails the build naming
+  `plugins/katex-loader`, Compare throws naming `plugins/diff-loader` when it
+  opens, and a host-mounted panel throws `ZDTP_DISABLED_MESSAGE` (which names
+  `plugins/zdtp-loader` and `plugins: []`) on activation. Each of those fires
+  even when the peer is installed. Keep the one loader plugin to opt in. The
+  public `@takazudo/zudo-doc/math-block` entry still imports the real
+  `katex-loader`, so a direct Node render does not need the plugin; MDX imports
+  `math-block/bundled.tsx`, which is the gate. Never alias the bare package
   (`katex`, `diff`, `@takazudo/zdtp`): that would hijack a host's own imports.
   A conditional dynamic import of the peer inside the gate is not enough —
   Rolldown still resolves the literal specifier.
-  - **katex (#4651).** math-block imports the gate. The real loader holds the
+  - **katex (#4651).** MDX math-block imports the gate. The real loader holds the
     rejection-handled `import("katex").then(ok, onRejected)`. Never put a
     static `export … from "katex"` there: with `math: true` and katex absent
     that edge is build-fatal. The preset lists the plugin only when `math` is

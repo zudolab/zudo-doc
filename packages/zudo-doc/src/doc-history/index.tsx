@@ -18,6 +18,7 @@ import { History, Close, ArrowLeft } from "../icons/index.js";
 import { AFTER_NAVIGATE_EVENT } from "../transitions/index.js";
 import { modalDialog } from "../use-modal-dialog/index.js";
 import { formatDate } from "../format-date/index.js";
+import { requireActiveDiffLines } from "../diff-loader-diagnostics.js";
 import type { ResolvedDateFormats } from "../settings.js";
 
 interface DocHistoryProps {
@@ -195,13 +196,15 @@ async function getCachedDiff(
   // `import("diff")` resolves `diffLines` to `null` when the peer is absent
   // (#4209). The thrown error surfaces through DiffViewer's `.catch()` →
   // diffError.
-  const diffLines = await import("@takazudo/zudo-doc/diff-loader-gate").then(
-    (m) => m.diffLines,
+  const loaded = await import("@takazudo/zudo-doc/diff-loader-gate").then(
+    (m) => m,
     () => null,
   );
-  if (!diffLines) {
-    throw new Error('Compare requires the optional peer "diff": install it to use docHistory');
-  }
+  // `diffLoaderGate === "active"` means the loader plugin ran. A null
+  // `diffLines` on that module is the missing peer. A disabled gate means
+  // `plugins: []` (or an omitted plugin) kept the on-disk module, which is a
+  // different failure from an absent package (#4882).
+  const diffLines = requireActiveDiffLines(loaded);
   // The module import cannot be aborted; a replaced comparison must not do
   // work or populate the cache after its owning scope has been disposed.
   if (!isCurrent()) throw new Error("Comparison cancelled");

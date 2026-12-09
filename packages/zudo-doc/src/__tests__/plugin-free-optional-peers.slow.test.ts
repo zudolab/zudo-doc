@@ -67,6 +67,7 @@ interface ConsumerOptions {
   /** Feature flags forwarded to zudoDoc(). Preset plugins follow these. */
   features: { docHistory: boolean; math: boolean; bundleZdtp?: boolean };
   hostPeerPage: boolean;
+  hostPanel: boolean;
   mathPage: boolean;
 }
 
@@ -207,6 +208,12 @@ function writeConsumer(dir: string, tarball: string, options: ConsumerOptions): 
   if (options.hostPeerPage) {
     writeFileSync(join(dir, "pages/host-peers.tsx"), HOST_PEER_PAGE);
   }
+  if (options.hostPanel) {
+    mkdirSync(join(dir, "src"), { recursive: true });
+    writeFileSync(join(dir, "src/host-panel-config.ts"), HOST_PANEL_CONFIG);
+    writeFileSync(join(dir, "src/host-panel-island.tsx"), HOST_PANEL_ISLAND);
+    writeFileSync(join(dir, "pages/host-panel.tsx"), HOST_PANEL_PAGE);
+  }
 }
 
 const DOCS_PAGE = `/** @jsxRuntime automatic */
@@ -259,6 +266,69 @@ export default async function DocsPage(
     locale: routeCtx.defaultLocale,
     docHistoryContentDir: routeCtx.settings.docsDir,
   });
+}
+`;
+
+const HOST_PANEL_CONFIG = `import type { PanelConfig } from "@takazudo/zdtp";
+
+export function buildDesignTokenPanelConfig(_mode: "light" | "dark"): PanelConfig {
+  return {
+    storagePrefix: "zudo-doc-tweak",
+    consoleNamespace: "zudoDoc",
+    modalClassPrefix: "zudo-doc-design-token-panel-modal",
+    schemaId: "zudo-design-tokens/v3",
+    exportFilenameBase: "zudo-doc-design-tokens",
+    tabs: [
+      {
+        id: "host-demo-tab",
+        label: "Host Demo Tab",
+        tiers: [
+          {
+            id: "host-demo-tier",
+            label: "Host Demo Tier",
+            items: [
+              {
+                id: "host-demo-token",
+                cssVar: "--dtp-host-demo-token",
+                label: "DTP-HOST-CONFIG-MODULE-MARKER",
+                default: "1rem",
+                type: { kind: "length", step: 0.1, unit: "rem" },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+`;
+
+const HOST_PANEL_ISLAND = `"use client";
+/** @jsxRuntime automatic */
+import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
+import { runDesignTokenPanelBootstrapOnce } from "@takazudo/zudo-doc/design-token-panel-bootstrap";
+import { buildDesignTokenPanelConfig } from "./host-panel-config.js";
+
+export function HostPanelBootstrap(): JSX.Element | null {
+  runDesignTokenPanelBootstrapOnce(buildDesignTokenPanelConfig);
+  return null;
+}
+HostPanelBootstrap.displayName = "HostPanelBootstrap";
+`;
+
+const HOST_PANEL_PAGE = `/** @jsxRuntime automatic */
+import { Island } from "@takazudo/zfb";
+import { HostPanelBootstrap } from "../src/host-panel-island.js";
+
+export default function HostPanelPage() {
+  return (
+    <html>
+      <body>
+        <p>HOST-PANEL-PAGE</p>
+        {Island({ when: "load", children: <HostPanelBootstrap /> })}
+      </body>
+    </html>
+  );
 }
 `;
 
@@ -434,6 +504,7 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
       plugins: "empty",
       features: { docHistory: false, math: false },
       hostPeerPage: false,
+      hostPanel: false,
       mathPage: false,
     });
     const log = pnpmInstall(absent.dir);
@@ -491,6 +562,7 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
       plugins: "preset",
       features: { docHistory: false, math: false },
       hostPeerPage: false,
+      hostPanel: false,
       mathPage: false,
     });
     shareInstall(absent.dir, ordinary.dir);
@@ -507,6 +579,7 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
       plugins: "empty",
       features: { docHistory: false, math: false },
       hostPeerPage: true,
+      hostPanel: false,
       mathPage: false,
     });
     pnpmInstall(hosted.dir);
@@ -536,6 +609,7 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
       plugins: "preset",
       features: { docHistory: true, math: true, bundleZdtp: true },
       hostPeerPage: false,
+      hostPanel: true,
       mathPage: true,
     });
     shareInstall(hosted.dir, enabled.dir);
@@ -554,6 +628,34 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
     // minifyHtml drops attribute quotes, so match the rendered KaTeX class.
     expect(mathHtml).toContain("katex-html");
     expect(mathHtml).toContain("x^2");
+    const panelHtml = readFirstExisting(enabled.dir, [
+      "dist/host-panel/index.html",
+      "dist/host-panel.html",
+    ]);
+    expect(panelHtml).toContain("HOST-PANEL-PAGE");
+    expect(panelHtml).toContain("HostPanelBootstrap");
+    expect(panelHtml).not.toContain("@takazudo/zdtp is not bundled");
+  });
+
+  it("names the dropped loader plugin when features stay on under plugins:[]", { timeout: 180_000 }, () => {
+    const dropped = trackedTemp("plugin-free-dropped-");
+    writeConsumer(dropped, tarball.path, {
+      peers: true,
+      plugins: "empty",
+      features: { docHistory: true, math: true, bundleZdtp: true },
+      hostPeerPage: false,
+      hostPanel: false,
+      mathPage: true,
+    });
+    shareInstall(hosted.dir, dropped);
+    const build = runZfb(dropped, ["build"]);
+    expect(build.ok).toBe(false);
+    expect(unresolvedOptionalPeers(build.output)).toEqual([]);
+    expect(build.output).toContain("plugins/katex-loader");
+    expect(build.output).toContain("plugins: []");
+    expect(build.output).not.toContain(
+      'MathBlock requires the optional peer "katex": install it and set math: true',
+    );
   });
 
   it("keeps a meaningful missing-peer warning and MathBlock failure", { timeout: 180_000 }, () => {
@@ -563,6 +665,7 @@ describe("plugin-free optional peers, packed pnpm consumers", () => {
       plugins: "preset",
       features: { docHistory: true, math: true },
       hostPeerPage: false,
+      hostPanel: false,
       mathPage: false,
     });
     shareInstall(absent.dir, missing.dir);
