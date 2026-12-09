@@ -1579,6 +1579,16 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // Raw bytes additionally change only islands-0e01f977.js ->
   // islands-89558803.js; styles-44b6f341.css is unchanged. Evidence:
   // docs/findings/4874-release-16.0.0-a2-causal-review.md.
+  // 2026-12-09 re-baseline (ZFB 8.2.0 -> 8.3.0, #4879): compared the A2
+  // capture of PR Checks run 47902917941 attempt 1 (the checked-in 16.0.0
+  // reference, identity 637c62f7fd17cdc0, artifact 16095828342) with run
+  // 48291436732 attempt 1 (checkout 295b0482324061430b67a1e038f334b965d8f19f).
+  // Normalized pages differ only in native build identity
+  // (637c62f7fd17cdc0 -> cf460cf24b4cc0fd; 1/3/5 attributes). Lengths stay
+  // 57073, 68661 and 79970. Replacing that identity reproduces the accepted
+  // normalized bytes. Raw bytes additionally change only
+  // islands-89558803.js -> islands-a376ffb5.js; styles-44b6f341.css is
+  // unchanged. Evidence: docs/findings/4879-zfb-8.3.0-a2-causal-review.md.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
