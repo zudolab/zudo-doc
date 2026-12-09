@@ -4,4 +4,6 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1169
 ---
 
-現時点で未リリースの変更はありません。
+### バグ修正
+
+- `getDocPageStaticProps` は、ドキュメントルートの `paths()` が返す `DocRouteProps` を、エントリと自動索引の両方のバリアントとして受け取ります。エイリアスルートは `getDocPageStaticProps({ content, props: item.props }, settings)` をキャストなしで呼び出せます。zfb の `StaticPropsContext` も従来どおり型チェックされます。エントリの準備、TOC 見出しの選択、自動索引が追加プロパティを空にする形は変わりません。(#4875)

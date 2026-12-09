@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Bug Fixes
+
+- `getDocPageStaticProps` accepts the `DocRouteProps` value a doc route's `paths()` returns, for both the entry and auto-index variants. An alias route can call `getDocPageStaticProps({ content, props: item.props }, settings)` with no cast. A zfb `StaticPropsContext` still typechecks. Entry preparation, TOC heading selection, and the empty auto-index props shape are unchanged. (#4875)
 
 ## [16.0.1] - 2026-12-09
 
