@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Search
+
+- The search widget accepts `disableBuiltInShortcut` and `@takazudo/zudo-doc/search-widget-script` exports `openSearch`, `closeSearch`, `refreshSearch`, and `SEARCH_COMMAND_EVENT` (`zudo-doc:search-command`). Hosts can own Cmd/Ctrl+K and show a runtime-regenerated index without reloading the page.
 
 ## [16.0.1] - 2026-12-09
 
