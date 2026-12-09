@@ -6,10 +6,16 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-### Changes
+No unreleased changes yet.
 
-- New projects with the design token panel enabled pin ZDTP 0.10.5.
+## [16.0.1] - 2026-12-09
+
+### Other Changes
+
 - New projects pin the ZFB family to 8.3.0: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected.
+- New projects with the design token panel enabled pin ZDTP 0.10.5.
+- The MCP preset pins Wrangler 4.172.1.
+- Scaffold pins for `@takazudo/zudo-doc` and `@takazudo/zudo-doc-history-server` are `^16.0.1`.
 
 ## [16.0.0] - 2026-12-08
 

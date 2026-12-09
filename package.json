@@ -1,6 +1,6 @@
 {
   "name": "zudo-doc",
-  "version": "16.0.0",
+  "version": "16.0.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -122,6 +122,6 @@
     "typescript": "^7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2",
-    "wrangler": "4.171.1"
+    "wrangler": "4.172.1"
   }
 }
