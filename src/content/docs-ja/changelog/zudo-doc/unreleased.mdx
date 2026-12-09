@@ -4,6 +4,7 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1169
 ---
 
-## バグ修正
+### バグ修正
 
+- `getDocPageStaticProps` は、ドキュメントルートの `paths()` が返す `DocRouteProps` を、エントリと自動索引の両方のバリアントとして受け取ります。エイリアスルートは `getDocPageStaticProps({ content, props: item.props }, settings)` をキャストなしで呼び出せます。zfb の `StaticPropsContext` も従来どおり型チェックされます。エントリの準備、TOC 見出しの選択、自動索引が追加プロパティを空にする形は変わりません。(#4875)
 - 対応する機能がオフのとき、オプショナルピアの `katex`、`diff`、`@takazudo/zdtp` は既定のバンドルグラフに入りません。コンシューマー設定が `plugins: []` で終わる場合も含みます（#4877、#4882）。常にバンドルされるグラフが読み込むのは無効ゲート（`katex-loader-gate`、`diff-loader-gate`、`zdtp-loader-gate`）です。`zudoDoc()` は機能がオンのときだけ対応するローダープラグインを登録し、そのプラグインがゲートを本物のローダーに差し替えます。ホスト自身の import は変更しません。機能をオンにしたままプラグイン一覧を空にすると無効ゲートのままになるので、オプトインするローダープラグインは残してください。

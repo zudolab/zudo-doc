@@ -120,6 +120,24 @@ request's content view with `createChromeLoader()`, enumerates with
 `getDocPageStaticProps()`. A generated project normally doesn't author this file
 at all — see below.
 
+`getDocPageStaticProps()` accepts the `StaticPropsContext` that zfb passes to
+`getStaticProps`. It also accepts `{ content, props }` when `props` is the
+`DocRouteProps` value that route's `paths()` returned, so an alias route — for
+example `/` rendering the `/docs/` document — can pass a `paths()` item
+straight through. Both the entry variant and the auto-index variant are
+accepted. An entry adds `{ prepared, headings }`. An auto-index adds no props.
+
+```ts
+const item = (await docsPaths({ content })).find(
+  (entry) => entry.params.slug.length === 0,
+);
+if (!item) throw new Error("The canonical /docs/ route is missing");
+const prepared = await getDocPageStaticProps(
+  { content, props: item.props },
+  settings,
+);
+```
+
 With `packageOwnedRoutes` (the default) set to `true`, the
 `@takazudo/zudo-doc` routes plugin injects the documentation routes at build
 time. That includes `/docs/[[...slug]]`, its locale and version variants, and
