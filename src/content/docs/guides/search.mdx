@@ -82,6 +82,34 @@ SearchWidget: (props: {
 
 The chrome binds the site `base` path internally. A host widget never receives `base`, so do not require it in the replacement component.
 
+## Controlling search from the host
+
+Embedding apps can own the shortcut and can refresh an index that was regenerated without a page reload. Pass `disableBuiltInShortcut` when you render the package widget, and call the helpers from `@takazudo/zudo-doc/search-widget-script`:
+
+```tsx
+import { SearchWidget } from "@takazudo/zudo-doc/search-widget";
+import {
+  closeSearch,
+  openSearch,
+  refreshSearch,
+} from "@takazudo/zudo-doc/search-widget-script";
+
+<SearchWidget
+  {...localeProps}
+  base="/"
+  disableBuiltInShortcut
+/>
+
+openSearch();
+openSearch({ refresh: false });
+closeSearch();
+refreshSearch();
+```
+
+`disableBuiltInShortcut` omits the document Cmd/Ctrl+K listener. The search button and `openSearch()` still open the dialog. `openSearch()` refetches `search-index.json` unless you pass `{ refresh: false }`. The search button refetches as well. `refreshSearch()` drops the cached entries and fetches the current index without opening the dialog. The widget listens for `zudo-doc:search-command` only while it is connected.
+
+`base` is the site base with a trailing slash, the same value the chrome normally binds (`"/"` or `"/docs/"`). The index request is that prefix plus `search-index.json`. These helpers are safe to import during server rendering: they touch `document` only when called.
+
 ## Search Features
 
 The built-in widget provides:

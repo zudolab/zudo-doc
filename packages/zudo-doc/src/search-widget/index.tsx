@@ -32,6 +32,12 @@ export interface SearchWidgetProps {
    * stub — passed as a prop so the package never imports `@/utils/base`.
    */
   base: string;
+  /**
+   * When true, the widget does not register the document-level Cmd/Ctrl+K
+   * shortcut. The visible trigger and `openSearch()` still open it.
+   * @default false
+   */
+  disableBuiltInShortcut?: boolean;
 }
 
 /**
@@ -56,6 +62,7 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
     loadingIndexText,
     noResultsText,
     base,
+    disableBuiltInShortcut = false,
   } = props;
 
   return (
@@ -66,6 +73,9 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
         data-search-unavailable={searchUnavailableText}
         data-loading-index={loadingIndexText}
         data-no-results={noResultsText}
+        {...(disableBuiltInShortcut
+          ? { "data-disable-built-in-shortcut": "" }
+          : {})}
       >
         {/* Header trigger button — search magnifier icon */}
         <button
@@ -128,10 +138,11 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
               </svg>
               <input
                 data-search-input
-                type="text"
+                type="search"
                 placeholder={placeholderText}
                 class="w-full bg-transparent text-body text-fg outline-none placeholder:text-muted"
                 autocomplete="off"
+                autocapitalize="off"
                 spellcheck="false"
               />
               {/* Wide-viewport hit count (hidden until results arrive) */}

@@ -237,8 +237,8 @@ its own sidebar-tree data prep and does not receive this prop.
 | `./ai-chat-modal` | AI chat modal island |
 | `./doc-history` | Doc history island |
 | `./site-tree-nav-island` | Site tree nav client island |
-| `./search-widget` | Search widget component |
-| `./search-widget-script` | Search widget client script |
+| `./search-widget` | Search widget component (`SearchWidget`, optional `disableBuiltInShortcut`) |
+| `./search-widget-script` | Search widget client script and host commands (`openSearch`, `closeSearch`, `refreshSearch`, `SEARCH_COMMAND_EVENT`) |
 | `./inline-version-switcher` | Inline version switcher component |
 | `./versions-page` | Versions listing page component |
 | `./tag-pages` | Tag index/detail page components |
@@ -251,6 +251,22 @@ its own sidebar-tree data prep and does not receive this prop.
 | `./category-list` | Category-driven document listing (cards / two-column list): `createCategoryListWrapper`, `createCategoryListRenderer`, `resolveCategoryList`, `CategoryListView`, `assertValidCategoryListOptions`, and the `CategoryListOptions` types. Registered as the `<CategoryList>` MDX component and the `category-list` `home.sections` type |
 | `./html-preview-wrapper` | HTML preview wrapper component |
 | `./design-token-panel-bootstrap` | Design token panel bootstrap wiring |
+
+### Search widget host control (`./search-widget`, `./search-widget-script`)
+
+`SearchWidget` renders one `<site-search>` element. `disableBuiltInShortcut` (default `false`) sets `data-disable-built-in-shortcut` and skips the document-level Cmd/Ctrl+K listener. The header slot still passes only its seven locale strings; a host that wants the opt-out renders `SearchWidget` itself and passes `base` plus `disableBuiltInShortcut`.
+
+`./search-widget-script` keeps `SEARCH_WIDGET_SCRIPT` and adds:
+
+| Export | Contract |
+|---|---|
+| `SEARCH_COMMAND_EVENT` | `"zudo-doc:search-command"` |
+| `OpenSearchOptions` | `{ refresh?: boolean }` |
+| `openSearch(options?)` | Opens the dialog. Refreshes the index unless `refresh` is `false` |
+| `closeSearch()` | Closes the dialog |
+| `refreshSearch()` | Drops the cached index and fetches `search-index.json` |
+
+The helpers dispatch a `CustomEvent` on `document` and do not read browser globals at import time. The connected widget subscribes while it is connected and removes that listener on disconnect. The first connected `<site-search>` handles the command. `openSearch()` and the visible search button both refetch; `openSearch({ refresh: false })` and the built-in shortcut reuse a cached index (and still load when the cache is empty). The fetch URL stays `${data-base}search-index.json`. A later fetch cannot overwrite a newer one, and a disconnected widget ignores completions that were already in flight.
 
 ### Doc Page Assembly
 

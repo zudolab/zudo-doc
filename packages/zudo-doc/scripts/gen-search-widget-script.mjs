@@ -287,6 +287,8 @@ export function buildSearchWidgetScript() {
     return result;
   }
 
+  var SEARCH_COMMAND_EVENT = "zudo-doc:search-command";
+
   customElements.define("site-search", class SiteSearch extends HTMLElement {
     constructor() {
       super();
@@ -313,6 +315,15 @@ export function buildSearchWidgetScript() {
       this._loadingIndex = "";
       this._noResults = "";
       this._keydownHandler = null;
+      this._commandHandler = null;
+      // Child listeners are stored so disconnect/reconnect and child-node
+      // replacement remove the previous binding before adding another.
+      this._openClick = null;
+      this._closeClick = null;
+      this._dialogClose = null;
+      this._dialogClick = null;
+      this._inputHandler = null;
+      this._inputKeydown = null;
       // Delegated click handler on the results container: closing the dialog
       // when a result link is activated (epic #2148). Held so disconnectedCallback
       // can detach it on body swap.
@@ -331,21 +342,56 @@ export function buildSearchWidgetScript() {
       // SPA navigation a non-persisted <site-search> element would leak
       // one document listener per nav without this hook.
       this._afterNavHandler = null;
+      // Monotonic id for search-index fetches. A completion whose id is not
+      // current must not write entries or loading/error state.
+      this._loadGeneration = 0;
+      this._abort = null;
+      // Scroll lock is instance-owned. Closing restores the overflow value
+      // this instance saved, including a lock another component already held
+      // on documentElement. body overflow is never touched.
+      this._scrollLockOwned = false;
+      this._previousOverflow = "";
     }
 
     connectedCallback() {
-      this._dialog = this.querySelector("[data-search-dialog]");
-      this._openBtn = this.querySelector("[data-open-search]");
-      this._closeBtn = this.querySelector("[data-close-search]");
-      this._input = this.querySelector("[data-search-input]");
-      this._results = this.querySelector("[data-search-results]");
-      this._countWide = this.querySelector("[data-search-count]");
-      this._countNarrow = this.querySelector("[data-search-count-narrow]");
+      this.readStatusStrings();
+      this.applyShortcutLabel();
+      this.wireChildren();
+      if (!this._placeholderHtmlCaptured && this._results) {
+        this._placeholderHtml = this._results.innerHTML;
+        this._placeholderHtmlCaptured = true;
+      }
+      this.ensureDocumentListeners();
+    }
+
+    disconnectedCallback() {
+      if (this._debounce) {
+        clearTimeout(this._debounce);
+        this._debounce = null;
+      }
+      // Invalidate in-flight index work before aborting so a late resolution
+      // cannot write into this instance after it leaves the document.
+      this._loadGeneration += 1;
+      this._loading = false;
+      this._isLoadingBatch = false;
+      if (this._abort) {
+        this._abort.abort();
+        this._abort = null;
+      }
+      this.closeDialog();
+      this.removeDocumentListeners();
+      this.unwireChildren();
+      this.teardownSentinel();
+    }
+
+    readStatusStrings() {
       this._resultCountTemplate = this.dataset.resultCountTemplate || "{count} results";
       this._searchUnavailable = this.dataset.searchUnavailable || "Search unavailable";
       this._loadingIndex = this.dataset.loadingIndex || "Loading search index\\u2026";
       this._noResults = this.dataset.noResults || "No results found.";
-      // Platform keyboard-shortcut label — injected into [data-kbd-shortcut]
+    }
+
+    applyShortcutLabel() {
       var nav = navigator;
       var isMac = /Mac|iPhone|iPad|iPod/i.test(
         (nav.userAgentData && nav.userAgentData.platform) || nav.userAgent
@@ -353,34 +399,106 @@ export function buildSearchWidgetScript() {
       this._shortcut = isMac ? "\\u2318K" : "Ctrl+K";
       var kbdEl = this.querySelector("[data-kbd-shortcut]");
       if (kbdEl) kbdEl.textContent = this._shortcut;
+    }
 
-      // Snapshot the placeholder after its platform shortcut is populated so
-      // every empty-query restore keeps the same label shown on first open. Keep
-      // that first snapshot across SPA disconnect/reconnects, which can happen
-      // while the results container contains rendered results.
-      if (!this._placeholderHtmlCaptured && this._results) {
-        this._placeholderHtml = this._results.innerHTML;
-        this._placeholderHtmlCaptured = true;
+    // The first connected <site-search> owns document-level shortcut and
+    // command handling so a supported page never opens two modals.
+    isPrimarySearch() {
+      var nodes = document.querySelectorAll("site-search");
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].isConnected) return nodes[i] === this;
       }
+      return true;
+    }
 
-      // Wire open/close handlers
+    applyInputHints() {
+      if (!this._input) return;
+      this._input.setAttribute("type", "search");
+      this._input.setAttribute("autocapitalize", "off");
+      this._input.setAttribute("autocorrect", "off");
+      this._input.setAttribute("autocomplete", "off");
+      this._input.spellcheck = false;
+    }
+
+    unwireChildren() {
+      if (this._openBtn && this._openClick) {
+        this._openBtn.removeEventListener("click", this._openClick);
+      }
+      if (this._closeBtn && this._closeClick) {
+        this._closeBtn.removeEventListener("click", this._closeClick);
+      }
+      if (this._dialog && this._dialogClose) {
+        this._dialog.removeEventListener("close", this._dialogClose);
+      }
+      if (this._dialog && this._dialogClick) {
+        this._dialog.removeEventListener("click", this._dialogClick);
+      }
+      if (this._input && this._inputHandler) {
+        this._input.removeEventListener("input", this._inputHandler);
+      }
+      if (this._input && this._inputKeydown) {
+        this._input.removeEventListener("keydown", this._inputKeydown);
+      }
+      if (this._results && this._resultsClickHandler) {
+        this._results.removeEventListener("click", this._resultsClickHandler);
+      }
+      this._openBtn = null;
+      this._closeBtn = null;
+      this._dialog = null;
+      this._input = null;
+      this._results = null;
+      this._countWide = null;
+      this._countNarrow = null;
+      this._openClick = null;
+      this._closeClick = null;
+      this._dialogClose = null;
+      this._dialogClick = null;
+      this._inputHandler = null;
+      this._inputKeydown = null;
+      this._resultsClickHandler = null;
+    }
+
+    wireChildren() {
+      this.unwireChildren();
       var self = this;
+      this._dialog = this.querySelector("[data-search-dialog]");
+      this._openBtn = this.querySelector("[data-open-search]");
+      this._closeBtn = this.querySelector("[data-close-search]");
+      this._input = this.querySelector("[data-search-input]");
+      this._results = this.querySelector("[data-search-results]");
+      this._countWide = this.querySelector("[data-search-count]");
+      this._countNarrow = this.querySelector("[data-search-count-narrow]");
+      this.applyInputHints();
+
       if (this._openBtn) {
-        this._openBtn.addEventListener("click", function() { self.openDialog(); });
+        // The visible trigger always refreshes so a runtime-regenerated
+        // index is fetched without a page reload.
+        this._openClick = function() { self.openDialog(true); };
+        this._openBtn.addEventListener("click", this._openClick);
       }
       if (this._closeBtn) {
-        this._closeBtn.addEventListener("click", function() { self.closeDialog(); });
+        this._closeClick = function() { self.closeDialog(); };
+        this._closeBtn.addEventListener("click", this._closeClick);
       }
       if (this._dialog) {
-        this._dialog.addEventListener("close", function() {
-          document.documentElement.style.overflow = "";
-        });
-        this._dialog.addEventListener("click", function(e) {
+        this._dialogClose = function() { self.releaseScrollLock(); };
+        this._dialog.addEventListener("close", this._dialogClose);
+        this._dialogClick = function(e) {
           if (e.target === self._dialog) self.closeDialog();
-        });
+        };
+        this._dialog.addEventListener("click", this._dialogClick);
       }
       if (this._input) {
-        this._input.addEventListener("input", function() { self.handleInput(); });
+        this._inputHandler = function() { self.handleInput(); };
+        this._input.addEventListener("input", this._inputHandler);
+        // type=search clears itself on Escape in Chromium. Keep the query
+        // and close the dialog once, matching the previous type=text contract.
+        this._inputKeydown = function(e) {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          self.closeDialog();
+        };
+        this._input.addEventListener("keydown", this._inputKeydown);
       }
 
       // Close-on-result-click (epic #2148): result links are created dynamically
@@ -388,8 +506,6 @@ export function buildSearchWidgetScript() {
       // instead of per-link handlers. We do NOT preventDefault — the link's own
       // navigation (zfb Strategy-B SPA swap or a plain load) must still proceed;
       // we only close the <dialog> so it does not linger over the swapped page.
-      // closeDialog() runs synchronously before navigation; the dialog's close
-      // restores documentElement overflow via the existing "close" listener.
       if (this._results) {
         this._resultsClickHandler = function(e) {
           var t = e.target;
@@ -400,25 +516,50 @@ export function buildSearchWidgetScript() {
         };
         this._results.addEventListener("click", this._resultsClickHandler);
       }
+    }
 
-      // Global keyboard shortcut (⌘K / Ctrl+K to open)
-      this._keydownHandler = function(e) {
-        if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-          e.preventDefault();
-          self.openDialog();
-        }
+    ensureDocumentListeners() {
+      if (this._keydownHandler || this._commandHandler || this._afterNavHandler) {
+        this.removeDocumentListeners();
+      }
+      var self = this;
+      var shortcutDisabled = this.hasAttribute("data-disable-built-in-shortcut");
+      if (!shortcutDisabled && this.isPrimarySearch()) {
+        this._keydownHandler = function(e) {
+          if (!self.isPrimarySearch()) return;
+          if (self.hasAttribute("data-disable-built-in-shortcut")) return;
+          if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+            e.preventDefault();
+            self.openDialog(false);
+          }
+        };
+        document.addEventListener("keydown", this._keydownHandler);
+      }
+      // Every connected widget listens, and only the first connected one
+      // acts, so disconnecting the current owner does not drop host commands
+      // and two widgets cannot open together.
+      this._commandHandler = function(event) {
+        if (!self.isPrimarySearch()) return;
+        var detail = event && event.detail ? event.detail : {};
+        if (detail.type === "open") self.openDialog(detail.refresh !== false);
+        else if (detail.type === "close") self.closeDialog();
+        else if (detail.type === "refresh") self.refreshIndex();
       };
-      document.addEventListener("keydown", this._keydownHandler);
-
+      document.addEventListener(SEARCH_COMMAND_EVENT, this._commandHandler);
       // View-Transitions compat: re-run on the v2 after-navigate event.
       // Stored on the instance so disconnectedCallback can detach it on
       // body swap when this element is NOT persisted via
       // data-zfb-transition-persist (zudolab/zudo-doc#1523).
       this._afterNavHandler = function() {
-        // Backstop for the original bug (epic #2148): if the dialog is somehow
-        // still open after an SPA body swap (e.g. a nav path that bypassed the
-        // result-click handler), close it so it does not linger / flash over the
-        // newly-swapped page. Safe no-op when already closed.
+        var replaced = self._openBtn !== self.querySelector("[data-open-search]")
+          || self._closeBtn !== self.querySelector("[data-close-search]")
+          || self._dialog !== self.querySelector("[data-search-dialog]")
+          || self._input !== self.querySelector("[data-search-input]")
+          || self._results !== self.querySelector("[data-search-results]");
+        if (replaced) {
+          self.wireChildren();
+          self.applyShortcutLabel();
+        }
         if (self._dialog && self._dialog.open) self.closeDialog();
         var kbdEl2 = self.querySelector("[data-kbd-shortcut]");
         if (kbdEl2) kbdEl2.textContent = self._shortcut;
@@ -426,71 +567,131 @@ export function buildSearchWidgetScript() {
       document.addEventListener(${afterNavigateEventLiteral}, this._afterNavHandler);
     }
 
-    disconnectedCallback() {
+    removeDocumentListeners() {
       if (this._keydownHandler) {
         document.removeEventListener("keydown", this._keydownHandler);
         this._keydownHandler = null;
+      }
+      if (this._commandHandler) {
+        document.removeEventListener(SEARCH_COMMAND_EVENT, this._commandHandler);
+        this._commandHandler = null;
       }
       if (this._afterNavHandler) {
         document.removeEventListener(${afterNavigateEventLiteral}, this._afterNavHandler);
         this._afterNavHandler = null;
       }
-      if (this._resultsClickHandler && this._results) {
-        this._results.removeEventListener("click", this._resultsClickHandler);
-        this._resultsClickHandler = null;
-      }
-      this.teardownSentinel();
     }
 
-    openDialog() {
-      if (!this._dialog) return;
+    acquireScrollLock() {
+      if (this._scrollLockOwned) return;
+      this._previousOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
-      this._dialog.showModal();
+      this._scrollLockOwned = true;
+    }
+
+    releaseScrollLock() {
+      if (!this._scrollLockOwned) return;
+      document.documentElement.style.overflow = this._previousOverflow;
+      this._scrollLockOwned = false;
+    }
+
+    openDialog(refresh) {
+      if (!this._dialog) return;
+      if (!this._dialog.open) {
+        this.acquireScrollLock();
+        try {
+          this._dialog.showModal();
+        } catch (err) {
+          if (!this._dialog.open) {
+            this.releaseScrollLock();
+            return;
+          }
+        }
+      }
       if (this._input) {
         this._input.focus();
         this._input.select();
       }
-      if (!this._entries && !this._loading) {
-        this.loadIndex();
+      // refresh === true drops the cache. Otherwise reuse it, and still load
+      // when there is nothing cached (including the failure-retry path).
+      if (refresh === true || (!this._entries && !this._loading)) {
+        this.refreshIndex();
       }
     }
 
     closeDialog() {
-      if (!this._dialog) return;
-      this._dialog.close();
-      document.documentElement.style.overflow = "";
+      if (this._dialog && this._dialog.open) {
+        this._dialog.close();
+      }
+      this.releaseScrollLock();
     }
 
     handleInput() {
       var self = this;
       if (this._debounce) clearTimeout(this._debounce);
-      this._debounce = setTimeout(function() { self.search(); }, 150);
+      this._debounce = setTimeout(function() {
+        self._debounce = null;
+        if (!self.isConnected) return;
+        self.search();
+      }, 150);
     }
 
     loadIndex() {
-      if (this._loading) return;
+      if (this._loading || this._entries) return;
+      this.refreshIndex();
+    }
+
+    refreshIndex() {
+      if (!this.isConnected) return;
+      this._loadGeneration += 1;
+      var generation = this._loadGeneration;
+      var wasUnavailable = this._indexUnavailable;
+      this._entries = null;
+      this._indexUnavailable = false;
       this._loading = true;
+      this._allResults = [];
+      this._shownCount = 0;
+      this.teardownSentinel();
+      this.updateCount();
+      var hasQuery = this._input && this._input.value.trim();
+      // An empty field keeps the placeholder on the first load. A retry after
+      // "Search unavailable" still has to replace that message, or the error
+      // stays on screen until the user types.
+      if (this._results && (hasQuery || wasUnavailable)) {
+        this._results.innerHTML = "<p class=\\"text-small text-muted\\">" + escapeHtml(this._loadingIndex) + "</p>";
+      }
+      if (this._abort) {
+        this._abort.abort();
+        this._abort = null;
+      }
+      var controller = typeof AbortController === "undefined" ? null : new AbortController();
+      this._abort = controller;
       var self = this;
       var base = this.dataset.base || "/";
-      fetch(base + "search-index.json")
+      var init = controller ? { signal: controller.signal } : undefined;
+      fetch(base + "search-index.json", init)
         .then(function(r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
         })
         .then(function(data) {
-          self._entries = Array.isArray(data) ? data : (data.entries || []);
+          if (!self.isConnected || generation !== self._loadGeneration) return;
+          self._entries = Array.isArray(data) ? data : (data && data.entries) || [];
           prepareLc(self._entries);
           self._loading = false;
+          self._abort = null;
           // Clear the unavailable flag BEFORE re-running search so a successful
           // retry (e.g. via the openDialog() reload path) fully recovers (#2062).
           self._indexUnavailable = false;
-          // If user already typed, search now
-          if (self._input && self._input.value.trim()) {
-            self.search();
-          }
+          // search() restores the placeholder when the field is empty, so a
+          // successful retry does not leave "Search unavailable" behind.
+          self.search();
         })
-        .catch(function() {
+        .catch(function(err) {
+          if (!self.isConnected || generation !== self._loadGeneration) return;
+          if (err && err.name === "AbortError") return;
           self._loading = false;
+          self._abort = null;
           self._indexUnavailable = true;
           if (self._results) {
             self._results.innerHTML = "<p class=\\"text-small text-muted\\">" + escapeHtml(self._searchUnavailable) + "</p>";
