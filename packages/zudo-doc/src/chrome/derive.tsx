@@ -64,17 +64,17 @@ import { createDesignTokenPanelIsland } from "../doc-body-end-islands/design-tok
 // consumer (#2668's "accepted permanent contract", broken for real consumers
 // per #4009). Those constants are now vendored at
 // `../design-token-panel-constants.js`, and the only remaining reach is the
-// rejection-handled `import("@takazudo/zudo-doc/zdtp-loader")` inside
-// `loadZdtp()` — a package-owned re-export of `@takazudo/zdtp` (#4201). When
-// zdtp is not bundled (`bundleZdtp ?? designTokenPanel` is false), the preset's
-// `plugins/zdtp-loader` shadows that exact specifier with a throwing virtual
-// module (a real package subpath, so this import graph still carries no
-// `virtual:` specifier), so the island build emits NO zdtp chunks even when
-// zdtp is installed, and a `designTokenPanel: false` project that leaves
-// `bundleZdtp` unset need not install zdtp at all (the
-// packed-tarball OPT-ZDTP case in route-injection-build.slow.test.ts holds
-// both lines; the A2 "zdtp-off" case proves the workspace shape). The bare
-// `@takazudo/zdtp` is never shadowed.
+// `import("@takazudo/zudo-doc/zdtp-loader-gate")` inside `loadZdtp()` (#4201,
+// #4877). The gate throws and does not import `@takazudo/zdtp`, so the island
+// build emits NO zdtp chunks even when zdtp is installed, and a
+// `designTokenPanel: false` project that leaves `bundleZdtp` unset need not
+// install zdtp — including a consumer whose config ends in `plugins: []`.
+// When zdtp is bundled (`bundleZdtp ?? designTokenPanel` is true), the
+// preset's `plugins/zdtp-loader` replaces that gate with
+// `@takazudo/zudo-doc/zdtp-loader`. The bare `@takazudo/zdtp` is never
+// shadowed. The packed-tarball OPT-ZDTP case in
+// route-injection-build.slow.test.ts and the A2 "zdtp-off" case hold both
+// lines.
 import { DesignTokenPanelBootstrap } from "../design-token-panel-bootstrap.js";
 // Island-scanner contract (#2821, ADR theme-packs.md Decision 7): the
 // theme-pack switcher flyout island is injected into the body-end islands the

@@ -734,13 +734,25 @@
       "types": "./dist/zdtp-loader.d.ts",
       "default": "./dist/zdtp-loader.js"
     },
+    "./zdtp-loader-gate": {
+      "types": "./dist/zdtp-loader-gate.d.ts",
+      "default": "./dist/zdtp-loader-gate.js"
+    },
     "./katex-loader": {
       "types": "./dist/katex-loader.d.ts",
       "default": "./dist/katex-loader.js"
     },
+    "./katex-loader-gate": {
+      "types": "./dist/katex-loader-gate.d.ts",
+      "default": "./dist/katex-loader-gate.js"
+    },
     "./diff-loader": {
       "types": "./dist/diff-loader.d.ts",
       "default": "./dist/diff-loader.js"
+    },
+    "./diff-loader-gate": {
+      "types": "./dist/diff-loader-gate.d.ts",
+      "default": "./dist/diff-loader-gate.js"
     }
   },
   "bin": {

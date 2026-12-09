@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 describe("published bootstrap consumer graph", () => {
-  it("eagerly loads no zdtp file at all and dynamically reaches the panel payload", async () => {
+  it("does not reach @takazudo/zdtp from the published default graph", async () => {
     // Exercise the actual dist export a consumer imports. Rebuild the package
     // after source changes before running this contract test.
     const result = await build({
@@ -42,22 +42,20 @@ describe("published bootstrap consumer graph", () => {
     }
     const eager = closure(entry!, false);
     const all = closure(entry!, true);
-    const eagerZdtp = [...new Set([...eager].flatMap((name) => Object.keys(outputs[name]!.inputs)))]
-      .filter((name) => name.includes("/@takazudo/zdtp/"));
-    // #4009 / #4018: ANY eager zdtp input means a consumer that honors the
-    // `optional: true` peer declaration and never installed @takazudo/zdtp
-    // cannot build (`Could not resolve "@takazudo/zdtp/..."`). The constants
-    // this used to reach through `@takazudo/zdtp/constants` are vendored at
-    // `src/design-token-panel-constants.ts`; only the rejection-handled
-    // `import("@takazudo/zdtp")` inside `loadZdtp()` may reach the package,
-    // and that edge is dynamic so it is excluded from the eager closure.
-    expect(eagerZdtp).toEqual([]);
-    const payloads = result.outputFiles.filter((file) => file.text.includes("tokenpanel-shell"));
-    expect(payloads.length).toBeGreaterThan(0);
-    for (const payload of payloads) {
-      const key = Object.keys(outputs).find((name) => resolve(pkgRoot, name) === payload.path)!;
-      expect(all.has(key)).toBe(true);
-      expect(eager.has(key)).toBe(false);
-    }
+    const zdtpInputs = (files: Set<string>) =>
+      [...new Set([...files].flatMap((name) => Object.keys(outputs[name]!.inputs)))]
+        .filter((name) => name.includes("/@takazudo/zdtp/"));
+    // #4009 / #4018 / #4877: the published default graph (no zfb plugin) must
+    // not resolve `@takazudo/zdtp` at all. The bootstrap's dynamic import is
+    // the disabled gate. The real loader, and therefore zdtp's payload, is
+    // pulled in only when the preset plugin replaces that gate.
+    expect(zdtpInputs(eager)).toEqual([]);
+    expect(zdtpInputs(all)).toEqual([]);
+    const gateChunks = result.outputFiles.filter((file) =>
+      file.text.includes("@takazudo/zudo-doc/zdtp-loader-gate") ||
+      file.text.includes("@takazudo/zdtp is not bundled"),
+    );
+    expect(gateChunks.length).toBeGreaterThan(0);
+    expect(result.outputFiles.some((file) => file.text.includes("tokenpanel-shell"))).toBe(false);
   });
 });

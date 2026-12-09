@@ -812,6 +812,12 @@ Default: `false`
 
 `math: true` requires installing the optional peer dependency `katex` (`pnpm add katex@^0.19.0`) — `create-zudo-doc` does not add it for you, and it is absent from a fresh scaffold's `package.json`. `katex` is an optional peer of `@takazudo/zudo-doc`: the build stays green without it, but rendering a `<MathBlock>` throws during SSR/build. See [Math Equations](../components/math-equations.mdx) for the component. `docHistory`'s Compare view has the matching contract with `diff` — see [docHistory](#site-settings-dochistory) below.
 
+A config that ends in `plugins: []` does not need `katex`, `diff`, or `@takazudo/zdtp` installed while `math`, `docHistory`, and design-token bundling are off. The chrome and MDX graph imports disabled gates (`@takazudo/zudo-doc/katex-loader-gate`, `diff-loader-gate`, and `zdtp-loader-gate`) that do not name those packages, so the build and dev server stay quiet. `zudoDoc()` registers `@takazudo/zudo-doc/plugins/katex-loader`, `diff-loader`, or `zdtp-loader` only when the matching feature is on, and that plugin swaps the gate for the real loader (`katex-loader`, `diff-loader`, or `zdtp-loader`). Clearing the plugin list drops those swaps. To enable one feature while omitting the other plugins, keep that one loader plugin in the array. The gates never alias a host's own `katex`, `diff`, or `@takazudo/zdtp` import.
+
+`katex` uses the same gate because `MathBlock` is always on the MDX graph. Leaving the old loader shadow in place would still warn about an absent `katex` under `plugins: []`. The public `@takazudo/zudo-doc/math-block` entry keeps loading `katex` directly, so a Node render of `MathBlock` still works without the zfb plugin.
+
+If a feature stays on and its loader plugin is missing, the disabled gate stays and the failure names that plugin. A page that renders `MathBlock` fails the build with a message that names `@takazudo/zudo-doc/plugins/katex-loader` and `plugins: []`, including when `katex` is already installed. Opening Compare throws the same kind of message for `@takazudo/zudo-doc/plugins/diff-loader`. Activating a host-mounted panel throws `@takazudo/zdtp is not bundled`, which names `@takazudo/zudo-doc/plugins/zdtp-loader`. Those are use-time errors: a page that never renders math, never opens Compare, and never mounts the panel still builds.
+
 ### cjkFriendly
 
 Enable zfb's CJK-friendly line-break / emphasis handling.

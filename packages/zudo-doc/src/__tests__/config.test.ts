@@ -222,18 +222,17 @@ describe("zudoDoc() default-merge semantics", () => {
     );
   });
 
-  // #4261: the point of the new field — a host that mounts its own panel via
-  // `@takazudo/zudo-doc/design-token-panel-bootstrap` keeps the package panel
-  // off but still needs the real loader, so the shadowing plugin must drop out.
-  it("omits the zdtp-loader plugin for designTokenPanel: false with bundleZdtp: true", () => {
+  // #4261 / #4877: a host that mounts its own panel keeps the package panel
+  // off but still needs the real loader, so the enable plugin must be present.
+  // The disabled gate is the default when zdtp is not bundled.
+  it("lists the zdtp-loader plugin for designTokenPanel: false with bundleZdtp: true", () => {
     const names = (zudoDoc({ designTokenPanel: false, bundleZdtp: true }).plugins ?? []).map(
       (p) => p.name,
     );
-    expect(names).not.toContain("@takazudo/zudo-doc/plugins/zdtp-loader");
+    expect(names).toContain("@takazudo/zudo-doc/plugins/zdtp-loader");
 
-    // Derived default unchanged: omitting `bundleZdtp` still shadows it.
     const defaultNames = (zudoDoc({ designTokenPanel: false }).plugins ?? []).map((p) => p.name);
-    expect(defaultNames).toContain("@takazudo/zudo-doc/plugins/zdtp-loader");
+    expect(defaultNames).not.toContain("@takazudo/zudo-doc/plugins/zdtp-loader");
   });
 
   describe("asset viewer path settings", () => {

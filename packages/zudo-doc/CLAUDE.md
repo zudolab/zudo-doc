@@ -278,35 +278,44 @@ spreads it into `defineConfig` and keeps only the shell fields it still owns
   already supplies zod (it owns `buildDocsSchema`), so a required peer shares
   that single instance — avoiding a dual-zod hazard for `toJSONSchema` and a
   `Cannot find package 'zod'` at config-eval time in generated projects.
-- **`katex` and `diff` are optional peers, and must stay non-build-fatal.**
-  `katex` is needed only when `math: true`, and `diff` only for docHistory's
-  Compare view. Both are reachable from the always-bundled route graph
-  (`mdx-components → math-block`, `_chrome → doc-history`), so each is loaded
-  ONLY through a rejection-handled `import("pkg").then(onFulfilled, onRejected)`.
-  The bundler leaves that shape unresolved when the package is absent instead of
-  failing the build. A static import or a bare `await import()` reintroduces
-  `Could not resolve` for consumers without the peer (#4206 / #4209). The
-  packed-tarball OPT-KATEX-DIFF case in `route-injection-build.slow.test.ts`
-  proves it.
-  - **katex additionally goes through a shadowable package-owned loader
-    (#4651).** math-block imports `@takazudo/zudo-doc/katex-loader` (rejection-
-    handled), and only that loader holds the rejection-handled `import("katex")`.
-    With `math` falsy the preset lists `@takazudo/zudo-doc/plugins/katex-loader`,
-    which `addVirtualModule`s that ONE specifier with a throwing module, so a
-    math-free site's Rolldown build emits no `UNRESOLVED_IMPORT 'katex'` warning
-    — the zdtp-loader pattern (#4201). Never put a static `export … from "katex"`
-    in the loader: with `math: true` and katex absent that edge would be
-    build-fatal. Bare `katex` is never shadowed. The packed OPT-KATEX-MATH case
-    covers `math: true` without katex (build succeeds, with a genuine katex
-    warning; a `<MathBlock>` page fails at render with the missing-katex message).
-  - **diff follows the same pattern (#4652).** doc-history's Compare view lazily
-    imports `@takazudo/zudo-doc/diff-loader` (rejection-handled), and only that
-    loader holds the rejection-handled `import("diff")`. With `docHistory` falsy
-    the preset lists `@takazudo/zudo-doc/plugins/diff-loader`, which shadows the
-    loader specifier. The gate is `docHistory`, not `docHistoryUi`: dates-only
-    mode (`docHistory: true, docHistoryUi: false`) keeps the real loader, so the
-    shadow never fires in a configuration where the doc-history feature is on.
-    Bare `diff` is never shadowed.
+- **`katex`, `diff`, and `@takazudo/zdtp` stay off the default bundle graph
+  (#4877, #4882).** The always-bundled modules import a package-owned gate
+  (`katex-loader-gate`, `diff-loader-gate`, `zdtp-loader-gate`) that does not
+  name the optional peer. That holds with `plugins: []`, because the safety is
+  the on-disk module, not a virtual-module shadow. When the feature is on,
+  `zudoDoc()` lists `@takazudo/zudo-doc/plugins/{katex,diff,zdtp}-loader`, and
+  that plugin `addVirtualModule`s the gate specifier with a re-export of the
+  real `@takazudo/zudo-doc/{katex,diff,zdtp}-loader`. A config that replaces
+  the plugin list with `plugins: []` keeps the gates even if the feature flag
+  is set. That case is not silent: a `MathBlock` page fails the build naming
+  `plugins/katex-loader`, Compare throws naming `plugins/diff-loader` when it
+  opens, and a host-mounted panel throws `ZDTP_DISABLED_MESSAGE` (which names
+  `plugins/zdtp-loader` and `plugins: []`) on activation. Each of those fires
+  even when the peer is installed. Keep the one loader plugin to opt in. The
+  public `@takazudo/zudo-doc/math-block` entry still imports the real
+  `katex-loader`, so a direct Node render does not need the plugin; MDX imports
+  `math-block/bundled.tsx`, which is the gate. Never alias the bare package
+  (`katex`, `diff`, `@takazudo/zdtp`): that would hijack a host's own imports.
+  A conditional dynamic import of the peer inside the gate is not enough —
+  Rolldown still resolves the literal specifier.
+  - **katex (#4651).** MDX math-block imports the gate. The real loader holds the
+    rejection-handled `import("katex").then(ok, onRejected)`. Never put a
+    static `export … from "katex"` there: with `math: true` and katex absent
+    that edge is build-fatal. The preset lists the plugin only when `math` is
+    truthy. OPT-KATEX-MATH covers math on without katex (build succeeds, with
+    a genuine katex warning; a `<MathBlock>` page fails at render with the
+    missing-katex message).
+  - **diff (#4652).** doc-history's Compare view lazily imports the gate. The
+    real loader holds the rejection-handled `import("diff")`. The preset lists
+    the plugin when `docHistory` is on, including dates-only
+    (`docHistory: true, docHistoryUi: false`). With the feature on and `diff`
+    absent, `diffLines` is `null` and Compare throws its own missing-peer
+    message (#4209).
+  - **zdtp (#4201, #4261).** `loadZdtp()` imports the throwing gate. The preset
+    lists the plugin when `bundleZdtp ?? designTokenPanel` is true, including
+    `designTokenPanel: false` with `bundleZdtp: true`. The real loader is the
+    static re-export of `@takazudo/zdtp`. `designTokenPanel: true` with
+    `bundleZdtp: false` is rejected at config resolution.
 - **Package-owned route injection** (`settings.packageOwnedRoutes`, default
   `true` since #2404) is pinned in `docs/adr/route-injection-seam.md` — the authoritative
   seam spec for the `@takazudo/zudo-doc/plugins/routes` plugin + `routes/*`

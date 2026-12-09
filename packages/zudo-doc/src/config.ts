@@ -502,16 +502,20 @@ export interface ZudoDocConfig {
   designTokenPanel?: boolean;
   /**
    * Bundle `@takazudo/zdtp` into the island build. Controls ONLY whether
-   * `@takazudo/zudo-doc/zdtp-loader` resolves to the real zdtp re-export or to
-   * a throwing stub — it never mounts the package panel or its header trigger
-   * (that stays `designTokenPanel`'s job).
+   * `@takazudo/zudo-doc/zdtp-loader-gate` stays the disabled default or is
+   * replaced by the real `@takazudo/zudo-doc/zdtp-loader` — it never mounts
+   * the package panel or its header trigger (that stays `designTokenPanel`'s
+   * job).
    *
    * Set it to `true` when the host mounts its OWN panel through
    * `@takazudo/zudo-doc/design-token-panel-bootstrap` while leaving
    * `designTokenPanel` off (#4261); otherwise the bootstrap's `loadZdtp()`
-   * hits the stub and rejects at runtime. The host must then have
+   * hits the gate and rejects at runtime. The host must then have
    * `@takazudo/zdtp` installed — it is an optional peer, and the build fails
-   * resolving `zdtp-loader` if it is missing.
+   * resolving `zdtp-loader` if it is missing. `zudoDoc()` registers
+   * `@takazudo/zudo-doc/plugins/zdtp-loader` to perform that swap. A config
+   * that replaces the whole plugin list with `plugins: []` keeps the gate
+   * even when this flag is true; keep that one plugin to bundle zdtp (#4877).
    *
    * `designTokenPanel: true` with `bundleZdtp: false` is rejected at config
    * resolution: a mounted package panel with a stubbed loader can only throw.

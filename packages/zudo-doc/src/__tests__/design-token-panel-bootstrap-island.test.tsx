@@ -65,7 +65,7 @@ describe("DesignTokenPanelBootstrap activation boundary", () => {
       showDesignTokenPanel: vi.fn(),
     };
     const loadFactory = vi.fn(() => pendingLoader);
-    vi.doMock("@takazudo/zudo-doc/zdtp-loader", loadFactory);
+    vi.doMock("@takazudo/zudo-doc/zdtp-loader-gate", loadFactory);
 
     function TwoBootstraps() {
       return h(

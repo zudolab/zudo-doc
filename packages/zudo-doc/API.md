@@ -18,7 +18,7 @@ New snapshot guards (added in `packages/zudo-doc/src/__tests__/public-api-snapsh
 
 ---
 
-## 1. Subpath Exports (186 total)
+## 1. Subpath Exports (189 total)
 
 The full `package.json#exports` keyset is the contract. Any addition or removal requires a deliberate, reviewed change that will fail the snapshot guard.
 
@@ -556,7 +556,7 @@ These fields are the stable contract. The snapshot guard locks this set.
 | `aiChatAllowedOrigins` | `string[]` | Allowed origins for AI chat CORS |
 | `aiChatGlobalDailyLimit` | `number \| false` | Exact Anthropic fetch-admission cap per UTC day; `false` disables the exact cap |
 | `designTokenPanel` | `boolean` | Mount the package's own design token panel island |
-| `bundleZdtp` | `boolean` | Bundle `@takazudo/zdtp` into the build. Default follows `designTokenPanel` (`bundleZdtp ?? designTokenPanel`); set `true` with `designTokenPanel: false` to keep the real `@takazudo/zudo-doc/zdtp-loader` for a host-mounted panel. `false` with `designTokenPanel: true` throws at config resolution. |
+| `bundleZdtp` | `boolean` | Bundle `@takazudo/zdtp` into the build. Default follows `designTokenPanel` (`bundleZdtp ?? designTokenPanel`). The chrome graph imports `@takazudo/zudo-doc/zdtp-loader-gate`, which does not import zdtp. `true` makes `zudoDoc()` register `@takazudo/zudo-doc/plugins/zdtp-loader`, replacing that gate with `@takazudo/zudo-doc/zdtp-loader`, including when `designTokenPanel` is false for a host-mounted panel. `false` with `designTokenPanel: true` throws at config resolution. A config that ends in `plugins: []` keeps the gate; include the zdtp-loader plugin when bundling is required. The same gate shape covers `diff` (`docHistory`) and `katex` (`math`). |
 | `tocMinDepth` | `number` | Minimum heading depth for TOC |
 | `tocMaxDepth` | `number` | Maximum heading depth for TOC |
 | `sidebarResizer` | `boolean` | Enable sidebar resizer handle |
