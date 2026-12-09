@@ -20,17 +20,23 @@
 //
 // katex is an OPTIONAL peerDependency — needed only when `math: true`. This
 // module is always reachable (mdx-components imports it), so katex is reached
-// only through the package-owned `@takazudo/zudo-doc/katex-loader`, imported
-// with a rejection-handled dynamic import. With `math` off the preset's
-// `katex-loader` plugin shadows that specifier with a throwing virtual module,
-// so the bundler never tries to resolve an absent katex (no UNRESOLVED_IMPORT,
-// #4651); with `math: true` and katex missing the loader resolves to `null`
-// (#4015 / #4209). Either way evaluating this module never throws.
+// only through `@takazudo/zudo-doc/katex-loader-gate`. The gate exports null
+// and does not mention `katex`, so a math-off build — including `plugins: []`
+// — never asks the bundler to resolve katex (#4651, #4877). With `math: true`
+// the preset's plugin replaces the gate with `@takazudo/zudo-doc/katex-loader`,
+// whose rejection-handled `import("katex")` resolves to `null` when the peer
+// is absent (#4015 / #4209). Either way evaluating this module never throws.
 
 import type { Child } from "@takazudo/zfb/zudo-react";
-import type { KatexLike } from "../katex-loader.js";
 
-const katex: KatexLike | null = await import("@takazudo/zudo-doc/katex-loader").then(
+interface KatexLike {
+  renderToString(
+    latex: string,
+    options: { displayMode: boolean; throwOnError: boolean },
+  ): string;
+}
+
+const katex: KatexLike | null = await import("@takazudo/zudo-doc/katex-loader-gate").then(
   (m) => m.katex,
   () => null,
 );

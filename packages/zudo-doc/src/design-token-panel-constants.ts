@@ -10,10 +10,10 @@
 // `Could not resolve "@takazudo/zdtp/constants"`. Vendoring these four data
 // constants plus one pure function removes that package edge entirely; the
 // panel payload itself stays behind the rejection-handled
-// `import("@takazudo/zudo-doc/zdtp-loader")` (a zdtp re-export, #4201) in
-// `loadZdtp()`, which esbuild tolerates by leaving the bare specifier in the
-// output — and which the preset shadows with a stub when zdtp is not bundled
-// (`bundleZdtp ?? designTokenPanel` is false).
+// `import("@takazudo/zudo-doc/zdtp-loader-gate")` (the disabled default, #4201,
+// #4877) in `loadZdtp()`. The gate does not import `@takazudo/zdtp`. The
+// preset replaces it with the real loader only when zdtp is bundled
+// (`bundleZdtp ?? designTokenPanel` is true).
 //
 // WHY IT MAY BE TRUSTED: `src/__tests__/design-token-panel-constants-conformance.test.ts`
 // asserts this module against the REAL `@takazudo/zdtp/constants` (installed in

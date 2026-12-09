@@ -127,8 +127,22 @@ import {
 // The builder is zdtp-runtime-free (type-only zdtp imports), so its static
 // import from the island entry does not defeat the #3282 lazy load.
 
-/** The package-owned, lazy zdtp loader namespace. */
-type ZdtpModule = typeof import("./zdtp-loader.js");
+/**
+ * The methods `loadZdtp()` uses from the real loader. Declared here, not as
+ * `typeof import("./zdtp-loader.js")`, so the always-bundled graph does not
+ * name that module (#4877). The preset plugin supplies the real module only
+ * when zdtp is bundled.
+ */
+interface ZdtpModule {
+  configurePanelIfActive(
+    signal: AbortSignal | undefined,
+    config: PanelConfig,
+  ): PanelInstanceHandle | null;
+  configurePanel(config: PanelConfig): PanelInstanceHandle;
+  reapplyPersistedOverrides(): void;
+  setLifecycleAdapter(adapter: LifecycleAdapter): void;
+  showDesignTokenPanel(): void;
+}
 
 /** Active color-scheme mode, read from `<html data-theme>`. */
 type ColorSchemeMode = "light" | "dark";
@@ -358,9 +372,10 @@ function clearAppliedTokenOverrides(config: PanelConfig): void {
  * interim toggle listener on both resolved channels (#3315), drains the
  * pre-hydration click queue, and probes localStorage for persisted panel
  * state; the actual
- * `import("@takazudo/zudo-doc/zdtp-loader")` (zdtp's package-owned
- * re-export, #4201) + configure happen on the first toggle (or
- * immediately on a probe hit). The configure body then wires everything the
+ * `import("@takazudo/zudo-doc/zdtp-loader-gate")` + configure happen on the
+ * first toggle (or immediately on a probe hit). The gate is the disabled
+ * default (#4877); the preset plugin swaps in `@takazudo/zudo-doc/zdtp-loader`
+ * when zdtp is bundled (#4201). The configure body then wires everything the
  * pre-lazy version wired eagerly: `configurePanel` with the pack-scoped
  * mode-config, the `color-scheme-changed` / `theme-pack-changed` rebuild
  * listeners, `reapplyPersistedOverrides`, and the zfb lifecycle adapter via
@@ -440,12 +455,14 @@ function bootstrapDesignTokenPanelForScope(
 
   function loadZdtp(): Promise<ZdtpModule> {
     if (zdtpImport === null) {
-      // Via the package-owned subpath, never `@takazudo/zdtp` directly: when zdtp
-      // is not bundled (`bundleZdtp ?? designTokenPanel` is false), the preset's
-      // zdtp-loader plugin shadows this exact specifier with a throwing stub so
-      // no zdtp chunk is emitted (#4201). A host mounting its own panel with the
-      // package panel off sets `bundleZdtp: true` to get the real module (#4261).
-      zdtpImport = import("@takazudo/zudo-doc/zdtp-loader").catch((err: unknown) => {
+      // The disabled gate, never `@takazudo/zdtp` directly. The gate throws and
+      // names `bundleZdtp` (#4877), so `plugins: []` emits no zdtp chunk and
+      // does not need the peer installed. When `bundleZdtp ?? designTokenPanel`
+      // is true, the preset's zdtp-loader plugin replaces the gate with
+      // `@takazudo/zudo-doc/zdtp-loader` (#4201, #4261).
+      zdtpImport = (
+        import("@takazudo/zudo-doc/zdtp-loader-gate") as Promise<ZdtpModule>
+      ).catch((err: unknown) => {
         // The memo resets ONLY here, on import rejection (see RETRY SCOPE).
         zdtpImport = null;
         throw err;

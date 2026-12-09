@@ -41,7 +41,7 @@ The feature is **disabled by default** to keep builds fast for projects that don
 
 <Note>
 
-The Compare view's line-by-line diff rendering needs the optional peer dependency `diff`. `create-zudo-doc` adds it to `package.json` automatically whenever `docHistory` is selected (directly, or through `bodyFootUtilArea`, which forces `docHistory` on). If you flip `docHistory` on by hand in an existing project instead of through the generator, run `pnpm add diff` yourself — see [Configuration — docHistory](./configuration.mdx#site-settings-dochistory) for the full optional-peer contract, which mirrors `math`'s `katex` requirement.
+The Compare view's line-by-line diff rendering needs the optional peer dependency `diff`. `create-zudo-doc` adds it to `package.json` automatically whenever `docHistory` is selected (directly, or through `bodyFootUtilArea`, which forces `docHistory` on). If you flip `docHistory` on by hand in an existing project instead of through the generator, run `pnpm add diff` yourself — see [Configuration — docHistory](./configuration.mdx#site-settings-dochistory) for the full optional-peer contract, which mirrors `math`'s `katex` requirement. With `docHistory` off, including a config that ends in `plugins: []`, the history island imports `@takazudo/zudo-doc/diff-loader-gate` and does not resolve `diff`. Turning the feature on through `zudoDoc()` registers `@takazudo/zudo-doc/plugins/diff-loader`, which swaps that gate for `@takazudo/zudo-doc/diff-loader`. If `diff` is still absent, Compare reports that the optional peer is required instead of failing the build.
 
 </Note>
 

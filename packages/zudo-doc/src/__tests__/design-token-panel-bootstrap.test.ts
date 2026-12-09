@@ -28,8 +28,9 @@ const zdtp = vi.hoisted(() => ({
 }));
 
 // The mock intercepts the island's DYNAMIC
-// `import("@takazudo/zudo-doc/zdtp-loader")` — the zdtp re-export (the
-// module carries no top-level value import of zdtp anymore). The factory
+// `import("@takazudo/zudo-doc/zdtp-loader-gate")`. With bundling on, the
+// zdtp-loader plugin swaps that specifier for the real zdtp re-export; the
+// controller itself carries no top-level value import of zdtp. The factory
 // counts evaluations and can simulate a rejected chunk load. It is armed via
 // `vi.doMock` in beforeEach — NOT a hoisted `vi.mock` — because a hoisted
 // mock's module is cached in the mock registry after its first evaluation
@@ -60,7 +61,7 @@ import {
 const WAIT_FOR_OPTS = { timeout: 10_000, interval: 50 } as const;
 
 beforeEach(() => {
-  vi.doMock("@takazudo/zudo-doc/zdtp-loader", zdtpFactory);
+  vi.doMock("@takazudo/zudo-doc/zdtp-loader-gate", zdtpFactory);
   zdtp.evaluations = 0;
   zdtp.failNextImport = false;
   zdtp.configurePanelIfActive.mockImplementation(
@@ -394,7 +395,7 @@ describe("bootstrapDesignTokenPanel — lazy zdtp load", () => {
     // Browsers do not cache a FAILED dynamic import — the next `import()`
     // re-fetches. Vitest caches the failed evaluation, so re-arm the mock to
     // model the browser behavior for the retry.
-    vi.doMock("@takazudo/zudo-doc/zdtp-loader", zdtpFactory);
+    vi.doMock("@takazudo/zudo-doc/zdtp-loader-gate", zdtpFactory);
     dispatchToggle(browser.windowTarget);
     await vi.waitFor(
       () => expect(zdtp.showDesignTokenPanel).toHaveBeenCalledOnce(),

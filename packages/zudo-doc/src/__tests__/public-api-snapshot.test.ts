@@ -78,6 +78,7 @@ describe("package.json exports keyset snapshot", () => {
         "./desktop-toc-toggle-island",
         "./details",
         "./diff-loader",
+        "./diff-loader-gate",
         "./directive-vocabulary-defaults",
         "./doc-body-end",
         "./doc-body-end-islands",
@@ -124,6 +125,7 @@ describe("package.json exports keyset snapshot", () => {
         "./integrations/changelog",
         "./island-types",
         "./katex-loader",
+        "./katex-loader-gate",
         "./locale-merge",
         "./math-block",
         "./mcp",
@@ -224,6 +226,7 @@ describe("package.json exports keyset snapshot", () => {
         "./wind.json",
         "./z-index-defaults",
         "./zdtp-loader",
+        "./zdtp-loader-gate",
         "./zfb-config-shim.d.ts",
       ]
     `);

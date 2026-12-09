@@ -10,23 +10,26 @@ afterEach(() => {
 });
 
 describe("math-block with katex unavailable", () => {
-  it("module evaluation succeeds when katex cannot be resolved", async () => {
+  it("module evaluation succeeds when the disabled gate is in place", async () => {
     vi.resetModules();
-    vi.doMock("katex", () => {
-      throw new Error('Cannot find package "katex"');
-    });
     const mod = await import("../index.js");
     expect(typeof mod.MathBlock).toBe("function");
   });
 
   it("rendering throws a clear error naming the optional peer", async () => {
     vi.resetModules();
-    vi.doMock("katex", () => {
-      throw new Error('Cannot find package "katex"');
-    });
     const { MathBlock } = await import("../index.js");
     expect(() => renderToString(<MathBlock latex="x^2" />)).toThrow(
       'MathBlock requires the optional peer "katex": install it and set math: true',
     );
+  });
+
+  it("real loader resolves to null when katex cannot be resolved", async () => {
+    vi.resetModules();
+    vi.doMock("katex", () => {
+      throw new Error('Cannot find package "katex"');
+    });
+    const loader = await import("../../katex-loader.js");
+    expect(loader.katex).toBeNull();
   });
 });

@@ -808,6 +808,8 @@ JSX `MathBlock` によるサーバー側の KaTeX 数式レンダリングを有
 
 `math: true` にはオプショナルピア依存の `katex` のインストールが必要です（`pnpm add katex@^0.19.0`）— `create-zudo-doc` は自動で追加せず、新規 scaffold の `package.json` には含まれません。`katex` は `@takazudo/zudo-doc` のオプショナルピアです。インストールしなくてもビルドは通りますが、SSR・ビルド時に `<MathBlock>` のレンダリングが例外を投げます。コンポーネントについては[数式](../components/math-equations.mdx)を参照してください。`docHistory` の Compare ビューも `diff` について同様の契約を持ちます — 下記の[docHistory](#サイト設定-dochistory)を参照してください。
 
+設定が `plugins: []` で終わる場合でも、`math`、`docHistory`、デザイントークンのバンドルがオフなら `katex`、`diff`、`@takazudo/zdtp` のインストールは不要です。chrome と MDX のグラフは、これらのパッケージを参照しない無効ゲート（`@takazudo/zudo-doc/katex-loader-gate`、`diff-loader-gate`、`zdtp-loader-gate`）を import するため、ビルドと dev サーバーは警告を出しません。`zudoDoc()` は対応する機能がオンのときだけ `@takazudo/zudo-doc/plugins/katex-loader`、`diff-loader`、`zdtp-loader` を登録し、そのプラグインがゲートを本物のローダー（`katex-loader`、`diff-loader`、`zdtp-loader`）に差し替えます。プラグイン一覧を空にするとこの差し替えは外れます。ほかのプラグインを省いたまま機能を1つだけ有効にするときは、そのローダープラグインを配列に残してください。ゲートがホスト自身の `katex`、`diff`、`@takazudo/zdtp` の import を別名解決することはありません。
+
 ### cjkFriendly
 
 zfb の CJK フレンドリーな改行 / 強調処理を有効化します。

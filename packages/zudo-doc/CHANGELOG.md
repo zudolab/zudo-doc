@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+## Bug Fixes
+
+- Optional peers `katex`, `diff`, and `@takazudo/zdtp` stay off the default bundle graph when the matching feature is off, including a consumer config that ends in `plugins: []` (#4877, #4882). The always-bundled graph imports disabled gates (`katex-loader-gate`, `diff-loader-gate`, `zdtp-loader-gate`). `zudoDoc()` registers the matching loader plugin only when the feature is on, and that plugin swaps the gate for the real loader. A host's own import of those packages is left alone. Clearing the plugin list while a feature is on keeps the disabled gate; keep that one loader plugin to opt in.
 
 ## [16.0.1] - 2026-12-09
 

@@ -159,8 +159,15 @@ function buildSideBySideRows(
 // short regardless of doc size. Map insertion order is the LRU.
 // The diff module is lazy-imported (only loaded when the user opens the Compare
 // view) to avoid eagerly bundling it into the per-page islands chunk.
-import type { Change } from "diff";
-type DiffChanges = Change[];
+// Structural view of `diff`'s `Change`. A value import, including
+// `import type` from the `"diff"` package, would put the optional peer on the
+// always-bundled graph (#4882).
+interface DiffChange {
+  value: string;
+  added?: boolean;
+  removed?: boolean;
+}
+type DiffChanges = DiffChange[];
 const DIFF_CACHE_LIMIT = 32;
 const diffCache = new Map<string, DiffChanges>();
 
@@ -181,13 +188,14 @@ async function getCachedDiff(
   }
   // Lazy-load diff — only needed after History → Compare. This keeps the
   // module out of the eager islands bundle. `diff` is an optional peer reached
-  // ONLY through the package-owned `@takazudo/zudo-doc/diff-loader` (#4652):
-  // with `docHistory` off the preset's `diff-loader` plugin shadows that
-  // specifier with a throwing virtual module, so the bundler never tries to
-  // resolve an absent `diff` (no UNRESOLVED_IMPORT); with `docHistory: true`
-  // and diff missing the loader resolves `diffLines` to `null` (#4209). The
-  // thrown error surfaces through DiffViewer's `.catch()` → diffError.
-  const diffLines = await import("@takazudo/zudo-doc/diff-loader").then(
+  // ONLY through `@takazudo/zudo-doc/diff-loader-gate` (#4652, #4882). The
+  // gate exports null and does not mention `diff`, so `plugins: []` emits no
+  // UNRESOLVED_IMPORT. With `docHistory: true` the preset's plugin replaces
+  // the gate with `@takazudo/zudo-doc/diff-loader`, whose rejection-handled
+  // `import("diff")` resolves `diffLines` to `null` when the peer is absent
+  // (#4209). The thrown error surfaces through DiffViewer's `.catch()` →
+  // diffError.
+  const diffLines = await import("@takazudo/zudo-doc/diff-loader-gate").then(
     (m) => m.diffLines,
     () => null,
   );

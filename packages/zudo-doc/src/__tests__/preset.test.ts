@@ -448,8 +448,7 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
       "@takazudo/zudo-doc/plugins/llms-txt",
       "@takazudo/zudo-doc/plugins/changelog",
       "@takazudo/zudo-doc/plugins/img-src-check",
-      "@takazudo/zudo-doc/plugins/zdtp-loader",
-      "@takazudo/zudo-doc/plugins/katex-loader",
+      "@takazudo/zudo-doc/plugins/diff-loader",
     ]);
   });
 
@@ -735,9 +734,6 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
       "@takazudo/zudo-doc/plugins/search-index",
       "@takazudo/zudo-doc/plugins/theme-packs",
       "@takazudo/zudo-doc/plugins/img-src-check",
-      "@takazudo/zudo-doc/plugins/zdtp-loader",
-      "@takazudo/zudo-doc/plugins/katex-loader",
-      "@takazudo/zudo-doc/plugins/diff-loader",
     ]);
   });
 
@@ -748,7 +744,7 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
   // now follows `bundleZdtp ?? designTokenPanel` — omitting `bundleZdtp`
   // reproduces the old two-way behaviour exactly, which is why the #4201
   // regression gates in `route-injection-build.slow.test.ts` are untouched.
-  it("lists the zdtp-loader alias plugin exactly when zdtp is not bundled", () => {
+  it("lists the zdtp-loader plugin exactly when zdtp is bundled", () => {
     const names = (overrides: { designTokenPanel: boolean; bundleZdtp?: boolean }) =>
       zudoDocPreset({
         settings: { ...fixtureSettings, ...overrides },
@@ -759,20 +755,22 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
     const ZDTP_LOADER = "@takazudo/zudo-doc/plugins/zdtp-loader";
 
     // Derived default: `bundleZdtp` omitted → follows `designTokenPanel`.
-    expect(names({ designTokenPanel: false })).toContain(ZDTP_LOADER);
-    expect(names({ designTokenPanel: true })).not.toContain(ZDTP_LOADER);
+    // The disabled gate is the on-disk default, so the plugin is absent when
+    // zdtp is not bundled (#4877).
+    expect(names({ designTokenPanel: false })).not.toContain(ZDTP_LOADER);
+    expect(names({ designTokenPanel: true })).toContain(ZDTP_LOADER);
 
     // Explicit, agreeing with the derived default.
-    expect(names({ designTokenPanel: false, bundleZdtp: false })).toContain(ZDTP_LOADER);
-    expect(names({ designTokenPanel: true, bundleZdtp: true })).not.toContain(ZDTP_LOADER);
+    expect(names({ designTokenPanel: false, bundleZdtp: false })).not.toContain(ZDTP_LOADER);
+    expect(names({ designTokenPanel: true, bundleZdtp: true })).toContain(ZDTP_LOADER);
 
     // #4261's case: package panel off, real loader wanted.
-    expect(names({ designTokenPanel: false, bundleZdtp: true })).not.toContain(ZDTP_LOADER);
+    expect(names({ designTokenPanel: false, bundleZdtp: true })).toContain(ZDTP_LOADER);
   });
 
-  // #4651: math off → shadow math-block's `@takazudo/zudo-doc/katex-loader` so
-  // a site without the optional katex peer gets no UNRESOLVED_IMPORT warning.
-  it("lists the katex-loader shadow plugin exactly when math is off", () => {
+  // #4651: math on → swap math-block's gate for the real katex loader. Math
+  // off keeps the on-disk gate, which does not mention katex.
+  it("lists the katex-loader plugin exactly when math is on", () => {
     const names = (math: boolean | undefined) =>
       zudoDocPreset({
         settings: { ...fixtureSettings, math },
@@ -781,16 +779,15 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
       }).plugins.map((p) => p.name);
 
     const KATEX_LOADER = "@takazudo/zudo-doc/plugins/katex-loader";
-    expect(names(undefined)).toContain(KATEX_LOADER);
-    expect(names(false)).toContain(KATEX_LOADER);
-    expect(names(true)).not.toContain(KATEX_LOADER);
+    expect(names(undefined)).not.toContain(KATEX_LOADER);
+    expect(names(false)).not.toContain(KATEX_LOADER);
+    expect(names(true)).toContain(KATEX_LOADER);
   });
 
-  // #4652: docHistory off → shadow doc-history's `@takazudo/zudo-doc/diff-loader`
-  // so a site without the optional diff peer gets no UNRESOLVED_IMPORT warning.
+  // #4652 / #4882: docHistory on → swap the diff gate for the real loader.
   // Gated on `docHistory` alone: `docHistoryUi: false` (dates-only mode) keeps
-  // the feature on, so the real loader stays.
-  it("lists the diff-loader shadow plugin exactly when docHistory is off", () => {
+  // the feature on, so the real loader is still installed.
+  it("lists the diff-loader plugin exactly when docHistory is on", () => {
     const names = (overrides: { docHistory: boolean | undefined; docHistoryUi?: boolean }) =>
       zudoDocPreset({
         settings: { ...fixtureSettings, ...overrides },
@@ -799,10 +796,10 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
       }).plugins.map((p) => p.name);
 
     const DIFF_LOADER = "@takazudo/zudo-doc/plugins/diff-loader";
-    expect(names({ docHistory: undefined })).toContain(DIFF_LOADER);
-    expect(names({ docHistory: false })).toContain(DIFF_LOADER);
-    expect(names({ docHistory: true })).not.toContain(DIFF_LOADER);
-    expect(names({ docHistory: true, docHistoryUi: false })).not.toContain(DIFF_LOADER);
+    expect(names({ docHistory: undefined })).not.toContain(DIFF_LOADER);
+    expect(names({ docHistory: false })).not.toContain(DIFF_LOADER);
+    expect(names({ docHistory: true })).toContain(DIFF_LOADER);
+    expect(names({ docHistory: true, docHistoryUi: false })).toContain(DIFF_LOADER);
   });
 
   // #4261: the fourth row of the matrix is incoherent rather than a plugin-list

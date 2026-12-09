@@ -3240,7 +3240,11 @@ describe("OPT-ZDTP no-zdtp: the published package builds with the optional @taka
     expect(bootstrap).toContain('./design-token-panel-bootstrap-island.js');
     const controller = readFileSync(join(pkgDest, "dist/design-token-panel-bootstrap-controller.js"), "utf-8");
     expect(bootstrap + controller).not.toContain("@takazudo/zdtp/constants");
-    expect(controller).toContain('import("@takazudo/zudo-doc/zdtp-loader")');
+    expect(controller).toContain('import("@takazudo/zudo-doc/zdtp-loader-gate")');
+    const gate = readFileSync(join(pkgDest, "dist/zdtp-loader-gate.js"), "utf-8");
+    expect(gate).not.toContain("@takazudo/zdtp");
+    const realLoader = readFileSync(join(pkgDest, "dist/zdtp-loader.js"), "utf-8");
+    expect(realLoader).toContain('from "@takazudo/zdtp"');
   });
 
   it("build: `zfb build` succeeds with zdtp absent from node_modules", { timeout: 180_000 }, () => {
@@ -3296,9 +3300,11 @@ describe("OPT-KATEX-DIFF no-katex-diff: the published package builds with the op
     const mathBlock = readFileSync(join(pkgDest, "dist/math-block/index.js"), "utf-8");
     expect(mathBlock, "math-block must not import katex statically").not.toMatch(/from\s*["']katex["']/);
     expect(mathBlock, "math-block must not import bare katex at all").not.toMatch(/import\(\s*["']katex["']/);
-    expect(mathBlock, "math-block must load the katex-loader via import(...).then(ok, onRejected)").toMatch(
-      /import\("@takazudo\/zudo-doc\/katex-loader"\)\.then\([^;]*?,\s*\(\)\s*=>/,
+    expect(mathBlock, "math-block must load the katex gate via import(...).then(ok, onRejected)").toMatch(
+      /import\("@takazudo\/zudo-doc\/katex-loader-gate"\)\.then\([^;]*?,\s*\(\)\s*=>/,
     );
+    const katexGate = readFileSync(join(pkgDest, "dist/katex-loader-gate.js"), "utf-8");
+    expect(katexGate, "the default gate must not mention katex").not.toMatch(/["']katex["']/);
     const katexLoader = readFileSync(join(pkgDest, "dist/katex-loader.js"), "utf-8");
     expect(katexLoader, "katex-loader must not import katex statically").not.toMatch(/from\s*["']katex["']/);
     expect(katexLoader, "katex-loader must load katex via import(\"katex\").then(ok, onRejected)").toMatch(
@@ -3311,9 +3317,11 @@ describe("OPT-KATEX-DIFF no-katex-diff: the published package builds with the op
     const docHistory = readFileSync(join(pkgDest, "dist/doc-history/index.js"), "utf-8");
     expect(docHistory, "doc-history must not import diff statically").not.toMatch(/from\s*["']diff["']/);
     expect(docHistory, "doc-history must not import bare diff at all").not.toMatch(/import\(\s*["']diff["']/);
-    expect(docHistory, "doc-history must load the diff-loader via import(...).then(ok, onRejected)").toMatch(
-      /import\("@takazudo\/zudo-doc\/diff-loader"\)\.then\([^;]*?,\s*\(\)\s*=>/,
+    expect(docHistory, "doc-history must load the diff gate via import(...).then(ok, onRejected)").toMatch(
+      /import\("@takazudo\/zudo-doc\/diff-loader-gate"\)\.then\([^;]*?,\s*\(\)\s*=>/,
     );
+    const diffGate = readFileSync(join(pkgDest, "dist/diff-loader-gate.js"), "utf-8");
+    expect(diffGate, "the default gate must not mention diff").not.toMatch(/["']diff["']/);
     const diffLoader = readFileSync(join(pkgDest, "dist/diff-loader.js"), "utf-8");
     expect(diffLoader, "diff-loader must not import diff statically").not.toMatch(/from\s*["']diff["']/);
     expect(diffLoader, "diff-loader must load diff via import(\"diff\").then(ok, onRejected)").toMatch(
