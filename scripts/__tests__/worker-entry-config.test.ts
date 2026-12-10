@@ -112,7 +112,7 @@ describe("custom Worker deployment contract", () => {
     }
   });
 
-  it("routes every deploy and preview upload through the shared Wrangler pin", () => {
+  it("keeps the shared Wrangler pin for bootstrap, branch uploads and production", () => {
     // #4528: one manifest pin (devDependencies.wrangler) resolved by
     // scripts/wrangler-pinned.mjs — no per-workflow version literals.
     const count = (source: string, pattern: RegExp) => source.match(pattern)?.length ?? 0;
@@ -142,18 +142,32 @@ describe("custom Worker deployment contract", () => {
       expect(source, workflow).toMatch(
         /node scripts\/wrangler-pinned\.mjs deploy \\\n\s*--config "\$PREVIEW_CONFIG" \\\n\s*--message="Preview service bootstrap @/,
       );
-      expect(count(source, /node scripts\/wrangler-pinned\.mjs versions upload\b/g), workflow).toBe(1);
+      const prOnly = workflow.endsWith("/pr-checks.yml");
+      expect(count(source, /node scripts\/wrangler-pinned\.mjs versions upload\b/g), workflow).toBe(
+        prOnly ? 0 : 1,
+      );
       const fn = source.match(/upload_preview\(\) \{\n([\s\S]*?)\n\s*\}\n/);
       expect(fn, `${workflow} upload_preview()`).not.toBeNull();
-      expect(fn![1]).toMatch(
-        /node scripts\/wrangler-pinned\.mjs versions upload \\\n\s*--config "\$PREVIEW_CONFIG" \\\n\s*--preview-alias[= ]"\$(?:SLUG|ALIAS)"/,
-      );
+      if (prOnly) {
+        expect(fn![1]).toMatch(/cf" workers versions create \\\n\s*--prebuilt --preview-alias "\$ALIAS"/);
+        expect(source).toContain("./node_modules/.bin/cf build");
+        expect(source).toContain("--prebuilt --dry-run");
+        expect(source).toContain("tools/pr-preview/check-artifact.mjs");
+        expect(source).toContain("Version Preview Alias URL: ");
+        const tools = JSON.parse(read("tools/pr-preview/package.json"));
+        expect(tools.devDependencies.cf).toBe("1.0.0");
+        expect(tools.devDependencies.wrangler).toBe(JSON.parse(read("package.json")).devDependencies.wrangler);
+      } else {
+        expect(fn![1]).toMatch(
+          /node scripts\/wrangler-pinned\.mjs versions upload \\\n\s*--config "\$PREVIEW_CONFIG" \\\n\s*--preview-alias[= ]"\$SLUG"/,
+        );
+      }
       expect(fn![1]).toContain('2>&1 | tee "$DEPLOY_LOG"');
       // Initial upload plus the one alias-URL retry.
       expect(count(source, /^\s*upload_preview\s*$/gm), workflow).toBe(2);
     }
 
-    expect(total).toBe(5);
+    expect(total).toBe(4);
   });
 
   it("keeps every post-deploy gate on a bounded propagation retry policy", () => {
