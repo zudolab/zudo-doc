@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
   mkdirSync,
@@ -27,6 +27,10 @@ LOG="\${FAKE_GH_LOG:?FAKE_GH_LOG not set}"
 printf '%s\\n' "$*" >> "$LOG"
 
 if [[ "\${1:-}" == "issue" && "\${2:-}" == "list" ]]; then
+  if [[ "\${FAKE_LOOKUP_FAIL:-}" == 1 ]]; then
+    echo "GitHub issue lookup unavailable" >&2
+    exit 1
+  fi
   echo "\${FAKE_ISSUE_LIST:-[]}"
   exit 0
 fi
@@ -58,9 +62,9 @@ describe("file-exam-issue.sh", () => {
 
   function runScript(
     args: string[],
-    opts: { issueList?: unknown[] } = {},
-  ): { stdout: string; log: string } {
-    const stdout = execFileSync("bash", [SCRIPT_PATH, ...args], {
+    opts: { issueList?: unknown[]; lookupFails?: boolean } = {},
+  ): { stdout: string; stderr: string; log: string } {
+    const result = spawnSync("bash", [SCRIPT_PATH, ...args], {
       encoding: "utf-8",
       timeout: 15_000,
       env: {
@@ -68,11 +72,14 @@ describe("file-exam-issue.sh", () => {
         PATH: `${fakeBinDir}:${process.env.PATH}`,
         FAKE_GH_LOG: logFile,
         FAKE_ISSUE_LIST: JSON.stringify(opts.issueList ?? []),
+        FAKE_LOOKUP_FAIL: opts.lookupFails ? "1" : "0",
         GITHUB_TOKEN: "dummy-token-for-tests",
       },
     });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(opts.lookupFails ? 1 : 0);
     const log = readFileSync(logFile, "utf-8");
-    return { stdout, log };
+    return { stdout: result.stdout, stderr: result.stderr, log };
   }
 
   const RUN_URL = "https://github.com/zudolab/zudo-doc/actions/runs/999";
@@ -83,12 +90,15 @@ describe("file-exam-issue.sh", () => {
   // Failure mode (default)
   // -------------------------------------------------------------------------
 
-  it("creates a new issue when no open issue exists for this workflow", () => {
-    const { log } = runScript(["--run-url", RUN_URL, "--workflow", WORKFLOW_A], {
-      issueList: [],
-    });
+  it("creates a run-linked issue when fixture setup fails before producing JSON", () => {
+    const { log } = runScript([
+      "--run-url", RUN_URL, "--workflow", WORKFLOW_A,
+      "--report", join(workDir, "playwright-report", "ci-results.json"),
+    ]);
     expect(log).toContain("issue create");
     expect(log).toContain(`[exam] Nightly suite failure: ${WORKFLOW_A}`);
+    expect(log).toContain(`**Run:** ${RUN_URL}`);
+    expect(log).toContain("No JSON report available");
     expect(log).not.toContain("issue comment");
   });
 
@@ -99,7 +109,19 @@ describe("file-exam-issue.sh", () => {
       ],
     });
     expect(log).toContain("issue comment 42");
+    expect(log).toContain(`**Run:** ${RUN_URL}`);
     expect(log).not.toContain("issue create");
+  });
+
+  it.each([false, true])("fails without mutations when issue lookup fails (green=%s)", (green) => {
+    const { log, stderr } = runScript(
+      ["--run-url", RUN_URL, "--workflow", WORKFLOW_A, ...(green ? ["--green"] : [])],
+      { lookupFails: true },
+    );
+    expect(log.trim().split("\n")).toEqual([expect.stringContaining("issue list")]);
+    expect(stderr).toContain("GitHub issue lookup unavailable");
+    expect(stderr).toContain(`could not look up exam-failure issues for ${WORKFLOW_A}`);
+    expect(stderr).toContain(RUN_URL);
   });
 
   it("per-workflow dedup: does not append to a different workflow's open issue", () => {
@@ -124,11 +146,13 @@ describe("file-exam-issue.sh", () => {
       ["--run-url", RUN_URL, "--workflow", WORKFLOW_A, "--green"],
       {
         issueList: [
+          { number: 7, title: `[exam] Nightly suite failure: ${WORKFLOW_B}` },
           { number: 42, title: `[exam] Nightly suite failure: ${WORKFLOW_A}` },
         ],
       },
     );
     expect(log).toContain("issue close 42");
+    expect(log).not.toContain("issue close 7");
     expect(log).toContain("--reason completed");
     // Green mode never creates a label or files a new failure issue.
     expect(log).not.toContain("label create");

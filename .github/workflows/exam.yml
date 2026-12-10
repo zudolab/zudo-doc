@@ -157,6 +157,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The Playwright container runs as UID 1001 and lacks the host's gh.
+      - &setup-exam-gh
+        name: Install GitHub CLI for reporting
+        run: |
+          version=2.106.1
+          archive="gh_${version}_linux_amd64.tar.gz"
+          checksum=1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d
+          install_dir=$(mktemp -d "$RUNNER_TEMP/exam-gh.XXXXXX")
+          cd "$install_dir"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$archive" "https://github.com/cli/cli/releases/download/v${version}/${archive}"
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+          tar -xzf "$archive" "gh_${version}_linux_amd64/bin/gh"
+          bin_dir="$install_dir/gh_${version}_linux_amd64/bin"
+          echo "Checking gh as UID $(id -u)"
+          "$bin_dir/gh" --version
+          echo "$bin_dir" >> "$GITHUB_PATH"
+
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
         with:
@@ -165,20 +183,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Step A: CI-safe suite (grep-invert @local-only, same as pr-checks e2e)
-      # JSON output path is set via PLAYWRIGHT_JSON_OUTPUT_NAME with `--reporter=json`.
-      # Playwright 1.58 does NOT support the `--reporter=json:<path>` colon syntax
-      # (it treats the suffix as a reporter MODULE name → MODULE_NOT_FOUND); the
-      # env var is the supported way to redirect the json reporter's file output.
+      # Step A: use the PR suite's workspace preparation and pnpm script
+      # context so the nested adapter command can use the root installation.
       - name: Run CI-safe E2E suite
-        run: >
-          bash e2e/setup-fixtures.sh &&
-          pnpm exec playwright test
-          --grep-invert "@flaky|@local-only|@verification"
-          --reporter=list,json
-          --output "$CI_SAFE_E2E_OUTPUT_DIR"
+        run: pnpm test:e2e:ci:json --output "$CI_SAFE_E2E_OUTPUT_DIR"
         env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report/ci-results.json
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/ci-results.json
 
       - name: Guard E2E output directories differ
         run: test "$CI_SAFE_E2E_OUTPUT_DIR" != "$FLAKY_E2E_OUTPUT_DIR"
@@ -195,9 +205,10 @@ jobs:
 
       # Step B: quarantine @flaky lane — zero tests is acceptable; pass-with-no-tests
       # avoids "no tests found" being treated as an error in a currently-empty lane.
+      # Keep pnpm's execution context for the fixture previews' nested Wrangler calls.
       - name: Run quarantine @flaky lane
         run: >
-          npx playwright test
+          pnpm exec playwright test
           --grep @flaky
           --output "$FLAKY_E2E_OUTPUT_DIR"
           --reporter=list,json
@@ -402,6 +413,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+
+      - *setup-exam-gh
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
