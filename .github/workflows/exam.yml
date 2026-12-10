@@ -205,9 +205,10 @@ jobs:
 
       # Step B: quarantine @flaky lane — zero tests is acceptable; pass-with-no-tests
       # avoids "no tests found" being treated as an error in a currently-empty lane.
+      # Keep pnpm's execution context for the fixture previews' nested Wrangler calls.
       - name: Run quarantine @flaky lane
         run: >
-          npx playwright test
+          pnpm exec playwright test
           --grep @flaky
           --output "$FLAKY_E2E_OUTPUT_DIR"
           --reporter=list,json
