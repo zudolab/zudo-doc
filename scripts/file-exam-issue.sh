@@ -156,31 +156,30 @@ build_green_body() {
 # expression string.
 # ---------------------------------------------------------------------------
 find_existing_issue() {
-  # --limit: gh defaults to a 30-issue page; there are only 3 exam jobs so
-  # this is defensive rather than a live risk, but matches the fix applied
-  # to the retry-flake lookup in scripts/report-retry-flakes.mjs.
+  # --limit: gh defaults to a 30-issue page. Match the retry-flake lookup in
+  # scripts/report-retry-flakes.mjs.
   gh issue list \
     "${REPO_FLAG[@]}" \
     --label "exam-failure" \
     --state open \
     --json number,title \
     --limit 100 \
-    2>/dev/null \
     | node --eval "
         const chunks = [];
         process.stdin.on('data', (c) => chunks.push(c));
         process.stdin.on('end', () => {
           const wantTitle = process.argv[1];
-          let issues = [];
-          try { issues = JSON.parse(Buffer.concat(chunks).toString('utf8') || '[]'); } catch { issues = []; }
+          const issues = JSON.parse(Buffer.concat(chunks).toString('utf8'));
           const match = issues.find((i) => i.title === wantTitle);
           if (match) process.stdout.write(String(match.number));
         });
-      " -- "$ISSUE_TITLE" \
-    || true
+      " -- "$ISSUE_TITLE"
 }
 
-EXISTING_ISSUE=$(find_existing_issue)
+if ! EXISTING_ISSUE=$(find_existing_issue); then
+  echo "Error: could not look up exam-failure issues for ${WORKFLOW}. Run: ${RUN_URL}" >&2
+  exit 1
+fi
 
 # ---------------------------------------------------------------------------
 # --green mode: close the scoped issue if one is open; no-op otherwise.
