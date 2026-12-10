@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -168,6 +169,29 @@ describe("custom Worker deployment contract", () => {
     }
 
     expect(total).toBe(4);
+  });
+
+  it("reads only the stable PR alias from real cf-style output", () => {
+    const workflow = read(".github/workflows/pr-checks.yml");
+    const fn = workflow.match(/read_alias\(\) \{\n([\s\S]*?)\n\s*\}\n/);
+    expect(fn).not.toBeNull();
+    const shell = `set -eo pipefail
+ALIAS=pr-4888
+DEPLOY_LOG=/dev/stdin
+read_alias() {
+${fn![1]}
+}
+read_alias`;
+    const readAlias = (input: string) => execFileSync("bash", ["-c", shell], { input, encoding: "utf8" }).trim();
+    const stable = "https://pr-4888-zudo-doc-preview.example.workers.dev";
+    const misleading = [
+      "│  Version Preview URL: https://abc01234-zudo-doc-preview.example.workers.dev",
+      `│  Version Preview Alias URL: ${stable}.invalid`,
+      "│  Version Preview Alias URL: https://pr-4889-zudo-doc-preview.example.workers.dev",
+      "│  Version Preview Alias URL: https://pr-4888-zudo-doc.example.workers.dev",
+    ].join("\n") + "\n";
+    expect(readAlias(misleading)).toBe("");
+    expect(readAlias(`${misleading}│  Version Preview Alias URL: ${stable}\n`)).toBe(stable);
   });
 
   it("keeps every post-deploy gate on a bounded propagation retry policy", () => {
