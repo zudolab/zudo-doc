@@ -106,8 +106,7 @@ const SELF = "@takazudo/zudo-doc";
  * source file, so the walk keeps traversing instead of stopping at the boundary.
  *
  * The route sources genuinely contain these — `routes/_chrome.tsx` imports
- * `@takazudo/zudo-doc/chrome-bindings`, and `copy-routes-src.mjs` rewrites more
- * relative specifiers into this form for the published copy. Treating them as
+ * `@takazudo/zudo-doc/chrome-bindings`. Treating these self-imports as
  * external would silently truncate the graph, so an optional peer imported
  * beneath one of those boundaries would go undetected — the guard would report
  * "clean" while the consumer's build still broke.
@@ -266,9 +265,8 @@ describe("always-bundled route graph does not reach un-allowlisted optional peer
     expect(names.has("@takazudo/zdtp")).toBe(false);
 
     // Package self-imports must be TRAVERSED, never collected as dependencies.
-    // `routes/_chrome.tsx` imports `@takazudo/zudo-doc/chrome-bindings`, and
-    // copy-routes-src.mjs rewrites more relative specifiers into this form for
-    // the published copy. A self-import showing up here means the walk stopped
+    // `routes/_chrome.tsx` imports `@takazudo/zudo-doc/chrome-bindings`.
+    // A self-import showing up here means the walk stopped
     // at that boundary, so anything importing an optional peer beneath it would
     // go unreported — the guard would pass while a consumer's build broke.
     expect([...specifiers].filter((s) => s === SELF || s.startsWith(`${SELF}/`))).toEqual([]);

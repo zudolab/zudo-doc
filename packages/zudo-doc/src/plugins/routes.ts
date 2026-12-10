@@ -903,8 +903,6 @@ const plugin = definePlugin({
     // from the in-repo `src/`. Every route module and its imports therefore
     // share the one `dist/` module graph the rest of the package uses, which
     // keeps island and `"use client"` identity aligned with `bundle:false`.
-    // The published `routes-src/` tree stays a public compatibility export
-    // (#4837); this plugin no longer reads it.
     const require = createRequire(import.meta.url);
     for (const route of derivedRoutes) {
       let resolvedEntrypoint: string;

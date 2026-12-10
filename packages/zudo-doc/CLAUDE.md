@@ -155,7 +155,7 @@ by S2 (#2325) is:
   plugin wrappers) append at the marked `ENTRY APPEND POINT` in
   `tsup.config.ts#entry`, or copy via the `onSuccess` chain.
 
-### Package routes inject compiled `dist/routes/*.js`; `"./routes-src/*"` stays as compatibility
+### Package routes inject compiled `dist/routes/*.js`
 
 The routes plugin (`src/plugins/routes.ts`) resolves each
 `@takazudo/zudo-doc/routes/*` subpath through the `exports` map and passes the
@@ -168,13 +168,14 @@ graph so island identity and `"use client"` boundaries match what host `pages/`
 re-exports reach. The old claim that zfb cannot read `paths()` from compiled
 `.js` (#2370, zfb 0.1.0-next.65) is historical.
 
-`exports` still carries `"./routes-src/*": "./routes-src/*"`, `files[]` still
-ships `routes-src/`, and `copy-routes-src.mjs` / `check-routes-src.mjs` still run
-in the build and prepack contract. They are a published compatibility surface
-now, not an internal dependency; retiring them is the separate decision #4837.
-Do not remove them as a side effect of route-resolver work. The slow suite's
-COMPILED-ONLY case proves the plugin works with `src/` and `routes-src/` both
-removed, while S1 proves the packed `./routes-src/*` export still resolves.
+The public `./routes-src/*` export and `routes-src/` distribution are removed
+by owner decision #4837, without a deprecation period. Their distribution-only
+copy/check scripts are removed. Source TSX stays in `src/routes/`; compiled
+runtime routes and host-facing virtual-module declarations remain. Consumers
+use only declared public `routes/*` subpaths, never physical `dist/` imports.
+Normal `zudoDoc()` route injection needs no migration. The packed-consumer
+suite asserts that former concrete source subpaths fail with
+`ERR_PACKAGE_PATH_NOT_EXPORTED` and compiled routes still build.
 
 ## Factory context type + foundation primitives (epic #2344, S1a)
 
@@ -553,9 +554,8 @@ specifier end-to-end.
      `scripts/copy-virtual-modules.mjs` (tsup `onSuccess`), which prepends a
      do-not-edit banner and rewrites the parent-relative `import(...)` type
      specifier to the bare `@takazudo/zudo-doc/factory-context` subpath —
-     the same rewrite `copy-routes-src.mjs` applies, for the same reason (the
-     shipped copy resolves types from a consumer's node_modules). Gitignored
-     like `routes-src/`, published via `files[]`/`exports`. To change the
+     so the shipped copy resolves types from a consumer's node_modules.
+     Gitignored and published via `files[]`/`exports`. To change the
      virtual-module contract, edit `src/routes/_virtual.d.ts` and rebuild —
      never edit the generated file. `scripts/check-virtual-modules.mjs`
      (prepack) guards presence + the rewritten specifier.

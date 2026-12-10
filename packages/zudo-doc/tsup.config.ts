@@ -113,7 +113,6 @@ export default defineConfig((options) => ({
     "node scripts/gen-nav-overflow-script.mjs",
     "node scripts/gen-switcher-scripts.mjs",
     "node scripts/copy-eject-sources.mjs",
-    "node scripts/copy-routes-src.mjs",
     "node scripts/copy-virtual-modules.mjs",
     "node scripts/copy-theme-packs.mjs",
     "node scripts/gen-catalog.mjs",

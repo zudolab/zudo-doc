@@ -5,13 +5,12 @@
 // shim shipped via `tsconfig.base.json`'s top-level `files`, #2656) from the
 // single source of truth `src/routes/_virtual.d.ts`, rewriting parent-relative
 // `import(...)` type specifiers to bare `@takazudo/zudo-doc/*` subpaths —
-// the same rewrite `copy-routes-src.mjs` applies to the route sources, for
-// the same reason: the shipped copy lives at a different depth (the package
+// the shipped copy lives at a different depth (the package
 // root) and resolves types from a CONSUMER's node_modules, where only the
 // package's public subpath exports exist.
 //
-// Runs in the tsup `onSuccess` chain. The output is gitignored (like
-// `routes-src/`) but published via package.json `files[]` + `exports`.
+// Runs in the tsup `onSuccess` chain. The output is gitignored
+// but published via package.json `files[]` + `exports`.
 // Generating instead of hand-duplicating removes the hand-sync duty an
 // earlier draft of #2656 carried — edit `src/routes/_virtual.d.ts` and
 // rebuild; never edit the generated file.
@@ -25,7 +24,7 @@ const PKG_ROOT = resolve(__dirname, "..");
 const SRC = resolve(PKG_ROOT, "src/routes/_virtual.d.ts");
 const DEST = resolve(PKG_ROOT, "virtual-modules.d.ts");
 
-// Same two parent-relative shapes copy-routes-src.mjs rewrites, applied to
+// Rewrite two parent-relative shapes in
 // inline `import("../…")` TYPE specifiers (the only import form a .d.ts of
 // ambient module declarations can carry — a top-level import would break the
 // ambient blocks):
