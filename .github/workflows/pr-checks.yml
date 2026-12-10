@@ -1237,27 +1237,43 @@ jobs:
           # Exclude worker bundle files from the public asset directory.
           printf '%s\n' '_worker.js' '_zfb_inner.mjs' > dist/.assetsignore
 
+      - name: Set up pinned Node and pnpm for Preview
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          dest: ${{ runner.temp }}/pnpm-${{ github.job }}
+
+      - name: Build and verify isolated PR Preview artifact with cf
+        run: |
+          set -euo pipefail
+          pnpm --dir tools/pr-preview install --frozen-lockfile
+          PREVIEW_DIR="$RUNNER_TEMP/zudo-doc-pr-preview"
+          mkdir "$PREVIEW_DIR"
+          node tools/pr-preview/prepare.mjs "$PREVIEW_DIR"
+          ln -s "$PWD/tools/pr-preview/node_modules" "$PREVIEW_DIR/node_modules"
+          (cd "$PREVIEW_DIR" && ./node_modules/.bin/cf build)
+          # cf may copy the ignore file itself, which is not a public asset.
+          rm -f "$PREVIEW_DIR/.cloudflare/output/v1/workers/default/assets/.assetsignore"
+          node tools/pr-preview/check-artifact.mjs "$PWD" "$PREVIEW_DIR"
+          (
+            cd "$PREVIEW_DIR"
+            ./node_modules/.bin/cf workers versions create --prebuilt --dry-run --preview-alias "pr-$PR_NUMBER"
+          )
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
       - name: Deploy PR preview to Cloudflare Workers
         id: cf-deploy
         run: |
           set -o pipefail
           PR_NUMBER="${{ github.event.pull_request.number }}"
           ALIAS="pr-${PR_NUMBER}"
-          # pr-${PR_NUMBER} is alias-safe (lowercase, no slashes/underscores).
-          # `wrangler versions upload` has no --json flag; it prints the stable
-          # preview-alias URL (on *.workers.dev — preview_urls is explicitly
-          # enabled while the primary workers.dev route stays disabled) to
-          # stdout/stderr. Capture both via tee and grep
-          # the alias URL line, anchored on the .workers.dev boundary. Parse the
-          # alias URL (subdomain starts with the alias) — not the per-version
-          # hash URL — so smoke gates + PR comments hit a stable host.
           DEPLOY_LOG=$(mktemp)
           # Cloudflare does not generate preview URLs for versions implementing
           # Durable Objects. Upload the already-built adapter graph through an
           # adapter-only entry to a separate preview service; production alone
           # uses worker-entry.ts and applies the DO migration.
           PREVIEW_CONFIG=$(mktemp "$PWD/.wrangler-preview.XXXXXX.toml")
-          trap 'rm -f "$PREVIEW_CONFIG"' EXIT
+          trap 'rm -f "$PREVIEW_CONFIG" "$DEPLOY_LOG"' EXIT
           node scripts/write-worker-preview-config.mjs "$PREVIEW_CONFIG"
           # Establish an active deployment for the isolated preview service
           # before assigning a version alias. The preview config has no custom
@@ -1268,10 +1284,15 @@ jobs:
             --message="Preview service bootstrap @ ${GITHUB_SHA:0:7}"
           upload_preview() {
             : > "$DEPLOY_LOG"
-            node scripts/wrangler-pinned.mjs versions upload \
-              --config "$PREVIEW_CONFIG" \
-              --preview-alias "$ALIAS" \
-              2>&1 | tee "$DEPLOY_LOG"
+            (
+              cd "$RUNNER_TEMP/zudo-doc-pr-preview"
+              NO_COLOR=1 "$GITHUB_WORKSPACE/tools/pr-preview/node_modules/.bin/cf" workers versions create \
+                --prebuilt --preview-alias "$ALIAS"
+            ) 2>&1 | tee "$DEPLOY_LOG"
+          }
+          read_alias() {
+            # cf prefixes report lines with a vertical bar. Still require the exact alias.
+            sed -n -E "s|^[[:space:]]*│?[[:space:]]*Version Preview Alias URL: (https://${ALIAS}-zudo-doc-preview\.[a-z0-9-]+\.workers\.dev)[[:space:]]*$|\1|p" "$DEPLOY_LOG" | head -1
           }
           # Reconcile the service's non-versioned subdomain state on every run:
           # aliases public, primary workers.dev route private.
@@ -1283,17 +1304,17 @@ jobs:
             --data '{"enabled":false,"previews_enabled":true}' \
             | jq -e '.success and (.result.enabled | not) and .result.previews_enabled' > /dev/null
           upload_preview
-          DEPLOY_URL=$(grep -oE "https://${ALIAS}-[a-z0-9.-]+\.workers\.dev" "$DEPLOY_LOG" | head -1 || true)
+          DEPLOY_URL=$(read_alias)
           if [ -z "$DEPLOY_URL" ]; then
-            # Retry once if Wrangler did not print the stable alias URL even
+            # Retry once if cf did not print the stable alias URL even
             # though the service-level preview setting is active.
             upload_preview
-            DEPLOY_URL=$(grep -oE "https://${ALIAS}-[a-z0-9.-]+\.workers\.dev" "$DEPLOY_LOG" | head -1 || true)
+            DEPLOY_URL=$(read_alias)
           fi
-          rm -f "$PREVIEW_CONFIG"
+          rm -f "$PREVIEW_CONFIG" "$DEPLOY_LOG"
           trap - EXIT
           if [ -z "$DEPLOY_URL" ]; then
-            echo "::error::Failed to parse alias preview URL for '$ALIAS' from wrangler output"
+            echo "::error::Failed to parse alias preview URL for '$ALIAS' from cf output"
             exit 1
           fi
           echo "deploy_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
