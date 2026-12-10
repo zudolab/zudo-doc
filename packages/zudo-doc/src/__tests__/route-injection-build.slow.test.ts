@@ -33,7 +33,7 @@
 // (packages/create-zudo-doc/vitest.slow.config.ts). See zudolab/zudo-doc#2530.
 
 import { describe, it, expect, afterAll } from "vitest";
-import { execSync, spawn, type ExecSyncOptions, type ChildProcess } from "node:child_process";
+import { execSync, execFileSync, spawn, type ExecSyncOptions, type ChildProcess } from "node:child_process";
 import { mkdtempSync, mkdirSync, cpSync, symlinkSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync, renameSync, readlinkSync, realpathSync, lstatSync } from "node:fs";
 import { join, resolve, dirname, relative } from "node:path";
 import { tmpdir } from "node:os";
@@ -2690,24 +2690,11 @@ describe("A2 precedence: pages/ stub wins over injected route when both claim th
 });
 
 // ---------------------------------------------------------------------------
-// Case C — NO-`src/` (published-package shape): the resolver picks `routes-src/`
-//          (S1 #2370). This is the gap that let #2368 ship — Case A/B above use
-//          a SYMLINK to the in-repo package (whose realpath has `src/` AND lands
-//          OUTSIDE node_modules), so they could never prove the published shape.
-//
-// This case builds the package via `npm pack`, extracts the tarball into the
-// fixture's `node_modules/@takazudo/zudo-doc` as a REAL directory (the exact
-// published file set: includes `routes-src/`, EXCLUDES `src/`), and symlinks
-// every OTHER workspace dep (incl. `@takazudo/zfb*`) so the build resolves.
-// It asserts BOTH a plain dynamic route AND a `/[locale]/...` dynamic route
-// render. Since #4838 the routes plugin injects the packed compiled
-// `dist/routes/*.js` modules directly; the shipped `routes-src/` tree remains a
-// public compatibility export (#4837) and is never staged into the project.
+// Published-package checks exercise the formal prepack tarball without source
+// routes. Dependencies are linked separately; runtime routes come from dist.
 // ---------------------------------------------------------------------------
 
-/** `npm pack` the package → return the absolute tarball path (in a fresh temp
- *  dir tracked for cleanup). `npm pack` runs the package `prepack` guards, so a
- *  build that skipped `copy-routes-src.mjs` fails here loudly. */
+/** Pack through the real prepack guards into an owned temporary directory. */
 function packPackage(): string {
   const packDir = mkdtempSync(join(tmpdir(), "zudo-doc-pack-"));
   tempDirs.push(packDir);
@@ -2762,7 +2749,7 @@ function setupNoSrcFixture(
   }
   // @takazudo/zudo-doc: REAL directory extracted from the tarball (npm tars
   // carry a `package/` root → --strip-components=1). This is the published file
-  // set: NO `src/`, WITH `routes-src/`.
+  // set: no `src/` or `routes-src/`.
   const pkgDest = join(scopeDir, "zudo-doc");
   mkdirSync(pkgDest);
   execSync(`tar -xzf "${tarballPath}" -C "${pkgDest}" --strip-components=1`, {
@@ -2838,31 +2825,22 @@ describe("S1 no-src: published package (no src/) renders injected routes from co
   let pkgDest: string;
   let fixtureDir: string;
 
-  it("setup: pack the package and confirm the published shape (routes-src/ present, src/ absent)", { timeout: 180_000 }, () => {
+  it("setup: pack the package and confirm the published shape (compiled routes present, source routes absent)", { timeout: 180_000 }, () => {
     tarballPath = packPackage();
     fixtureDir = setupNoSrcFixture(FIXTURE_I18N_SRC, tarballPath);
     addNodeBaselineSection(fixtureDir);
     pkgDest = join(fixtureDir, "node_modules/@takazudo/zudo-doc");
-    // The published tree must EXCLUDE src/ and INCLUDE routes-src/ — this is
-    // the exact divergence that #2368 missed.
     expect(existsSync(join(pkgDest, "src"))).toBe(false);
-    expect(existsSync(join(pkgDest, "routes-src"))).toBe(true);
-    expect(existsSync(join(pkgDest, "routes-src/docs-slug.tsx"))).toBe(true);
-    expect(existsSync(join(pkgDest, "routes-src/locale-docs-slug.tsx"))).toBe(true);
+    expect(existsSync(join(pkgDest, "routes-src"))).toBe(false);
+    expect(existsSync(join(pkgDest, "dist/routes/docs-slug.js"))).toBe(true);
+    expect(existsSync(join(pkgDest, "dist/routes/locale-docs-slug.js"))).toBe(true);
   });
 
-  // #2480 published-shape guard: the injected chrome must statically import the
-  // real DocHistory island so zfb registers it under packageOwnedRoutes. In the
-  // PUBLISHED tree the parent-relative `../doc-history-area/index.js` is rewritten to
-  // the bare package subpath by copy-routes-src.mjs — prove the rewrite landed in
-  // the packed output, not only in the in-repo `src/` shape.
-  it("registration: published routes-src/_chrome.tsx imports the real DocHistory island (rewritten specifier)", () => {
-    const chromeSrc = readFileSync(join(pkgDest, "routes-src/_chrome.tsx"), "utf-8");
-    expect(chromeSrc).toContain('import { DocHistoryBoundary as DocHistory } from "@takazudo/zudo-doc/doc-history-area"');
-    // …and threads it into the content-view chrome loader (not left as a dead import).
-    expect(chromeSrc).toContain("...defineChromeBindings({ DocHistory })");
-    // No residual parent-relative form survived the rewrite.
-    expect(chromeSrc).not.toContain('from "../doc-history');
+  it("registration: packed compiled chrome imports the canonical DocHistory boundary", () => {
+    const chrome = readFileSync(join(pkgDest, "dist/routes/_chrome.js"), "utf-8");
+    expect(chrome).toContain('from "../doc-history-area/index.js"');
+    expect(chrome).toContain("DocHistoryBoundary");
+    expect(chrome).toContain("defineChromeBindings({ DocHistory");
   });
 
   it("setup: build succeeds from the published package (no src/)", { timeout: 180_000 }, () => {
@@ -2873,12 +2851,15 @@ describe("S1 no-src: published package (no src/) renders injected routes from co
     expect(existsSync(join(fixtureDir, ".zudo-doc"))).toBe(false);
   });
 
-  it("compat: the packed ./routes-src/* export still resolves from the consumer (#4837)", () => {
-    const resolved = execSync(
-      `node --input-type=module -e "console.log(import.meta.resolve('@takazudo/zudo-doc/routes-src/docs-slug.tsx'))"`,
-      { cwd: fixtureDir, encoding: "utf-8" },
-    ).trim();
-    expect(realpathSync(fileURLToPath(resolved))).toBe(realpathSync(join(pkgDest, "routes-src/docs-slug.tsx")));
+  it("rejects former concrete source subpaths through package exports (#4837)", () => {
+    execFileSync(process.execPath, ["--input-type=module", "-e", `
+      import assert from 'node:assert/strict';
+      for (const path of ['docs-slug.tsx', 'locale-docs-slug.tsx', '_chrome.tsx']) {
+        assert.throws(() => import.meta.resolve('@takazudo/zudo-doc/routes-src/' + path),
+          { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+      }
+      assert.ok(import.meta.resolve('@takazudo/zudo-doc/routes/docs-slug').endsWith('/dist/routes/docs-slug.js'));
+    `], { cwd: fixtureDir, stdio: "pipe" });
   });
 
   it("dynamic: plain /docs/getting-started/ renders from dist/routes/docs-slug.js", () => {
@@ -2892,7 +2873,7 @@ describe("S1 no-src: published package (no src/) renders injected routes from co
   // an INJECTED docs route renders them without the
   // "MDX requires '<X>' to be passed via the 'components' prop" error. This is
   // exercised through the PUBLISHED (no-`src/`, npm-packed) package, so it
-  // proves a real consumer gets the refreshed routes-src wiring.
+  // proves a real consumer gets the compiled route wiring.
   it("mdx-components: <Details> renders a real <details>/<summary> via the injected route", () => {
     const html = readBuiltHtml(fixtureDir, "docs/getting-started/index.html");
     expect(html).toContain("<details");
@@ -3086,7 +3067,7 @@ it("builds injected routes from a nested workspace package with pnpm-style packa
   expect(lstatSync(projectPackageLink).isSymbolicLink()).toBe(true);
   expect(readlinkSync(projectPackageLink)).toBe(expectedLinkTarget);
   expect(realpathSync(projectPackageLink)).toBe(realpathSync(storePackage));
-  expect(existsSync(join(projectPackageLink, "routes-src/docs-slug.tsx"))).toBe(true);
+  expect(existsSync(join(projectPackageLink, "routes-src"))).toBe(false);
   expect(existsSync(join(projectPackageLink, "src"))).toBe(false);
   runZfbBuild(project, "dist", join(rootNm, "@takazudo/zfb/bin/zfb.mjs"), true);
   expect(readBuiltHtml(project, "404.html")).toContain("Page Not Found");
@@ -3098,8 +3079,7 @@ it("builds injected routes from a nested workspace package with pnpm-style packa
 
 // ---------------------------------------------------------------------------
 // Case COMPILED-ONLY (#4838) — the packed package with BOTH `src/` and
-// `routes-src/` removed. Only this isolated copy drops `routes-src/`; the normal
-// tarball keeps it as a public compatibility export (#4837, asserted in S1).
+// `routes-src/` absent in the formal tarball after #4837.
 // Proves the routes plugin needs nothing but the compiled `dist/routes/*.js`
 // graph and never writes a consumer staging directory, both as an extracted
 // real directory and behind a pnpm-style store symlink in a nested workspace.
@@ -3108,7 +3088,6 @@ it("builds injected routes from a nested workspace package with pnpm-style packa
 // ---------------------------------------------------------------------------
 
 function removeRouteSources(pkgDir: string): void {
-  rmSync(join(pkgDir, "routes-src"), { recursive: true, force: true });
   expect(existsSync(join(pkgDir, "routes-src"))).toBe(false);
   expect(existsSync(join(pkgDir, "src"))).toBe(false);
   expect(existsSync(join(pkgDir, "dist/routes/docs-slug.js"))).toBe(true);
@@ -3541,7 +3520,7 @@ function setupTargetManifestFixture(
     symlinkSync(join(wsNm, "@takazudo", entry), join(scopeDir, entry));
   }
   // @takazudo/zudo-doc: REAL directory extracted from the tarball — the
-  // published file set (no `src/`, with `routes-src/`), same as Case S1.
+  // published file set (no `src/` or `routes-src/`), same as Case S1.
   const pkgDest = join(scopeDir, "zudo-doc");
   mkdirSync(pkgDest);
   execSync(`tar -xzf "${tarballPath}" -C "${pkgDest}" --strip-components=1`, {

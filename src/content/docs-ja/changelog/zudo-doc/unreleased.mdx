@@ -4,6 +4,10 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1169
 ---
 
+### 破壊的変更
+
+- 公開 import `@takazudo/zudo-doc/routes-src/*` と物理ファイル `routes-src/` を、非推奨期間を設けず削除します（#4837）。`@takazudo/zudo-doc/routes-src/docs-slug.tsx` など、ルート TSX やヘルパーを直接 import する利用者が対象です。対応する既存の公開ルート export がある場合は、たとえば `@takazudo/zudo-doc/routes/docs-slug`（`.tsx` なし）へ移行してください。公開 export がないヘルパーにはサポート対象の代替はありません。非公開の `dist/` パスは import しないでください。`zudoDoc()` による通常のパッケージ所有ルート注入を使うサイトには移行作業は不要で、ユーザー定義ルートの優先順位も維持します。major リリースが必要な変更です。バージョン変更と公開は別作業です。
+
 ### バグ修正
 
 - `getDocPageStaticProps` は、ドキュメントルートの `paths()` が返す `DocRouteProps` を、エントリと自動索引の両方のバリアントとして受け取ります。エイリアスルートは `getDocPageStaticProps({ content, props: item.props }, settings)` をキャストなしで呼び出せます。zfb の `StaticPropsContext` も従来どおり型チェックされます。エントリの準備、TOC 見出しの選択、自動索引が追加プロパティを空にする形は変わりません。(#4875)

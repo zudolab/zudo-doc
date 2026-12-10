@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { isInPackageTestSnapshot } from "./in-package-snapshot-prefixes.js";
 
 const LIFECYCLE_OUTPUT_RE =
-  /(?:^> .*\b(?:prepare|prepack)\b|\[(?:copy-theme-css|copy-content-css|copy-page-loading-css|copy-features-css|copy-eject-sources|copy-routes-src|copy-virtual-modules|copy-theme-packs|gen-catalog|gen-search-widget-script)\]|^gen-wind-manifest:)/m;
+  /(?:^> .*\b(?:prepare|prepack)\b|\[(?:copy-theme-css|copy-content-css|copy-page-loading-css|copy-features-css|copy-eject-sources|copy-virtual-modules|copy-theme-packs|gen-catalog|gen-search-widget-script)\]|^gen-wind-manifest:)/m;
 
 /**
  * Installed-package proof for #4875. Packs a sanitized snapshot of the current

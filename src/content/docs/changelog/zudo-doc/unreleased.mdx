@@ -4,6 +4,10 @@ description: Changes planned for the next release.
 sidebar_position: 1169
 ---
 
+### Breaking Changes
+
+- The public `@takazudo/zudo-doc/routes-src/*` imports and physical `routes-src/` files are removed without a deprecation period (#4837). This affects consumers importing route TSX or helpers directly, for example `@takazudo/zudo-doc/routes-src/docs-slug.tsx`. Use the corresponding existing public route export when available, for example `@takazudo/zudo-doc/routes/docs-slug` (no `.tsx`); helpers without a declared export have no supported replacement. Do not import private `dist/` paths. Sites using normal package-owned route injection through `zudoDoc()` need no migration. User-defined routes still take priority. This requires a major release; versioning and publication are separate work.
+
 ### Bug Fixes
 
 - `getDocPageStaticProps` accepts the `DocRouteProps` value a doc route's `paths()` returns, for both the entry and auto-index variants. An alias route can call `getDocPageStaticProps({ content, props: item.props }, settings)` with no cast. A zfb `StaticPropsContext` still typechecks. Entry preparation, TOC heading selection, and the empty auto-index props shape are unchanged. (#4875)

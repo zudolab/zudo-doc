@@ -18,9 +18,18 @@ New snapshot guards (added in `packages/zudo-doc/src/__tests__/public-api-snapsh
 
 ---
 
-## 1. Subpath Exports (189 total)
+## 1. Subpath Exports (188 total)
 
 The full `package.json#exports` keyset is the contract. Any addition or removal requires a deliberate, reviewed change that will fail the snapshot guard.
+
+The former `@takazudo/zudo-doc/routes-src/*` source imports and physical
+`routes-src/` distribution are removed without a deprecation period (#4837).
+This is a breaking change for direct source importers. Where a corresponding
+entry exists in `package.json#exports`, use its public `@takazudo/zudo-doc/routes/*`
+subpath (for example, `routes/docs-slug`, without `.tsx`). Helpers without a
+public export have no supported replacement. Sites using normal route injection
+through `zudoDoc()` need no source-path migration; user route overrides retain
+priority. Internal `dist/` paths are not public import APIs.
 
 ### Core
 
