@@ -23,7 +23,7 @@
 
 import { describe, it, expect } from "vitest";
 import { createHash } from "node:crypto";
-import { SEARCH_WIDGET_SCRIPT } from "../index.js";
+import { SEARCH_COMMAND_EVENT, SEARCH_WIDGET_SCRIPT } from "../index.js";
 import { buildSearchWidgetScript } from "../../../scripts/gen-search-widget-script.mjs";
 import { AFTER_NAVIGATE_EVENT } from "../../transitions/index.js";
 
@@ -31,7 +31,7 @@ import { AFTER_NAVIGATE_EVENT } from "../../transitions/index.js";
 // against SEARCH_WIDGET_SCRIPT's current frozen bytes. A failure here means
 // the shipped script bytes genuinely changed (a scoring.ts / page-events.ts
 // edit was regenerated) — update the pin as a deliberate, reviewed diff.
-const EXPECTED_CSP_HASH = "sha256-zrm1SXKXHE5cZoETiYV+zyWOBhIjBNDI31NxMPKvINU=";
+const EXPECTED_CSP_HASH = "sha256-IYK3/cFJgYCqy2qUrlcIrpmUSYyRhdQ8VkBBRHURl24=";
 
 describe("SEARCH_WIDGET_SCRIPT generation", () => {
   it("matches a fresh re-generation from scoring.ts + page-events.ts (drift guard)", () => {
@@ -40,6 +40,10 @@ describe("SEARCH_WIDGET_SCRIPT generation", () => {
 
   it("embeds the real AFTER_NAVIGATE_EVENT value", () => {
     expect(SEARCH_WIDGET_SCRIPT).toContain(JSON.stringify(AFTER_NAVIGATE_EVENT));
+  });
+
+  it("embeds the public search command event name", () => {
+    expect(SEARCH_WIDGET_SCRIPT).toContain(JSON.stringify(SEARCH_COMMAND_EVENT));
   });
 
   it("produces syntactically valid JavaScript", () => {

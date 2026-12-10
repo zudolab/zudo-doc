@@ -20,10 +20,11 @@
 // See generated-script.ts's header banner and the generator's module
 // header comment for the full mechanism.
 //
-// Features (unchanged from before this refactor):
+// Features:
 //   - Dialog open/close (button, backdrop click, Escape key)
-//   - ⌘K / Ctrl+K global keyboard shortcut
-//   - Lazy-fetch of `search-index.json`
+//   - ⌘K / Ctrl+K global keyboard shortcut, with a host opt-out
+//   - Host commands (open / close / refresh) via SEARCH_COMMAND_EVENT
+//   - Lazy-fetch of `search-index.json`, invalidated by refresh
 //   - Built-in word-match scoring (pre-lowercased `_titleLc/_descLc/_bodyLc`)
 //   - Result highlighting with `<mark>` and text truncation
 //   - Infinite scroll via `IntersectionObserver` (PAGE_SIZE=10)
@@ -31,3 +32,49 @@
 //   - SPA after-navigate rebind (`zfb:after-swap`)
 //   - Double-registration guard (`customElements.get(...)`)
 export { SEARCH_WIDGET_SCRIPT } from "./generated-script.js";
+
+/** Document event the `<site-search>` element listens for while connected. */
+export const SEARCH_COMMAND_EVENT = "zudo-doc:search-command";
+
+/**
+ * Options for {@link openSearch}.
+ * `refresh` defaults to true: the widget drops its cached index and fetches
+ * the current `search-index.json`. Pass `false` to reopen with the cache.
+ */
+export interface OpenSearchOptions {
+  refresh?: boolean;
+}
+
+/** Payload of a {@link SEARCH_COMMAND_EVENT} event. */
+export interface SearchCommandDetail {
+  type: "open" | "close" | "refresh";
+  /** Present for `type: "open"`. Omitted or true refreshes the index. */
+  refresh?: boolean;
+}
+
+function dispatchSearchCommand(detail: SearchCommandDetail): void {
+  // Helpers must be importable from SSR and Node-free bundles. Touch the
+  // document only when a host actually invokes a command.
+  if (typeof document === "undefined") return;
+  document.dispatchEvent(
+    new CustomEvent<SearchCommandDetail>(SEARCH_COMMAND_EVENT, { detail }),
+  );
+}
+
+/** Open the search dialog. Refreshes the index unless `refresh` is false. */
+export function openSearch(options?: OpenSearchOptions): void {
+  dispatchSearchCommand({
+    type: "open",
+    refresh: options?.refresh !== false,
+  });
+}
+
+/** Close the search dialog. */
+export function closeSearch(): void {
+  dispatchSearchCommand({ type: "close" });
+}
+
+/** Drop the cached search index and fetch the current one. */
+export function refreshSearch(): void {
+  dispatchSearchCommand({ type: "refresh" });
+}

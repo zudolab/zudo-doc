@@ -19,8 +19,32 @@ describe("SearchWidget server rendering", () => {
     );
 
     expect(html).toContain('<input');
+    expect(html).toContain('type="search"');
+    expect(html).toContain('autocapitalize="off"');
+    expect(html).toContain('autocomplete="off"');
     expect(html).toContain('spellcheck="false"');
     expect(html).toContain('data-search-input');
+    expect(html.slice(0, html.indexOf(">"))).not.toContain(
+      "data-disable-built-in-shortcut",
+    );
     expect(html).toContain('customElements.define("site-search"');
+  });
+
+  it("renders the shortcut opt-out only when the host disables the built-in shortcut", () => {
+    const html = render(
+      <SearchWidget
+        base="/"
+        placeholderText="Search docs"
+        shortcutHint="to open search from anywhere"
+        resultCountTemplate="{count} results"
+        searchLabel="Open search"
+        searchUnavailableText="Search unavailable"
+        loadingIndexText="Loading search index"
+        noResultsText="No results found"
+        disableBuiltInShortcut
+      />,
+    );
+
+    expect(html).toContain("data-disable-built-in-shortcut");
   });
 });

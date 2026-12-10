@@ -82,6 +82,34 @@ SearchWidget: (props: {
 
 クロームはサイトの `base` パスを内部で束縛します。ホスト側のウィジェットには `base` は渡されないため、置き換えコンポーネントでそれを要求しないでください。
 
+## ホストから検索を制御する
+
+埋め込みアプリはショートカットを自分で持ち、ページを再読み込みせずに再生成されたインデックスを反映できます。パッケージのウィジェットを描画するときに `disableBuiltInShortcut` を渡し、`@takazudo/zudo-doc/search-widget-script` のヘルパーを呼び出します。
+
+```tsx
+import { SearchWidget } from "@takazudo/zudo-doc/search-widget";
+import {
+  closeSearch,
+  openSearch,
+  refreshSearch,
+} from "@takazudo/zudo-doc/search-widget-script";
+
+<SearchWidget
+  {...localeProps}
+  base="/"
+  disableBuiltInShortcut
+/>
+
+openSearch();
+openSearch({ refresh: false });
+closeSearch();
+refreshSearch();
+```
+
+`disableBuiltInShortcut` はドキュメントの Cmd/Ctrl+K リスナーを登録しません。検索ボタンと `openSearch()` は引き続きダイアログを開きます。`openSearch()` は `{ refresh: false }` を渡さない限り `search-index.json` を再取得します。検索ボタンも再取得します。`refreshSearch()` はキャッシュしたエントリを破棄し、ダイアログを開かずに現在のインデックスを取得します。ウィジェットは接続されている間だけ `zudo-doc:search-command` を購読します。
+
+`base` は末尾スラッシュ付きのサイトベースで、クロームが通常束縛する値と同じです（`"/"` または `"/docs/"`）。インデックスのリクエストはその接頭辞に `search-index.json` を足した URL です。これらのヘルパーはサーバー描画中に import しても安全です。`document` に触れるのは呼び出されたときだけです。
+
 ## 検索機能
 
 組み込みウィジェットは以下を提供します：

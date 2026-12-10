@@ -70,8 +70,9 @@ for (const platform of PLATFORMS) {
     await expect(placeholder).toBeVisible();
     await expect(shortcut).toHaveText(platform.shortcut);
 
-    // The shipped input is type=text: Escape closes the native dialog and
-    // preserves the query. Deleting it after reopening restores the placeholder.
+    // The input is type=search. Escape still closes the dialog and preserves
+    // the query: the widget cancels the browser's search-field clear.
+    // Deleting the query after reopening restores the placeholder.
     await input.fill("Getting Started");
     await expect(results.locator("article a").first()).toBeVisible({
       timeout: 10_000,
