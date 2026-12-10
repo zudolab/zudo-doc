@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -177,12 +178,22 @@ describe("custom Worker deployment contract", () => {
     expect(fn).not.toBeNull();
     const shell = `set -eo pipefail
 ALIAS=pr-4888
-DEPLOY_LOG=/dev/stdin
+DEPLOY_LOG="$1"
 read_alias() {
 ${fn![1]}
 }
 read_alias`;
-    const readAlias = (input: string) => execFileSync("bash", ["-c", shell], { input, encoding: "utf8" }).trim();
+    const readAlias = (input: string) => {
+      // The deployment reads a regular log file, not a Node stdio socket.
+      const dir = mkdtempSync(resolve(tmpdir(), "zdc-cf-alias-"));
+      try {
+        const log = resolve(dir, "deploy.log");
+        writeFileSync(log, input);
+        return execFileSync("bash", ["-c", shell, "read-cf-alias", log], { encoding: "utf8" }).trim();
+      } finally {
+        rmSync(dir, { recursive: true });
+      }
+    };
     const stable = "https://pr-4888-zudo-doc-preview.example.workers.dev";
     const misleading = [
       "│  Version Preview URL: https://abc01234-zudo-doc-preview.example.workers.dev",
