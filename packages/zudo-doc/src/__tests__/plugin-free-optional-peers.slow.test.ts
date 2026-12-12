@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 
 const PKG_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ZFB = "9.0.1";
-const ZDTP = "0.10.5";
+const ZDTP = "0.11.0";
 const OPTIONAL_PEERS = ["diff", "katex", "@takazudo/zdtp"] as const;
 const DOCS_MARKER = "PLUGIN-FREE-MARKER: docs-rendered";
 const HOST_MARKER = "host-peer-proof";
