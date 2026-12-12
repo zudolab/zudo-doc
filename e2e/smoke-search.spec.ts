@@ -80,7 +80,9 @@ test.describe("Search dialog", () => {
     const href = await active.getAttribute("href");
     expect(href).toBeTruthy();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(new URL(href!, page.url()).href);
+    const target = new URL(href!, page.url());
+    if (!target.pathname.endsWith("/")) target.pathname += "/";
+    await expect(page).toHaveURL(target.href);
     await expect(page.locator("[data-search-dialog]")).not.toBeVisible();
   });
 

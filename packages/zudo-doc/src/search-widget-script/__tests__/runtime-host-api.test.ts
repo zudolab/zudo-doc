@@ -156,6 +156,35 @@ afterEach(() => {
 });
 
 describe("search widget host control", () => {
+  it("restores the persisted header structure between searches and after a late refresh", async () => {
+    const { input, results, pending } = mountSearchWidget();
+    const original = results.outerHTML;
+    expect(results.hasAttribute("id")).toBe(false);
+    input.value = "alpha";
+    openSearch();
+    expect(input.getAttribute("aria-controls")).toBe(results.id);
+    expect(results.id).not.toBe("");
+    await settleFetch(pending[0]!, [ALPHA]);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(input.hasAttribute("aria-activedescendant")).toBe(true);
+    closeSearch();
+    expect(results.outerHTML).toBe(original);
+    expect(input.hasAttribute("aria-controls")).toBe(false);
+    expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+    openSearch({ refresh: false });
+    expect(input.value).toBe("alpha");
+    expect(results.textContent).toContain("Alpha guide");
+    refreshSearch();
+    closeSearch();
+    await settleFetch(pending[1]!, [GAMMA]);
+    expect(results.outerHTML).toBe(original);
+    results.id = "host-results";
+    openSearch({ refresh: false });
+    expect(input.getAttribute("aria-controls")).toBe("host-results");
+    closeSearch();
+    expect(results.id).toBe("host-results");
+  });
+
   it("filters localized IDs before counts and keeps component docs in Docs", async () => {
     const { host, input, results, pending, openButton } = mountSearchWidget();
     host.dataset.searchLocales = "fr ja";

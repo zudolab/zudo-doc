@@ -488,10 +488,6 @@ export function buildSearchWidgetScript() {
       this._countWide = this.querySelector("[data-search-count]");
       this._countNarrow = this.querySelector("[data-search-count-narrow]");
       this.applyInputHints();
-      if (this._input && this._results) {
-        this._results.id = this._resultsId;
-        this._input.setAttribute("aria-controls", this._resultsId);
-      }
       this._categories = Array.from(this.querySelectorAll("[data-search-category]"));
       this.updateCategories();
 
@@ -506,7 +502,7 @@ export function buildSearchWidgetScript() {
         this._closeBtn.addEventListener("click", this._closeClick);
       }
       if (this._dialog) {
-        this._dialogClose = function() { self.releaseScrollLock(); };
+        this._dialogClose = function() { if (!self._dialog.open) self.closeDialog(); };
         this._dialog.addEventListener("close", this._dialogClose);
         this._dialogClick = function(e) {
           if (e.target === self._dialog) self.closeDialog();
@@ -644,6 +640,10 @@ export function buildSearchWidgetScript() {
           }
         }
       }
+      if (this._input && this._results) {
+        if (!this._results.id) this._results.id = this._resultsId;
+        this._input.setAttribute("aria-controls", this._results.id);
+      }
       if (this._input) {
         this._input.focus();
         this._input.select();
@@ -652,6 +652,8 @@ export function buildSearchWidgetScript() {
       // when there is nothing cached (including the failure-retry path).
       if (refresh === true || (!this._entries && !this._loading)) {
         this.refreshIndex();
+      } else {
+        this.flushSearch();
       }
     }
 
@@ -660,6 +662,19 @@ export function buildSearchWidgetScript() {
         this._dialog.close();
       }
       this.releaseScrollLock();
+      // The SPA router compares the live header's IDs and child topology
+      // with SSR before a swap. Keep transient result markup inside open sessions.
+      if (!this.isConnected || !this._results || !this._input) return;
+      if (this._debounce) clearTimeout(this._debounce);
+      this._debounce = null;
+      this.teardownSentinel();
+      this.selectResult(-1);
+      this._input.removeAttribute("aria-controls");
+      if (this._results.id === this._resultsId) this._results.removeAttribute("id");
+      this._results.innerHTML = this.placeholderHtml();
+      this._allResults = [];
+      this._shownCount = 0;
+      this.updateCount();
     }
 
     updateCategories() {
@@ -773,7 +788,7 @@ export function buildSearchWidgetScript() {
       // An empty field keeps the placeholder on the first load. A retry after
       // "Search unavailable" still has to replace that message, or the error
       // stays on screen until the user types.
-      if (this._results && (hasQuery || wasUnavailable)) {
+      if (this._dialog && this._dialog.open && this._results && (hasQuery || wasUnavailable)) {
         this._results.innerHTML = "<p class=\\"text-small text-muted\\">" + escapeHtml(this._loadingIndex) + "</p>";
       }
       if (this._abort) {
@@ -804,7 +819,7 @@ export function buildSearchWidgetScript() {
           self._indexUnavailable = false;
           // search() restores the placeholder when the field is empty, so a
           // successful retry does not leave "Search unavailable" behind.
-          self.search();
+          if (self._dialog && self._dialog.open) self.search();
         })
         .catch(function(err) {
           if (!self.isConnected || generation !== self._loadGeneration) return;
@@ -812,7 +827,7 @@ export function buildSearchWidgetScript() {
           self._loading = false;
           self._abort = null;
           self._indexUnavailable = true;
-          if (self._results) {
+          if (self._dialog && self._dialog.open && self._results) {
             self._results.innerHTML = "<p class=\\"text-small text-muted\\">" + escapeHtml(self._searchUnavailable) + "</p>";
           }
         });

@@ -147,7 +147,7 @@ function AppearanceDialog({ id, labels, preference, deviceMode, activeIndex, tri
   return (
     <dialog ref={dialogRef} id={id} aria-label={labels.appearance} data-zd-appearance=""
       on:click={handleBackdropClick} on:keydown={onKeyDown}
-      class="z-modal m-auto max-h-[calc(100dvh_-_2rem)] w-[26.5rem] max-w-[calc(100vw_-_2rem)] overscroll-contain rounded-lg border border-muted bg-surface p-0 text-small text-fg shadow-lg backdrop:z-modal-backdrop backdrop:bg-bg/80">
+      class="z-modal m-auto max-h-[calc(100dvh_-_2rem)] w-[26.5rem] max-w-[calc(100vw_-_2rem)] overscroll-contain rounded-lg border border-muted bg-surface p-0 text-small text-fg shadow-lg backdrop:z-modal-backdrop">
       <div class="flex items-center gap-hsp-sm border-b border-muted px-hsp-lg py-vsp-xs">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M12 2v3m7 0-2 2m5 5h-3M8 8a7 7 0 1 0 8 8 7 7 0 0 1-8-8Z" />

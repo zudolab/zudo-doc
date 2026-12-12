@@ -234,9 +234,11 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
       ),
     });
 
-    const SearchWidget = deriveSearchWidgetSlot(ctx, lang);
+    const SearchWidget = deriveSearchWidgetSlot(ctx);
     const searchWidget = (
       <SearchWidget
+        localePrefixes={ctx.locales.filter((locale) => locale !== ctx.defaultLocale)}
+        translate={(key: string) => t(key, lang)}
         placeholderText={t("search.placeholder", lang)}
         shortcutHint={t("search.shortcutHint", lang)}
         resultCountTemplate={t("search.resultCount", lang)}

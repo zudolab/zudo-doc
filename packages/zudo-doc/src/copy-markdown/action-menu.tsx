@@ -99,7 +99,7 @@ export function ActionMenu({ labels, sourceUrl, frontmatter, openHistory, button
         </svg>
       </button>
       <div hidden ref={menu} role="menu" aria-label={labels.more} on:keydown={navigate}
-        class="zd-article-menu absolute z-popover rounded-lg shadow-lg border border-muted bg-surface overflow-auto p-hsp-2xs">
+        class="zd-article-menu absolute z-popover rounded-lg shadow-lg border border-muted bg-surface overflow-auto p-vsp-3xs">
         {openHistory && (
           <button type="button" role="menuitem" tabindex={-1} class={item}
             on:click={() => { close(); if (more.current) openHistory(more.current); }}>
@@ -126,7 +126,7 @@ export function ActionMenu({ labels, sourceUrl, frontmatter, openHistory, button
           class="zd-article-frontmatter m-auto rounded-lg border border-muted bg-surface text-fg shadow-lg overflow-auto"
           on:click={(event: Event) => { if (event.target === dialog.current) dialog.current?.close(); }}
           on:close={() => more.current?.focus({ preventScroll: true })}>
-          <div class="flex items-center gap-hsp-sm border-b border-muted px-hsp-lg py-vsp-3xs text-title font-semibold">
+          <div class="flex items-center gap-hsp-sm border-b border-muted px-hsp-lg py-vsp-2xs text-body font-semibold">
             <FileCode class="h-icon-md w-icon-md" />{labels.frontmatter}
             <button type="button" aria-label={labels.close} class="ml-auto p-hsp-sm text-muted hover:text-fg"
               on:click={() => dialog.current?.close()}>
@@ -134,7 +134,7 @@ export function ActionMenu({ labels, sourceUrl, frontmatter, openHistory, button
             </button>
           </div>
           {sourceUrl && <div class="text-caption text-muted px-hsp-lg py-vsp-xs">{sourceUrl.split("/blob/HEAD/").at(-1)}</div>}
-          <div class="bg-bg font-mono text-caption p-hsp-lg whitespace-pre-wrap">{frontmatter}</div>
+          <pre class="m-0 bg-bg font-mono text-caption px-hsp-lg py-vsp-sm whitespace-pre-wrap">{frontmatter}</pre>
         </dialog>
       )}
     </>
