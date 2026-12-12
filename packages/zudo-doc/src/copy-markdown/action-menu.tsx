@@ -38,7 +38,9 @@ export function ActionMenu({ labels, sourceUrl, frontmatter, openHistory, button
     const above = below < panel.scrollHeight + 12 && rect.top > below;
     panel.toggleAttribute("data-above", above);
     panel.style.maxHeight = Math.max(0, (above ? rect.top : below) - 12) + "px";
-    items().at(last ? -1 : 0)?.focus({ preventScroll: true });
+    const target = items().at(last ? -1 : 0);
+    target?.focus({ preventScroll: true });
+    if (target) panel.scrollTop = last ? panel.scrollHeight : 0;
   }
 
   function navigate(event: KeyboardEvent) {
@@ -126,9 +128,9 @@ export function ActionMenu({ labels, sourceUrl, frontmatter, openHistory, button
           class="zd-article-frontmatter m-auto rounded-lg border border-muted bg-surface text-fg shadow-lg overflow-auto"
           on:click={(event: Event) => { if (event.target === dialog.current) dialog.current?.close(); }}
           on:close={() => more.current?.focus({ preventScroll: true })}>
-          <div class="flex items-center gap-hsp-sm border-b border-muted px-hsp-lg py-vsp-2xs text-body font-semibold">
+          <div class="flex items-center gap-hsp-sm border-b border-muted px-hsp-lg py-vsp-xs text-body font-semibold">
             <FileCode class="h-icon-md w-icon-md" />{labels.frontmatter}
-            <button type="button" aria-label={labels.close} class="ml-auto p-hsp-sm text-muted hover:text-fg"
+            <button type="button" aria-label={labels.close} class="ml-auto flex h-[36px] w-[36px] items-center justify-center rounded text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
               on:click={() => dialog.current?.close()}>
               <Close class={icon} />
             </button>

@@ -2678,6 +2678,10 @@ dialog[data-language-menu] {
   overscroll-behavior: contain;
 }
 
+dialog[data-zd-appearance], dialog[data-zd-appearance] .border-muted, dialog[data-language-menu], dialog[data-language-menu] .border-muted, .zd-article-frontmatter, .zd-article-frontmatter .border-muted, .zd-article-menu {
+  border-color: color-mix(in srgb, var(--color-muted) 34%, transparent);
+}
+
 dialog[data-zd-appearance]::backdrop, dialog[data-language-menu]::backdrop {
   background: color-mix(in oklch, var(--color-overlay) 55%, transparent);
 }
