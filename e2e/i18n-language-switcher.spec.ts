@@ -8,9 +8,9 @@ import type { Page } from "@playwright/test";
 const PAGE_EN = "/docs/getting-started/";
 const PAGE_DE = "/de/docs/getting-started/";
 const DEFAULT_ONLY_PAGE = "/docs/default-only/";
-const SWITCHER = "[data-language-switcher]";
+const SWITCHER = "[data-header-right] [data-language-switcher]";
 
-// Desktop viewport so the language disclosure is rendered in the header and
+// Desktop viewport so the language dialog is rendered in the header and
 // all three configured labels can be inspected together.
 test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -21,7 +21,7 @@ async function languageLabels(page: Page): Promise<string[]> {
     .then((labels: string[]) => labels.map((label) => label.trim()));
 }
 
-test.describe("i18n language disclosure: EN + JA + DE", () => {
+test.describe("i18n language dialog: EN + JA + DE", () => {
   test("shows configured labels in order and navigates through the visible DE link", async ({
     page,
   }) => {
@@ -36,7 +36,7 @@ test.describe("i18n language disclosure: EN + JA + DE", () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(menu).toBeVisible();
-    expect(await languageLabels(page)).toEqual(["EN", "JA", "DE"]);
+    expect(await languageLabels(page)).toEqual(["English", "日本語", "Deutsch"]);
     await expect(menu.locator('[aria-current="page"]')).toHaveAttribute(
       "lang",
       "en",
@@ -58,6 +58,13 @@ test.describe("i18n language disclosure: EN + JA + DE", () => {
       "de",
     );
     await expect(postSwapMenu.locator('a[lang="de"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Sprache", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Sprache" })).toBeVisible();
+    await page.keyboard.press("Home");
+    await expect(postSwapMenu.locator('a[lang="en"]')).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(PAGE_EN + "$"));
+    await expect(page.locator(SWITCHER).locator("[data-language-toggle]")).toHaveText("EN");
   });
 
   test("supports click toggle, outside click, Escape focus restore, and normal Tab movement", async ({
@@ -73,12 +80,13 @@ test.describe("i18n language disclosure: EN + JA + DE", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(menu).toBeVisible();
 
-    // A click outside the disclosure must close it without changing the URL.
-    await page.locator("h1").click();
+    // A click outside the dialog must close it without changing the URL.
+    await page.mouse.click(8, 8);
+    await expect(page).toHaveURL(new RegExp(PAGE_EN + "$"));
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeHidden();
 
-    // Escape closes an open disclosure and returns focus to its trigger.
+    // Escape closes an open dialog and returns focus to its trigger.
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await page.keyboard.press("Escape");
@@ -92,6 +100,10 @@ test.describe("i18n language disclosure: EN + JA + DE", () => {
     await page.keyboard.press("Tab");
     await expect(firstLocaleLink).toBeFocused();
     await expect(firstLocaleLink).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.locator('a[lang="de"]')).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(firstLocaleLink).toBeFocused();
   });
 
   test("closes and rewires live hrefs across repeated same-locale SPA swaps", async ({
@@ -117,7 +129,7 @@ test.describe("i18n language disclosure: EN + JA + DE", () => {
       const toggle = switcher.locator("[data-language-toggle]");
       const menu = switcher.locator("[data-language-menu]");
 
-      // Leave the disclosure open when navigation starts. The persisted
+      // Leave the dialog open when navigation starts. The persisted
       // header's after-swap refresh must close/reset it before re-wiring.
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -143,16 +155,17 @@ test.describe("i18n language disclosure: EN + JA + DE", () => {
       await postToggle.click();
       await expect(postToggle).toHaveAttribute("aria-expanded", "true");
       await expect(postMenu).toBeVisible();
-      await postToggle.click();
+      await postMenu.getByRole("button", { name: "Close" }).click();
       await expect(postToggle).toHaveAttribute("aria-expanded", "false");
+      await expect(postToggle).toBeFocused();
     }
   });
 });
 
-test.describe("i18n language disclosure: mobile inline footer", () => {
+test.describe("i18n language dialog: mobile drawer", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("keeps EN, JA, and DE available as inline footer links", async ({ page }) => {
+  test("opens the dialog inside the drawer and restores focus without closing the drawer", async ({ page, assertNoConsoleErrors }) => {
     await page.goto(PAGE_EN, { waitUntil: "domcontentloaded" });
 
     const openSidebar = page.getByRole("button", { name: "Open sidebar" });
@@ -161,12 +174,26 @@ test.describe("i18n language disclosure: mobile inline footer", () => {
 
     const mobileSidebar = page.locator("aside[data-zd-mobile-sidebar]");
     await expect(mobileSidebar).toBeVisible();
-    await expect(mobileSidebar.locator('[aria-current="true"]')).toHaveText("EN");
-    await expect(mobileSidebar.locator('a[lang="ja"]')).toBeVisible();
-    await expect(mobileSidebar.locator('a[lang="de"]')).toBeVisible();
+    const trigger = mobileSidebar.getByRole("button", { name: "Language", exact: true });
+    await trigger.click();
+    const dialog = mobileSidebar.getByRole("dialog", { name: "Language" });
+    await expect(dialog.locator('[aria-current="page"]')).toHaveText("English");
+    await expect(dialog.getByRole("link", { name: "日本語" })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Deutsch" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await dialog.getByRole("link", { name: "日本語" }).click();
+    await expect(page).toHaveURL(/\/ja\/docs\/getting-started\/$/);
+    await page.getByRole("button", { name: "Open sidebar" }).click();
+    await mobileSidebar.getByRole("button", { name: "言語", exact: true }).click();
+    await expect(mobileSidebar.getByRole("dialog", { name: "言語" })).toBeVisible();
+    await expect(mobileSidebar.locator('a[lang="en"]')).toHaveAttribute("href", PAGE_EN);
+    assertNoConsoleErrors();
   });
 
-  test("suppresses the disclosure and inactive footer links on a default-locale-only page", async ({
+  test("suppresses the dialog and inactive footer links on a default-locale-only page", async ({
     page,
   }) => {
     await page.goto(DEFAULT_ONLY_PAGE, { waitUntil: "domcontentloaded" });
@@ -178,12 +205,12 @@ test.describe("i18n language disclosure: mobile inline footer", () => {
 
     const mobileSidebar = page.locator("aside[data-zd-mobile-sidebar]");
     await expect(mobileSidebar).toBeVisible();
-    await expect(mobileSidebar.locator('[aria-current="true"]')).toHaveText("EN");
+    await expect(mobileSidebar.locator("[data-language-toggle]")).toHaveCount(0);
     await expect(mobileSidebar.locator("a[lang]")).toHaveCount(0);
   });
 });
 
-test.describe("i18n language disclosure: no JavaScript", () => {
+test.describe("i18n language dialog: no JavaScript", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
   test("hover and focus/Tab expose usable locale links", async ({ browser }) => {
@@ -201,13 +228,13 @@ test.describe("i18n language disclosure: no JavaScript", () => {
       const menu = switcher.locator("[data-language-menu]");
       const deLink = menu.locator('a[lang="de"]');
 
-      // The CSS group-hover rule is the no-JS disclosure path.
+      // The CSS hover rule is the no-JS dialog path.
       await expect(menu).toBeHidden();
       await switcher.hover();
       await expect(menu).toBeVisible();
       await expect(deLink).toBeVisible();
 
-      // Focusing the static button activates group-focus-within; normal Tab
+      // Focusing the static button activates :focus-within; normal Tab
       // then reaches a visible anchor in menu order.
       await toggle.focus();
       await expect(menu).toBeVisible();

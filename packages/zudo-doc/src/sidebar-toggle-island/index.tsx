@@ -12,6 +12,7 @@ import { SidebarTree } from "../sidebar-tree-island/index.js";
 import { notifySidebarScrollReady } from "../sidebar-tree-island/sidebar-scroll-preserve.js";
 import type { ThemeToggleLabels } from "../theme-toggle/index.js";
 import type { SidebarNavNode, SidebarRootMenuItem, SidebarLocaleLink, SidebarNavigationContext } from "../sidebar/types.js";
+import type { LanguageSwitcherProps } from "../i18n-version/index.js";
 import type { ResolvedDateFormats } from "../settings.js";
 
 // This island lives inside the persisted `<header>`. Install the shared
@@ -52,6 +53,7 @@ export interface SidebarToggleProps {
   /** Display locale forwarded to the hosted SidebarTree. */
   locale?: string;
   localeLinks?: SidebarLocaleLink[];
+  languageOptions?: Omit<LanguageSwitcherProps, "links">;
   themeDefaultMode?: "light" | "dark";
   themeLabels?: ThemeToggleLabels;
   themeRespectSystem?: boolean;
@@ -73,6 +75,7 @@ export function SidebarToggle({
   backToMenuLabel,
   locale,
   localeLinks,
+  languageOptions,
   themeDefaultMode,
   themeLabels,
   themeRespectSystem,
@@ -142,6 +145,7 @@ export function SidebarToggle({
       // Escape closes only the nested layer, and only a second, unconsumed
       // Escape reaches the drawer (zudolab/zudo-doc#4393).
       if (keyboard.defaultPrevented) return;
+      if (keyboard.target instanceof Element && keyboard.target.closest("dialog[open]")) return;
       if (keyboard.key === "Escape") {
         open.value = false;
         hamburgerRef.current?.focus();
@@ -273,6 +277,7 @@ export function SidebarToggle({
             backToMenuLabel={backToMenuLabel}
             locale={locale}
             localeLinks={localeLinks}
+            languageOptions={languageOptions}
             themeDefaultMode={themeDefaultMode}
             themeLabels={themeLabels}
             themeRespectSystem={themeRespectSystem}

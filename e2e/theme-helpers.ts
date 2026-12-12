@@ -5,7 +5,7 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ColorSchemeMode = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "zudo-doc-theme";
-const APPEARANCE_TRIGGERS = '[data-zd-theme-menu] > button[aria-haspopup="menu"]';
+export const APPEARANCE_TRIGGERS = '[data-zd-theme-menu] > button[aria-haspopup="dialog"]';
 const APPEARANCE_LABELS: Record<ThemePreference, string> = {
   light: "Light",
   dark: "Dark",
@@ -17,17 +17,17 @@ export function appearanceTrigger(page: Page): Locator {
   return page.locator(`header .ml-auto ${APPEARANCE_TRIGGERS}`).first();
 }
 
-/** All menu triggers, including the one in the mobile sidebar footer. */
+/** All Appearance triggers, including the one in the mobile sidebar footer. */
 export function appearanceTriggers(page: Page): Locator {
   return page.locator(APPEARANCE_TRIGGERS);
 }
 
-export function appearanceMenu(page: Page, locale: "en" | "ja" = "en"): Locator {
-  return page.getByRole("menu", { name: locale === "ja" ? "外観" : "Appearance", exact: true });
+export function appearanceDialog(page: Page, locale: "en" | "ja" = "en"): Locator {
+  return page.getByRole("dialog", { name: locale === "ja" ? "外観" : "Appearance", exact: true });
 }
 
 export function appearanceOption(page: Page, preference: ThemePreference): Locator {
-  return appearanceMenu(page).getByRole("menuitemradio", {
+  return appearanceDialog(page).getByRole("radio", {
     name: APPEARANCE_LABELS[preference],
     exact: true,
   });
@@ -67,14 +67,14 @@ export async function waitForStoredThemePreference(
     .toBe(preference);
 }
 
-export async function openAppearanceMenu(
+export async function openAppearanceDialog(
   page: Page,
   trigger: Locator = appearanceTrigger(page),
   locale: "en" | "ja" = "en",
 ): Promise<void> {
   await expect(trigger).not.toHaveAttribute("aria-disabled", "true", { timeout: 10000 });
   await trigger.click();
-  await expect(appearanceMenu(page, locale)).toBeVisible();
+  await expect(appearanceDialog(page, locale)).toBeVisible();
 }
 
 export async function selectThemePreference(
@@ -82,8 +82,11 @@ export async function selectThemePreference(
   preference: ThemePreference,
   trigger: Locator = appearanceTrigger(page),
 ): Promise<void> {
-  await openAppearanceMenu(page, trigger);
+  await openAppearanceDialog(page, trigger);
   await appearanceOption(page, preference).click();
-  await expect(appearanceMenu(page)).toBeHidden();
+  await expect(appearanceOption(page, preference)).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(appearanceDialog(page)).toBeHidden();
+  await expect(trigger).toBeFocused();
   await waitForThemePreference(page, preference, trigger);
 }

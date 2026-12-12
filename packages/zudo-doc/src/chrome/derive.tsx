@@ -382,7 +382,7 @@ export function deriveNavDataPrep(ctx: ChromeContext) {
 
 /** Derive the header SearchWidget: `ctx.hostBindings.SearchWidget` when the host
  *  supplies one, else the package `SearchWidget` bound to the site base. */
-export function deriveSearchWidgetSlot(ctx: ChromeContext) {
+export function deriveSearchWidgetSlot(ctx: ChromeContext, lang = ctx.defaultLocale) {
   function SearchWidgetBound(props: {
     placeholderText: string;
     shortcutHint: string;
@@ -392,7 +392,12 @@ export function deriveSearchWidgetSlot(ctx: ChromeContext) {
     loadingIndexText: string;
     noResultsText: string;
   }): JSX.Element {
-    return SearchWidget({ ...props, base: ctx.withBase("/") });
+    return SearchWidget({
+      ...props,
+      base: ctx.withBase("/"),
+      localePrefixes: ctx.locales.filter((locale) => locale !== ctx.defaultLocale),
+      translate: (key) => ctx.t(key, lang),
+    });
   }
   return (ctx.hostBindings.SearchWidget ?? SearchWidgetBound) as typeof SearchWidgetBound;
 }

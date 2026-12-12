@@ -796,8 +796,8 @@ export interface Settings {
    */
   themePack?: string;
   /**
-   * Mount the bottom-right theme-pack switcher flyout (and its browse-all
-   * dialog) on every page.
+   * Enable pack cycling and the gallery in Appearance. A floating switcher
+   * stays available where the Appearance trigger is absent.
    */
   themePackSwitcher?: boolean;
   /**

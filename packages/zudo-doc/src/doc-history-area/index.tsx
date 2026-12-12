@@ -109,9 +109,7 @@ export interface DocHistoryAreaProps {
  * DocHistory island is a HOST-bound slot (`ctx.hostBindings.DocHistory`,
  * default: a no-op stub rendering an empty fragment).
  */
-export function createDocHistoryArea<S extends Settings = Settings>(
-  ctx: ChromeContext<S>,
-): (props: DocHistoryAreaProps) => Child {
+export function createResolveDocUtilities<S extends Settings = Settings>(ctx: ChromeContext<S>) {
   assertChromeContext(ctx, "createDocHistoryArea");
   const settings = ctx.settings as unknown as DocHistoryAreaSettings;
   const isHistoryExcluded = compileExclude(settings.docHistoryExclude ?? []);
@@ -127,17 +125,16 @@ export function createDocHistoryArea<S extends Settings = Settings>(
       contentDir,
       entryId,
     );
-  const DocHistory = deriveDocHistorySlot(ctx) as unknown as DocHistoryComponent;
   const dateFormatsFor = deriveDateFormats(ctx);
 
-  function DocHistoryArea({
+  return function resolveDocUtilities({
     slug,
     locale,
     entrySlug,
     sourceFileExt,
     contentDir,
     isFallback,
-  }: DocHistoryAreaProps): Child {
+  }: DocHistoryAreaProps) {
     if (!settings.docHistory) return null;
 
     // Doc-history storage sentinel ("" -> "index"): a root index page has the
@@ -178,7 +175,6 @@ export function createDocHistoryArea<S extends Settings = Settings>(
     // Locale-aware labels for the SSR fallback.
     const createdLabel = t("doc.created", locale);
     const updatedLabel = t("doc.updated", locale);
-    const historyLabel = t("doc.history", locale);
 
     // Real-component props — locale omitted for the default locale.
     // Use effectiveHistoryLocale so fallback pages fetch the bare (non-ja/) path.
@@ -216,23 +212,13 @@ export function createDocHistoryArea<S extends Settings = Settings>(
       </div>
     );
 
-    // Compose the SSR-skip island with zfb's native `<Island ssrFallback>` API.
-    // In dates-only mode the conditional avoids emitting an island marker;
-    // the source-link composition below remains independent of this value.
-    const docHistoryIsland = showDocHistoryUi
-      ? <DocHistory
-          ssrFallback={fallback}
-          slug={historySlug}
-          {...(docHistoryLocale !== undefined ? { locale: docHistoryLocale } : {})}
-          basePath={docHistoryBasePath}
-          displayLocale={docHistoryDisplayLocale}
-          dateFormats={docHistoryDateFormats}
-        />
-      : null;
-
-    // Suppress TS warning about historyLabel being unused — it is retained
-    // for future use and parity with the original file.
-    void historyLabel;
+    const history = showDocHistoryUi ? {
+      slug: historySlug,
+      ...(docHistoryLocale !== undefined ? { locale: docHistoryLocale } : {}),
+      basePath: docHistoryBasePath,
+      displayLocale: docHistoryDisplayLocale,
+      dateFormats: docHistoryDateFormats,
+    } : undefined;
 
     // Compute the view-source GitHub URL host-side so BodyFootUtilArea
     // component stays oblivious to project settings. Gate on
@@ -258,16 +244,27 @@ export function createDocHistoryArea<S extends Settings = Settings>(
     // stays framework-agnostic.
     const viewSourceLabel = t("doc.viewSource", locale);
 
+    return { history, fallback, sourceUrl, viewSourceLabel };
+  };
+}
+
+export function createDocHistoryArea<S extends Settings = Settings>(
+  ctx: ChromeContext<S>,
+): (props: DocHistoryAreaProps) => Child {
+  const resolve = createResolveDocUtilities(ctx);
+  const DocHistory = deriveDocHistorySlot(ctx) as unknown as DocHistoryComponent;
+  return function DocHistoryArea(props) {
+    const utilities = resolve(props);
+    if (!utilities) return null;
+    const { history, fallback, sourceUrl, viewSourceLabel } = utilities;
     return (
       <BodyFootUtilArea
-        docHistoryIsland={docHistoryIsland}
+        docHistoryIsland={history ? <DocHistory ssrFallback={fallback} {...history} /> : null}
         sourceUrl={sourceUrl}
         viewSourceLabel={viewSourceLabel}
       />
     );
-  }
-
-  return DocHistoryArea;
+  };
 }
 
 /** Server-only fixed-target boundary. The fallback never crosses island JSON props. */

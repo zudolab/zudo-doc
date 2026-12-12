@@ -15,6 +15,7 @@ import type {
   SidebarRootMenuItem,
   SidebarLocaleLink,
 } from "../sidebar/types.js";
+import { LanguageSwitcher, type LanguageSwitcherProps } from "../i18n-version/index.js";
 import type { ResolvedDateFormats } from "../settings.js";
 import {
   INDENT,
@@ -208,6 +209,7 @@ export interface SidebarTreeProps {
   backToMenuLabel?: string;
   locale?: string;
   localeLinks?: SidebarLocaleLink[];
+  languageOptions?: Omit<LanguageSwitcherProps, "links">;
   themeDefaultMode?: "light" | "dark";
   themeLabels?: ThemeToggleLabels;
   themeRespectSystem?: boolean;
@@ -221,16 +223,18 @@ export interface SidebarTreeProps {
 
 function SidebarFooter({
   links,
+  languageOptions,
   themeDefaultMode,
   themeLabels,
   themeRespectSystem,
 }: {
   links?: SidebarLocaleLink[];
+  languageOptions?: SidebarTreeProps["languageOptions"];
   themeDefaultMode?: "light" | "dark";
   themeLabels?: ThemeToggleLabels;
   themeRespectSystem?: boolean;
 }) {
-  if (!links && !themeDefaultMode) return null;
+  if ((!links || links.length <= 1) && !themeDefaultMode) return null;
   return (
     <div class="lg:hidden flex items-center gap-hsp-md border-t border-muted px-hsp-sm py-vsp-xs pb-[50vh] text-small">
       {themeDefaultMode ? (
@@ -241,33 +245,39 @@ function SidebarFooter({
           pendingUntilHydrated={true}
         />
       ) : null}
-      <For each={computed(() => links ?? [])} by={(link) => link.href}>
-        {(link, index) => (
-          <span class="flex items-center gap-hsp-xs">
-            <Show when={computed(() => index.value > 0)}>
-              {() => <span class="text-muted">/</span>}
-            </Show>
-            <Show
-              when={computed(() => link.value.active)}
-              fallback={() => (
-                <a
-                  href={computed(() => link.value.href)}
-                  lang={computed(() => link.value.code)}
-                  class="text-muted hover:text-fg"
+      {links && links.length > 1 ? (
+        languageOptions ? (
+          <LanguageSwitcher links={links} {...languageOptions} idSuffix="drawer" />
+        ) : (
+          <For each={computed(() => links ?? [])} by={(link) => link.href}>
+            {(link, index) => (
+              <span class="flex items-center gap-hsp-xs">
+                <Show when={computed(() => index.value > 0)}>
+                  {() => <span class="text-muted">/</span>}
+                </Show>
+                <Show
+                  when={computed(() => link.value.active)}
+                  fallback={() => (
+                    <a
+                      href={computed(() => link.value.href)}
+                      lang={computed(() => link.value.code)}
+                      class="text-muted hover:text-fg"
+                    >
+                      {computed(() => link.value.label)}
+                    </a>
+                  )}
                 >
-                  {computed(() => link.value.label)}
-                </a>
-              )}
-            >
-              {() => (
-                <span aria-current="true" class="font-medium text-fg">
-                  {computed(() => link.value.label)}
-                </span>
-              )}
-            </Show>
-          </span>
-        )}
-      </For>
+                  {() => (
+                    <span aria-current="true" class="font-medium text-fg">
+                      {computed(() => link.value.label)}
+                    </span>
+                  )}
+                </Show>
+              </span>
+            )}
+          </For>
+        )
+      ) : null}
     </div>
   );
 }
@@ -281,6 +291,7 @@ export function SidebarTree({
   backToMenuLabel,
   locale: localeProp,
   localeLinks,
+  languageOptions,
   themeDefaultMode,
   themeLabels,
   themeRespectSystem,
@@ -362,6 +373,7 @@ export function SidebarTree({
   const footer = (
     <SidebarFooter
       links={localeLinks}
+      languageOptions={languageOptions}
       themeDefaultMode={themeDefaultMode}
       themeLabels={themeLabels}
       themeRespectSystem={themeRespectSystem}

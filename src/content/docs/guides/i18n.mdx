@@ -50,7 +50,7 @@ Each entry automatically:
 - creates a zfb content collection named `docs-{code}`;
 - registers the code in locale-aware routing;
 - generates the corresponding page routes; and
-- adds the configured `label` to the language switcher.
+- adds the locale to the language dialog.
 
 Do not hard-code `JP`, `JA`, or a fixed list of language links in a component. The switcher renders the configured labels in map order, so a custom locale such as `fr-ca: { label: "Français (Canada)", dir: "src/content/docs-fr-ca" }` works the same way.
 
@@ -95,11 +95,13 @@ The scaffold seeds Japanese starter prose when the locale code is `ja`. For arbi
 
 ## Language Switcher
 
-The language switcher appears at the right edge of the header when more than one locale link is available. It lists the configured labels in order, marks the current locale as the active item, and links every other locale to the equivalent page. It recomputes those links after same-locale SPA navigation, including version prefixes and a configured site base.
+When a page is available in several locales, select the translation icon and current locale code (such as `EN`) at the right of the header to open **Language**. On phones, open the sidebar and use the same button at the bottom.
 
-The switcher also has a CSS hover/focus fallback. With JavaScript disabled, a pointer hover or ordinary keyboard focus/Tab movement still reveals usable locale anchors. On a narrow viewport the same links appear inline in the mobile sidebar footer.
+Languages appear in configuration order with a check beside the current language. When a `label` matches its locale code, the dialog shows the language’s native name, such as English or 日本語. Custom labels appear as written. Use the Up and Down arrows to move between languages and Enter to open the equivalent page. Escape closes the dialog and returns focus to the button.
 
-Pages matched by `defaultLocaleOnlyPrefixes` intentionally collapse to one active link because no alternate-locale route exists. Generated document-source pages and asset-viewer pages are available in every configured locale by default, so their language switchers retain every locale link.
+Links update after same-locale SPA navigation and preserve version prefixes and the configured site base. With JavaScript disabled on desktop, hover over the button or focus it with Tab to reveal the links.
+
+Pages matched by `defaultLocaleOnlyPrefixes` hide the switcher because no alternate-locale route exists. Generated document-source pages and asset-viewer pages are available in every configured locale by default, so their language switchers retain every locale link.
 
 ## UI Translation Fallback
 
@@ -275,7 +277,7 @@ export default defineConfig(
 );
 ```
 
-Any page under one of these prefixes is emitted only in the primary locale. The non-primary route list omits it and the language switcher emits only the current active link. Keep prefixes trailing-slash terminated and narrow enough that they do not hide pages you intend to translate. Documentation routes are rooted at `/docs/`; the asset viewer uses `/${assetViewerRoutePrefix}/` (shown as `/files/` above).
+Any page under one of these prefixes is emitted only in the primary locale. The non-primary route list omits it and the language switcher is hidden. Keep prefixes trailing-slash terminated and narrow enough that they do not hide pages you intend to translate. Documentation routes are rooted at `/docs/`; the asset viewer uses `/${assetViewerRoutePrefix}/` (shown as `/files/` above).
 
 These entries are an opt-out recipe, not package defaults. Add `/${assetViewerRoutePrefix}/` to restore default-locale-only asset pages. For a document source, list its mount (`/docs/claude/` above) to keep the whole source in the primary locale, or list a single section (`/docs/codex/skills/` above) to restrict only that section while the source landing page stays localized.
 

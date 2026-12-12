@@ -111,7 +111,7 @@ zudo-doc が同梱するカラースキームは `Default Light` と `Default Da
 | `--default-mode <mode>` | `light` または `dark`（light-dark モード） | `dark` |
 | `--[no-]respect-system-preference` | OS のカラースキーム設定を尊重 | `true` |
 
-デフォルトで有効な `--respect-system-preference` では、保存済みの選択がない初回訪問時に System が選ばれ、デバイス設定に従います。System に従わない場合も、`defaultMode` はライト/ダークのフォールバックとして維持されます。選択の保存方法と外観メニューについては [Color リファレンス](./color.mdx) を参照してください。
+デフォルトで有効な `--respect-system-preference` では、保存済みの選択がない初回訪問時に System が選ばれ、デバイス設定に従います。System に従わない場合も、`defaultMode` はライト/ダークのフォールバックとして維持されます。選択の保存方法と外観ダイアログについては [Color リファレンス](./color.mdx) を参照してください。
 
 ### テーマパック
 
@@ -131,7 +131,7 @@ zudo-doc が同梱するカラースキームは `Default Light` と `Default Da
 | `--[no-]claude-skills` | zudo-doc-* Claude Code スキルを同梱（design-system、translate、version-bump） | オフ |
 | `--[no-]claude-skills-writing` | zudo-doc-writing スキルを同梱（AI 支援執筆向けのドキュメント執筆 + ナビゲーション構造ガイド） | オフ |
 | `--[no-]design-token-panel` | スペーシング・フォント・サイズ・カラーの各トークンを編集するタブ型パネル | オフ |
-| `--[no-]theme-pack-switcher` | インストール済みテーマパックを切り替える右下のフライアウト（と一覧ダイアログ） | オフ |
+| `--[no-]theme-pack-switcher` | 外観でテーマパックの切り替えと一覧表示を有効にする | オフ |
 | `--[no-]sidebar-resizer` | ドラッグでサイドバー幅を変更 | オン |
 | `--[no-]sidebar-toggle` | デスクトップサイドバーの表示/非表示 | オン |
 | `--[no-]toc-toggle` | デスクトップ目次の表示/非表示（xl 画面の端のシェブロン） | オン |
@@ -234,7 +234,7 @@ pnpm create zudo-doc my-docs --content-signals search=yes,ai-input=yes,ai-train=
 | `de` | ドイツ語 |
 | `pt` | ポルトガル語 |
 
-`--lang` はルートページ（`/docs/...`）で使用するプライマリロケールを選択します。`--lang en --additional-langs ja,de` のように任意の数の追加ロケールコードを渡せます。それぞれに `src/content/docs-<code>/` ツリーと `/<code>/docs/...` ルートが作成されます。順序は生成される設定と言語切り替えで保持され、ラベルは `JP`/`JA` のような固定値ではなく設定したロケールマップから取得されます。
+`--lang` はルートページ（`/docs/...`）で使用するプライマリロケールを選択します。`--lang en --additional-langs ja,de` のように任意の数の追加ロケールコードを渡せます。それぞれに `src/content/docs-<code>/` ツリーと `/<code>/docs/...` ルートが作成されます。順序は生成される設定と言語切り替えで保持され、言語コードのラベルは各言語の名前、独自のラベルは指定した文字列で表示されます。
 
 `--additional-langs` を省略する、対話 UI で空欄にする、またはプリセットで `additionalLangs` を省略すると単一ロケールのプロジェクトになります。`i18n: true` だけを指定する旧来のプリセットまたは API 呼び出しでは互換推論が残り、プライマリが `en` なら `ja`、それ以外なら `en` が推論されます。明示したロケールコードは小文字化され、パス/URL で安全に使える形式に検証されます。無効なコード、区切り文字、トラバーサル要素、重複、プライマリコードはファイル書き込み前に拒否されます。
 

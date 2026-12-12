@@ -365,7 +365,7 @@ export default defineConfig(
 
 コンパクトメニューのアイコンは常に選択中の設定を表します。Light は太陽、Dark は月、System はモニターです。System を選んだ状態でデバイス設定がライトからダークに変わると、ページのカラースキームは変わりますが、選択アイコンはモニターのままです。`defaultMode` は `"light" | "dark"` のフォールバックです。`respectPrefersColorScheme: false` にすると、保存済みの選択がない初回訪問時にこの値が使われます。利用者は System を明示的に選ぶこともでき、その場合はデバイス設定に従います。
 
-ライト／ダークの外観メニューなしで1つの固定スキームを使うには、`colorMode: false`を設定します。この場合は`colorScheme`がスキームを選びます：
+ライト／ダークの外観ダイアログなしで1つの固定スキームを使うには、`colorMode: false`を設定します。この場合は`colorScheme`がスキームを選びます：
 
 ```ts title="zfb.config.ts"
 export default defineConfig(

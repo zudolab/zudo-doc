@@ -1,20 +1,20 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 import { openMobileDrawer } from "./mobile-drawer-helpers";
-
-const TRIGGERS = '[data-zd-theme-menu] > button[aria-haspopup="menu"]';
+import { APPEARANCE_TRIGGERS, appearanceTrigger } from "./theme-helpers";
 
 export interface AppearanceGeometry {
   scrollHeight: number;
   clientHeight: number;
   scrollWidth: number;
   clientWidth: number;
-  menu: { top: number; bottom: number; left: number; right: number; width: number };
+  dialog: { top: number; bottom: number; left: number; right: number; width: number };
   trigger: { top: number; bottom: number; width: number; height: number };
   viewport: { width: number; height: number };
   rowHeights: number[];
-  rowsInsideMenu: boolean;
-  systemPartsOverlap: boolean;
+  rowsInsideDialog: boolean;
+  horizontalSegments: boolean;
+  segmentsFit: boolean;
   deviceStatus: string;
   documentOverflowsX: boolean;
 }
@@ -52,44 +52,44 @@ export function readScrollState(page: Page): Promise<ScrollState> {
  * drawer's sidebar-footer instance (opening the drawer first).
  */
 export async function visibleAppearanceTrigger(page: Page): Promise<Locator> {
-  const header = page.locator(`header .ml-auto ${TRIGGERS}`).first();
+  const header = appearanceTrigger(page);
   if (await header.isVisible() && await header.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
   })) return header;
   await openMobileDrawer(page);
-  const drawerTrigger = page.locator(`[data-zd-mobile-sidebar] ${TRIGGERS}`);
+  const drawerTrigger = page.locator(`[data-zd-mobile-sidebar] ${APPEARANCE_TRIGGERS}`);
   await drawerTrigger.scrollIntoViewIfNeeded();
   return drawerTrigger;
 }
 
-export async function measureAppearanceMenu(menu: Locator, trigger: Locator): Promise<AppearanceGeometry> {
+export async function measureAppearanceDialog(dialog: Locator, trigger: Locator): Promise<AppearanceGeometry> {
   const triggerBox = await trigger.boundingBox();
   expect(triggerBox).not.toBeNull();
-  const geometry = await menu.evaluate((el) => {
+  const geometry = await dialog.evaluate((el) => {
     const rect = el.getBoundingClientRect();
-    const rows = [...el.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    const rows = [...el.querySelectorAll<HTMLElement>('[role="radio"]')];
     const inside = rows.every((row) => {
       const r = row.getBoundingClientRect();
       return r.top >= rect.top && r.bottom <= rect.bottom && r.left >= rect.left && r.right <= rect.right;
     });
     const system = rows[2]!;
-    const parts = [...system.querySelectorAll<HTMLElement>(":scope > span")]
-      .map((span) => span.getBoundingClientRect())
-      .filter((r) => r.width > 0);
-    const overlap = parts.some((a, i) => parts.slice(i + 1).some((b) =>
-      a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5));
+    const segments = rows.map((row) => row.getBoundingClientRect());
+    const horizontalSegments = segments.every((r, i) =>
+      r.top === segments[0]!.top && (i === 0 || r.left >= segments[i - 1]!.right));
+    const segmentsFit = rows.every((row) => row.scrollWidth <= row.clientWidth && row.scrollHeight <= row.clientHeight);
     const root = document.documentElement;
     return {
       scrollHeight: el.scrollHeight,
       clientHeight: el.clientHeight,
       scrollWidth: el.scrollWidth,
       clientWidth: el.clientWidth,
-      menu: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
+      dialog: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
       viewport: { width: root.clientWidth, height: root.clientHeight },
       rowHeights: rows.map((row) => row.getBoundingClientRect().height),
-      rowsInsideMenu: inside,
-      systemPartsOverlap: overlap,
+      rowsInsideDialog: inside,
+      horizontalSegments,
+      segmentsFit,
       deviceStatus: system.querySelector("[data-zd-device-mode]")?.textContent ?? "",
       documentOverflowsX: root.scrollWidth > root.clientWidth,
     };
@@ -102,18 +102,24 @@ export async function measureAppearanceMenu(menu: Locator, trigger: Locator): Pr
 
 /** The #4567 acceptance shape: natural fit, inside the viewport, no overlap. */
 export function expectNaturalFit(geometry: AppearanceGeometry, deviceLabel: string): void {
-  expect(geometry.scrollHeight).toBeLessThanOrEqual(geometry.clientHeight);
+  // Landscape phones may need vertical scrolling for the pack description.
+  if (geometry.viewport.height > 320) {
+    expect(geometry.scrollHeight).toBeLessThanOrEqual(geometry.clientHeight);
+  }
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth);
-  expect(geometry.menu.top).toBeGreaterThanOrEqual(0);
-  expect(geometry.menu.left).toBeGreaterThanOrEqual(0);
-  expect(geometry.menu.bottom).toBeLessThanOrEqual(geometry.viewport.height);
-  expect(geometry.menu.right).toBeLessThanOrEqual(geometry.viewport.width);
-  expect(geometry.rowsInsideMenu).toBe(true);
+  expect(geometry.dialog.top).toBeGreaterThanOrEqual(0);
+  expect(geometry.dialog.left).toBeGreaterThanOrEqual(0);
+  expect(geometry.dialog.bottom).toBeLessThanOrEqual(geometry.viewport.height);
+  expect(geometry.dialog.right).toBeLessThanOrEqual(geometry.viewport.width);
+  expect(geometry.rowsInsideDialog).toBe(true);
   expect(geometry.rowHeights).toHaveLength(3);
-  for (const height of geometry.rowHeights) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of geometry.rowHeights) {
+    expect(height).toBeGreaterThanOrEqual(geometry.viewport.width <= 430 ? 44 : 40);
+  }
   expect(geometry.trigger.width).toBe(40);
   expect(geometry.trigger.height).toBe(40);
-  expect(geometry.systemPartsOverlap).toBe(false);
+  expect(geometry.horizontalSegments).toBe(true);
+  expect(geometry.segmentsFit).toBe(true);
   expect(geometry.deviceStatus).toBe(deviceLabel);
   expect(geometry.documentOverflowsX).toBe(false);
 }

@@ -1,11 +1,11 @@
 import { test, expect } from "./fixtures";
 import {
   THEME_STORAGE_KEY,
-  appearanceMenu,
+  appearanceDialog,
   appearanceOption,
   appearanceTrigger,
   appearanceTriggers,
-  openAppearanceMenu,
+  openAppearanceDialog,
   selectThemePreference,
   waitForAllThemePreferences,
   waitForStoredThemePreference,
@@ -15,7 +15,7 @@ import {
 import { spaClick } from "./nav-helpers";
 import {
   expectNaturalFit,
-  measureAppearanceMenu,
+  measureAppearanceDialog,
   readScrollState,
   visibleAppearanceTrigger,
 } from "./appearance-geometry";
@@ -23,7 +23,7 @@ import {
 const HOME = "/";
 const DOC = "/docs/getting-started";
 
-test.describe("Appearance menu", () => {
+test.describe("Appearance dialog", () => {
   // Use the shared `page` fixture so assertNoConsoleErrors() observes the
   // same browser page. addInitScript runs before the first navigation.
   test("hydrates an explicit Light preference even when the device prefers Dark", async ({
@@ -61,7 +61,7 @@ test.describe("Appearance menu", () => {
     assertNoConsoleErrors();
   });
 
-  test("defaults to System, follows live device changes and synchronizes both menu instances", async ({
+  test("defaults to System, follows live device changes and synchronizes both dialog instances", async ({
     page,
     assertNoConsoleErrors,
   }) => {
@@ -72,25 +72,24 @@ test.describe("Appearance menu", () => {
     await waitForAllThemePreferences(page, "system");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-    await openAppearanceMenu(page, trigger);
+    await openAppearanceDialog(page, trigger);
     const selectedSystemOption = appearanceOption(page, "system");
     await expect(selectedSystemOption).toHaveAttribute("aria-checked", "true");
-    await expect(selectedSystemOption).toHaveClass(/bg-accent\/10/);
+    await expect(selectedSystemOption).toHaveClass(/text-accent/);
     const triggerBox = await trigger.boundingBox();
     const optionBox = await selectedSystemOption.boundingBox();
     expect(triggerBox).not.toBeNull();
     expect(optionBox).not.toBeNull();
     expect(triggerBox!.width).toBe(40);
     expect(triggerBox!.height).toBe(40);
-    expect(optionBox!.height).toBeGreaterThanOrEqual(44);
-    // R1-A: no visible footer; the device mode is inline in the System row and
-    // the full helper is the System option's accessible description.
-    await expect(appearanceMenu(page).getByText("Follows device", { exact: false })).toBeHidden();
+    expect(optionBox!.height).toBeGreaterThanOrEqual(40);
+    // Keep the live device status in the accessible description of System.
+    await expect(appearanceDialog(page).getByText("Follows device", { exact: false })).toBeHidden();
     await expect(selectedSystemOption).toHaveAccessibleName("System");
     await expect(selectedSystemOption).toHaveAccessibleDescription("Follows device · currently Dark");
     await expect(selectedSystemOption.locator("[data-zd-device-mode]")).toHaveText("Dark");
     await page.keyboard.press("Escape");
-    await expect(appearanceMenu(page)).toBeHidden();
+    await expect(appearanceDialog(page)).toBeHidden();
     await expect(trigger).toBeFocused();
 
     await page.emulateMedia({ colorScheme: "light" });
@@ -143,20 +142,22 @@ test.describe("Appearance menu", () => {
     const trigger = appearanceTrigger(page);
     await trigger.focus();
     await page.keyboard.press("Enter");
-    await expect(appearanceMenu(page)).toBeVisible();
+    await expect(appearanceDialog(page)).toBeVisible();
     await expect(appearanceOption(page, "system")).toBeFocused();
 
     await page.keyboard.press("Home");
     await expect(appearanceOption(page, "light")).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(appearanceMenu(page)).toBeHidden();
+    await expect(appearanceOption(page, "light")).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(appearanceDialog(page)).toBeHidden();
     await waitForAllThemePreferences(page, "light");
     await waitForStoredThemePreference(page, "light");
 
     await page.keyboard.press("Enter");
-    await expect(appearanceMenu(page)).toBeVisible();
+    await expect(appearanceDialog(page)).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(appearanceMenu(page)).toBeHidden();
+    await expect(appearanceDialog(page)).toBeHidden();
     await expect(trigger).toBeFocused();
   });
 
@@ -176,14 +177,14 @@ test.describe("Appearance menu", () => {
     expect(await spaClick(page, href!)).toBe(true);
     await expect(page).toHaveURL(/getting-started/);
 
-    // Doc chrome includes the sidebar footer menu in addition to the two home menus.
+    // Doc chrome includes the sidebar footer trigger in addition to the two home triggers.
     // Wait for the actual swap, not only the early history URL update.
     await waitForAllThemePreferences(page, "light", 3);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     assertNoConsoleErrors();
   });
 
-  test("keeps the inline device status truthful under a manual preference", async ({
+  test("keeps the device status truthful under a manual preference", async ({
     page,
     assertNoConsoleErrors,
   }) => {
@@ -194,7 +195,7 @@ test.describe("Appearance menu", () => {
     await page.goto(HOME, { waitUntil: "load" });
     await waitForAllThemePreferences(page, "light");
 
-    await openAppearanceMenu(page);
+    await openAppearanceDialog(page);
     const system = appearanceOption(page, "system");
     await expect(appearanceOption(page, "light")).toHaveAttribute("aria-checked", "true");
     await expect(system.locator("[data-zd-device-mode]")).toHaveText("Dark");
@@ -219,24 +220,28 @@ test.describe("Appearance menu", () => {
     const before = await readScrollState(page);
     const trigger = appearanceTrigger(page);
 
-    await openAppearanceMenu(page, trigger);
+    await openAppearanceDialog(page, trigger);
     await expect(appearanceOption(page, "system")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(appearanceOption(page, "light")).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(appearanceMenu(page)).toBeHidden();
+    await expect(appearanceDialog(page)).toBeHidden();
     await expect(trigger).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(appearanceMenu(page)).toBeVisible();
-    await expect(appearanceOption(page, "system")).toBeFocused();
+    await expect(appearanceDialog(page)).toBeVisible();
+    await expect(appearanceOption(page, "light")).toBeFocused();
     await page.keyboard.press("Home");
     await expect(appearanceOption(page, "light")).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(appearanceMenu(page)).toBeHidden();
+    await expect(appearanceOption(page, "light")).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(appearanceDialog(page)).toBeHidden();
     await waitForThemePreference(page, "light");
-    await openAppearanceMenu(page, trigger);
+    await openAppearanceDialog(page, trigger);
     await appearanceOption(page, "system").click();
-    await expect(appearanceMenu(page)).toBeHidden();
+    await expect(appearanceOption(page, "system")).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(appearanceDialog(page)).toBeHidden();
     expect(await readScrollState(page)).toEqual(before);
   });
 
@@ -245,12 +250,12 @@ test.describe("Appearance menu", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto(DOC, { waitUntil: "load" });
     await waitForThemePreference(page, "system");
-    // 200% root text: rem-based rows and the rem-based menu width grow naturally.
+    // 200% root text: rem-based rows and the rem-based dialog width grow naturally.
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     const trigger = await visibleAppearanceTrigger(page);
-    await openAppearanceMenu(page, trigger);
-    const geometry = await measureAppearanceMenu(appearanceMenu(page), trigger);
+    await openAppearanceDialog(page, trigger);
+    const geometry = await measureAppearanceDialog(appearanceDialog(page), trigger);
     expectNaturalFit(geometry, "Dark");
-    expect(geometry.menu.width).toBeGreaterThan(236);
+    expect(geometry.dialog.width).toBeGreaterThan(236);
   });
 });

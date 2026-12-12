@@ -31,6 +31,7 @@ import { computed, getScope, signal, Show, type Component, type Child, type Read
 import { ChevronLeft, ChevronRight, Close } from "../icons/index.js";
 import { hydrationPending } from "../hydration-pending.js";
 import { ThemePackDialog } from "../theme-pack-dialog/index.js";
+import { providePackControls } from "./appearance-controls.js";
 import { applyThemePack } from "./theme-pack-sync.js";
 import {
   connectActivePackSync,
@@ -69,6 +70,7 @@ export interface ThemePackSwitcherProps {
 export interface ThemePackDialogProps {
   /** Whether the dialog is currently open. */
   open: ReadonlySignal<boolean>;
+  returnFocusRef?: Ref<HTMLElement>;
   /** Close callback (Esc / ✕ / backdrop — the dialog's own close paths). */
   onClose: () => void;
   /** The switcher order — also the dialog grid order. */
@@ -158,6 +160,7 @@ export function ThemePackSwitcher({
   const dialogOpen = signal(false);
   const activeSlug = signal(active);
   const launcherRef: Ref<HTMLButtonElement> = { current: null };
+  const galleryTrigger: Ref<HTMLElement> = { current: null };
   const cardRef: Ref<HTMLDivElement> = { current: null };
 
   scope.onActivate(() => connectActivePackSync((slug) => { activeSlug.value = slug; }));
@@ -184,7 +187,18 @@ export function ThemePackSwitcher({
     launcherRef.current?.focus();
   }
 
-  function openDialog(): void {
+  scope.onActivate(() => {
+    if (!order.length) return;
+    return providePackControls({
+      entry,
+      canCycle: order.length > 1,
+      cycle,
+      browse: openDialog,
+    });
+  });
+
+  function openDialog(trigger: HTMLElement | null = launcherRef.current): void {
+    galleryTrigger.current = trigger;
     // The centered dialog replaces the flyout card on screen; closing the
     // card keeps exactly one Escape target active at a time.
     open.value = false;
@@ -217,7 +231,7 @@ export function ThemePackSwitcher({
                 aria-label="Browse all theme packs"
                 title="Browse all theme packs"
                 disabled={ThemePackDialogSlot === null}
-                on:click={openDialog}
+                on:click={() => openDialog()}
                 class={ICON_BUTTON_CLASS}
               >
                 <GridIcon className="h-icon-sm w-icon-sm" />
@@ -287,6 +301,7 @@ export function ThemePackSwitcher({
       {ThemePackDialogSlot !== null ? (
         <ThemePackDialogSlot
           open={dialogOpen}
+          returnFocusRef={galleryTrigger}
           onClose={() => { dialogOpen.value = false; }}
           order={order}
           active={activeSlug.value}

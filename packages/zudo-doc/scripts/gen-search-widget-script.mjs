@@ -214,6 +214,17 @@ export function buildSearchWidgetScript() {
   if (customElements.get("site-search")) return; // guard double-registration
 
   var PAGE_SIZE = 10;
+  var nextId = 0;
+
+  function categoryOf(entry, prefixes) {
+    var id = String(entry.id || "");
+    if (id.startsWith("asset:")) return "assets";
+    var parts = id.split("/");
+    var section = prefixes.has(parts[0]) ? parts[1] : parts[0];
+    if (section === "claude" || section === "codex") return "agents";
+    if (section === "blog" || section === "changelog" || section === "components") return section;
+    return "docs";
+  }
 
   // Allowlist-based href sanitizer: only relative paths and http(s) URLs are
   // permitted. Anything else (e.g. javascript:, data:) falls back to "#" so a
@@ -304,6 +315,10 @@ export function buildSearchWidgetScript() {
       this._indexUnavailable = false;
       this._debounce = null;
       this._currentQuery = "";
+      this._resultsId = "zd-search-results-" + ++nextId;
+      this._category = "all";
+      this._activeIndex = -1;
+      this._pointerMove = null;
       this._allResults = [];
       this._shownCount = 0;
       this._shortcut = "";
@@ -323,7 +338,7 @@ export function buildSearchWidgetScript() {
       this._dialogClose = null;
       this._dialogClick = null;
       this._inputHandler = null;
-      this._inputKeydown = null;
+      this._dialogKeydown = null;
       // Delegated click handler on the results container: closing the dialog
       // when a result link is activated (epic #2148). Held so disconnectedCallback
       // can detach it on body swap.
@@ -436,8 +451,12 @@ export function buildSearchWidgetScript() {
       if (this._input && this._inputHandler) {
         this._input.removeEventListener("input", this._inputHandler);
       }
-      if (this._input && this._inputKeydown) {
-        this._input.removeEventListener("keydown", this._inputKeydown);
+      if (this._results && this._pointerMove) {
+        this._results.removeEventListener("pointermove", this._pointerMove);
+        this._pointerMove = null;
+      }
+      if (this._dialog && this._dialogKeydown) {
+        this._dialog.removeEventListener("keydown", this._dialogKeydown);
       }
       if (this._results && this._resultsClickHandler) {
         this._results.removeEventListener("click", this._resultsClickHandler);
@@ -454,7 +473,7 @@ export function buildSearchWidgetScript() {
       this._dialogClose = null;
       this._dialogClick = null;
       this._inputHandler = null;
-      this._inputKeydown = null;
+      this._dialogKeydown = null;
       this._resultsClickHandler = null;
     }
 
@@ -469,6 +488,12 @@ export function buildSearchWidgetScript() {
       this._countWide = this.querySelector("[data-search-count]");
       this._countNarrow = this.querySelector("[data-search-count-narrow]");
       this.applyInputHints();
+      if (this._input && this._results) {
+        this._results.id = this._resultsId;
+        this._input.setAttribute("aria-controls", this._resultsId);
+      }
+      this._categories = Array.from(this.querySelectorAll("[data-search-category]"));
+      this.updateCategories();
 
       if (this._openBtn) {
         // The visible trigger always refreshes so a runtime-regenerated
@@ -485,20 +510,20 @@ export function buildSearchWidgetScript() {
         this._dialog.addEventListener("close", this._dialogClose);
         this._dialogClick = function(e) {
           if (e.target === self._dialog) self.closeDialog();
+          var button = e.target.closest("[data-search-category]");
+          if (!button) return;
+          self._category = button.dataset.searchCategory;
+          self.updateCategories();
+          self.flushSearch();
+          if (e.detail && self._input) self._input.focus({ preventScroll: true });
         };
         this._dialog.addEventListener("click", this._dialogClick);
+        this._dialogKeydown = function(e) { self.handleKeydown(e); };
+        this._dialog.addEventListener("keydown", this._dialogKeydown);
       }
       if (this._input) {
         this._inputHandler = function() { self.handleInput(); };
         this._input.addEventListener("input", this._inputHandler);
-        // type=search clears itself on Escape in Chromium. Keep the query
-        // and close the dialog once, matching the previous type=text contract.
-        this._inputKeydown = function(e) {
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          self.closeDialog();
-        };
-        this._input.addEventListener("keydown", this._inputKeydown);
       }
 
       // Close-on-result-click (epic #2148): result links are created dynamically
@@ -515,6 +540,12 @@ export function buildSearchWidgetScript() {
           }
         };
         this._results.addEventListener("click", this._resultsClickHandler);
+        this._pointerMove = function(e) {
+          if ((!e.movementX && !e.movementY) || self._debounce) return;
+          var link = e.target.closest("article a");
+          if (link) self.selectResult(Number(link.dataset.searchIndex), false);
+        };
+        this._results.addEventListener("pointermove", this._pointerMove);
       }
     }
 
@@ -526,7 +557,7 @@ export function buildSearchWidgetScript() {
       var shortcutDisabled = this.hasAttribute("data-disable-built-in-shortcut");
       if (!shortcutDisabled && this.isPrimarySearch()) {
         this._keydownHandler = function(e) {
-          if (!self.isPrimarySearch()) return;
+          if (e.isComposing || e.keyCode === 229 || !self.isPrimarySearch()) return;
           if (self.hasAttribute("data-disable-built-in-shortcut")) return;
           if ((e.metaKey || e.ctrlKey) && e.key === "k") {
             e.preventDefault();
@@ -557,8 +588,13 @@ export function buildSearchWidgetScript() {
           || self._input !== self.querySelector("[data-search-input]")
           || self._results !== self.querySelector("[data-search-results]");
         if (replaced) {
+          self.readStatusStrings();
           self.wireChildren();
           self.applyShortcutLabel();
+          if (self._results && self.querySelector("[data-search-placeholder]")) {
+            self._placeholderHtml = self._results.innerHTML;
+          }
+          self.flushSearch();
         }
         if (self._dialog && self._dialog.open) self.closeDialog();
         var kbdEl2 = self.querySelector("[data-kbd-shortcut]");
@@ -626,7 +662,86 @@ export function buildSearchWidgetScript() {
       this.releaseScrollLock();
     }
 
+    updateCategories() {
+      var available = this._entries && new Set(this._entries.map(function(entry) {
+        return entry._category;
+      }));
+      if (available) {
+        available.add("all");
+        if (available.has("components")) available.add("docs");
+        if (!available.has(this._category)) this._category = "all";
+      }
+      for (var button of this._categories) {
+        var id = button.dataset.searchCategory;
+        button.hidden = !!available && !available.has(id);
+        button.setAttribute("aria-pressed", String(id === this._category));
+      }
+    }
+
+    flushSearch() {
+      if (this._debounce) clearTimeout(this._debounce);
+      this._debounce = null;
+      this.search();
+    }
+
+    selectResult(index, scroll) {
+      if (!this._results || !this._input) return;
+      if (index >= 0 && index === this._activeIndex && !scroll) return;
+      var previous = this._results.querySelector("a[aria-current]");
+      if (previous) previous.removeAttribute("aria-current");
+      this._activeIndex = index;
+      if (index < 0) {
+        this._input.removeAttribute("aria-activedescendant");
+        this._results.scrollTop = 0;
+        return;
+      }
+      var link = this._results.children[index].querySelector("a");
+      link.setAttribute("aria-current", "true");
+      this._input.setAttribute("aria-activedescendant", link.id);
+      if (scroll) link.scrollIntoView({ block: "nearest" });
+    }
+
+    handleKeydown(e) {
+      if (e.isComposing || e.keyCode === 229 || e.altKey || e.metaKey || e.ctrlKey) return;
+      // Chromium clears type=search on Escape unless we cancel the default.
+      if (e.key === "Escape") {
+        e.preventDefault();
+        this.closeDialog();
+        return;
+      }
+      var category = e.target.closest("[data-search-category]");
+      if (category && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        var buttons = this._categories.filter(function(button) { return !button.hidden; });
+        var offset = e.key === "ArrowRight" ? 1 : -1;
+        var target = buttons[(buttons.indexOf(category) + offset + buttons.length) % buttons.length];
+        target.focus();
+        target.click();
+        return;
+      }
+      if (!this._input || !this._results) return;
+      var result = e.target.closest("article a");
+      if (!category && !result && e.target !== this._input) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" &&
+          !(e.key === "Enter" && e.target === this._input)) return;
+      if (this._debounce || this._currentQuery !== this._input.value.trim()) this.flushSearch();
+      var count = this._allResults.length;
+      if (!count) return;
+      e.preventDefault();
+      if (e.key === "Enter") {
+        this._results.children[Math.max(this._activeIndex, 0)].querySelector("a").click();
+        return;
+      }
+      var current = result ? Number(result.dataset.searchIndex) : this._activeIndex;
+      var down = e.key === "ArrowDown";
+      var next = current < 0 ? (down ? 0 : count - 1) : (current + (down ? 1 : -1) + count) % count;
+      while (this._shownCount <= next) this.loadMore();
+      this._input.focus({ preventScroll: true });
+      this.selectResult(next, true);
+    }
+
     handleInput() {
+      this.selectResult(-1);
       var self = this;
       if (this._debounce) clearTimeout(this._debounce);
       this._debounce = setTimeout(function() {
@@ -643,6 +758,7 @@ export function buildSearchWidgetScript() {
 
     refreshIndex() {
       if (!this.isConnected) return;
+      this.selectResult(-1);
       this._loadGeneration += 1;
       var generation = this._loadGeneration;
       var wasUnavailable = this._indexUnavailable;
@@ -678,6 +794,9 @@ export function buildSearchWidgetScript() {
           if (!self.isConnected || generation !== self._loadGeneration) return;
           self._entries = Array.isArray(data) ? data : (data && data.entries) || [];
           prepareLc(self._entries);
+          var prefixes = new Set((self.dataset.searchLocales || "").split(" ").filter(Boolean));
+          for (var entry of self._entries) entry._category = categoryOf(entry, prefixes);
+          self.updateCategories();
           self._loading = false;
           self._abort = null;
           // Clear the unavailable flag BEFORE re-running search so a successful
@@ -700,10 +819,11 @@ export function buildSearchWidgetScript() {
     }
 
     search() {
+      this.selectResult(-1);
       var query = this._input ? this._input.value.trim() : "";
       this._currentQuery = query;
 
-      if (!query) {
+      if (!query && !this._indexUnavailable) {
         this.teardownSentinel();
         this._allResults = [];
         this._shownCount = 0;
@@ -740,6 +860,9 @@ export function buildSearchWidgetScript() {
       var terms = parseTerms(query).map(function(t) { return t.toLowerCase(); });
       var scored = [];
       for (var i = 0; i < this._entries.length; i++) {
+        var category = this._entries[i]._category;
+        if (this._category !== "all" && this._category !== category &&
+            !(this._category === "docs" && category === "components")) continue;
         var s = scoreEntry(this._entries[i], terms);
         if (s > 0) scored.push({ entry: this._entries[i], score: s });
       }
@@ -771,7 +894,7 @@ export function buildSearchWidgetScript() {
         var batch = this._allResults.slice(this._shownCount, this._shownCount + PAGE_SIZE);
         var self = this;
         for (var i = 0; i < batch.length; i++) {
-          var article = self.renderResult(batch[i].entry);
+          var article = self.renderResult(batch[i].entry, this._shownCount + i);
           if (self._sentinel && self._sentinel.parentNode === self._results) {
             self._results.insertBefore(article, self._sentinel);
           } else if (self._results) {
@@ -830,11 +953,13 @@ export function buildSearchWidgetScript() {
       return this._placeholderHtml;
     }
 
-    renderResult(entry) {
+    renderResult(entry, index) {
       var article = document.createElement("article");
       article.className = "-mx-hsp-lg border-b border-muted";
       var link = document.createElement("a");
       link.href = safeHref(entry.url);
+      link.id = this._resultsId + "-" + index;
+      link.dataset.searchIndex = String(index);
       link.className =
         "group block px-hsp-lg py-vsp-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
       var title = document.createElement("span");

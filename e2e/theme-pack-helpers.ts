@@ -7,12 +7,14 @@
  * `packages/zudo-doc/docs/adr/theme-packs.md` (Decisions 3 and 7): the
  * `data-theme-pack` html attribute, the `data-zd-theme-pack-css` link
  * marker, the `zudo-doc-theme-pack` localStorage key, the
- * `theme-pack-changed` window event, and the flyout/dialog's accessible
+ * `theme-pack-changed` window event, and the Appearance and gallery dialogs' accessible
  * names/roles as rendered by `packages/zudo-doc/src/theme-pack-switcher/index.tsx`
  * and `packages/zudo-doc/src/theme-pack-dialog/index.tsx`.
  */
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { appearanceDialog, openAppearanceDialog } from "./theme-helpers";
+import { visibleAppearanceTrigger } from "./appearance-geometry";
 
 export const THEME_PACK_STORAGE_KEY = "zudo-doc-theme-pack";
 export const THEME_PACK_CHANGED_EVENT = "theme-pack-changed";
@@ -25,14 +27,8 @@ export interface ThemePackChangeDetail {
   previous: string;
 }
 
-/** The always-mounted bottom-right launcher button. */
-export function launcherButton(page: Page): Locator {
-  return page.getByRole("button", { name: "Theme pack switcher", exact: true });
-}
-
-/** The flyout card (only present in the DOM while open). */
-export function flyoutCard(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Theme pack switcher", exact: true });
+export function packControls(page: Page): Locator {
+  return appearanceDialog(page).locator("[data-switcher-card]");
 }
 
 export function nextPackButton(page: Page): Locator {
@@ -59,33 +55,15 @@ export function packCard(page: Page, packName: string): Locator {
   return page.getByRole("button", { name: new RegExp(`^Apply ${packName} theme pack`) });
 }
 
-/**
- * Open the flyout via the launcher and wait for the card to mount.
- *
- * The launcher's `onClick` only exists once `ThemePackSwitcher`'s Preact
- * island has actually hydrated. `Island({ when: "load" })` starts hydration
- * eagerly, but the real mount still lands via an async dynamic import — there
- * is no observable DOM difference between "SSR, not yet hydrated" and
- * "hydrated but still closed" for the closed default state, and (unlike the
- * design-token-panel trigger, which has a dedicated pre-hydration click-queue
- * shim) this island has no such fallback. A single click right after
- * `page.goto` can therefore land before the handler is attached and be
- * silently dropped. Retry the click-and-check as a unit via `toPass` — driven
- * by Playwright's own retry schedule, never an arbitrary sleep — so a dropped
- * first click self-heals instead of flaking the test.
- */
-export async function openFlyout(page: Page): Promise<void> {
-  await expect(async () => {
-    await launcherButton(page).click();
-    await expect(flyoutCard(page)).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 10000 });
+export async function openPackControls(page: Page): Promise<void> {
+  const trigger = await visibleAppearanceTrigger(page);
+  await openAppearanceDialog(page, trigger);
+  await expect(packControls(page)).toBeVisible();
 }
 
-/** Close the flyout via Escape (registered while the card is open) and wait
- *  for it to unmount. */
-export async function closeFlyout(page: Page): Promise<void> {
+export async function closePackControls(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
-  await expect(flyoutCard(page)).toBeHidden({ timeout: 5000 });
+  await expect(appearanceDialog(page)).toBeHidden();
 }
 
 /** Poll `<html data-theme-pack>` until it settles on `slug` — the switch

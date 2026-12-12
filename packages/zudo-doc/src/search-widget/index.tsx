@@ -9,6 +9,7 @@
 // Pure SSR — no islands, no client-only imports.
 
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
+import { defaultTranslations } from "../i18n-defaults/index.js";
 import { SEARCH_WIDGET_SCRIPT } from "../search-widget-script/index.js";
 
 export interface SearchWidgetProps {
@@ -32,6 +33,10 @@ export interface SearchWidgetProps {
    * stub — passed as a prop so the package never imports `@/utils/base`.
    */
   base: string;
+  /** Non-default locale segments used in search index IDs. */
+  localePrefixes?: readonly string[];
+  /** Translate the built-in filters and keyboard guide. */
+  translate?: (key: string) => string;
   /**
    * When true, the widget does not register the document-level Cmd/Ctrl+K
    * shortcut. The visible trigger and `openSearch()` still open it.
@@ -63,12 +68,21 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
     noResultsText,
     base,
     disableBuiltInShortcut = false,
+    localePrefixes = [],
+    translate = (key) => defaultTranslations.en?.[key] ?? key,
   } = props;
+  const categories = ["all", "docs", "components", "assets", "changelog", "agents"];
+  const guide = [
+    { keys: ["↑", "↓"], label: translate("search.navigate") },
+    { keys: ["↵"], label: translate("search.open") },
+    { keys: ["Esc"], label: translate("search.close") },
+  ];
 
   return (
     <>
       <site-search
         data-base={base}
+        data-search-locales={localePrefixes.join(" ")}
         data-result-count-template={resultCountTemplate}
         data-search-unavailable={searchUnavailableText}
         data-loading-index={loadingIndexText}
@@ -139,8 +153,9 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
               <input
                 data-search-input
                 type="search"
+                aria-label={placeholderText}
                 placeholder={placeholderText}
-                class="w-full bg-transparent text-body text-fg outline-none placeholder:text-muted"
+                class="min-w-0 w-full bg-transparent text-body text-fg outline-none placeholder:text-muted"
                 autocomplete="off"
                 autocapitalize="off"
                 spellcheck="false"
@@ -155,7 +170,7 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
                 data-close-search
                 type="button"
                 class="shrink-0 text-muted hover:text-fg"
-                aria-label="Close search"
+                aria-label={translate("search.close")}
               >
                 <svg
                   width="20"
@@ -174,6 +189,25 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
               </button>
             </div>
 
+            <div
+              data-search-categories
+              role="group"
+              aria-label={translate("search.filter")}
+              class="flex shrink-0 flex-wrap items-center gap-x-hsp-lg border-b border-muted px-hsp-lg text-small text-muted sm:gap-x-hsp-xl"
+            >
+              {categories.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  data-search-category={id}
+                  aria-pressed={id === "all" ? "true" : "false"}
+                  class="cursor-pointer px-hsp-2xs hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {translate("search." + id)}
+                </button>
+              ))}
+            </div>
+
             {/* Narrow-viewport hit count (below header, hidden on sm+) */}
             <span
               data-search-count-narrow
@@ -184,7 +218,7 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
             {/* ── Results area ──────────────────────────────────────── */}
             {/* aria-live="polite" so screen readers announce result changes */}
             <div
-              class="flex-1 overflow-y-auto px-hsp-lg pb-vsp-md"
+              class="min-h-0 flex-1 overflow-y-auto px-hsp-lg pb-vsp-md"
               data-search-results
               aria-live="polite"
             >
@@ -204,6 +238,21 @@ export function SearchWidget(props: SearchWidgetProps): JSX.Element {
                   {shortcutHint}
                 </p>
               </div>
+            </div>
+            <div
+              data-search-guide
+              class="flex shrink-0 flex-wrap items-center gap-hsp-sm border-t border-muted px-hsp-md py-vsp-xs text-caption text-muted sm:gap-hsp-lg sm:px-hsp-lg"
+            >
+              {guide.map(({ keys, label }) => (
+                <span key={label} class="flex items-center gap-hsp-xs">
+                  {keys.map((key) => (
+                    <kbd key={key} class="rounded border border-muted bg-bg px-hsp-xs text-fg">
+                      {key}
+                    </kbd>
+                  ))}
+                  {label}
+                </span>
+              ))}
             </div>
           </div>
         </dialog>

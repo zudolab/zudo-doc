@@ -183,3 +183,25 @@ describe("createBuildFrontmatterPreviewEntries", () => {
     });
   });
 });
+
+describe("article frontmatter preview", () => {
+  const data = { title: "Public", sidebar_position: 2, privateField: "sensitive" };
+  const config = { defaultIgnoreKeys: DEFAULT_IGNORE_KEYS, articleKeys: ["title", "sidebar_position"] };
+
+  it("keeps author-defined inline rendering independent from the dialog", () => {
+    const preview = createBuildFrontmatterPreviewEntries({ ...config, frontmatterPreview: {} });
+    expect(preview(data)).toEqual([["privateField", "sensitive"]]);
+    expect(preview(data, "article")).toEqual([["title", "Public"], ["sidebar_position", 2]]);
+  });
+
+  it("requires host opt-in and honors disabled previews and explicit exclusions", () => {
+    expect(createBuildFrontmatterPreviewEntries({
+      defaultIgnoreKeys: [], frontmatterPreview: {},
+    })(data, "article")).toEqual([]);
+    for (const frontmatterPreview of [false, undefined, { ignoreKeys: ["title", "sidebar_position"] },
+      { extraIgnoreKeys: ["sidebar_position", "title"] }] as const) {
+      const preview = createBuildFrontmatterPreviewEntries({ ...config, frontmatterPreview });
+      expect(preview(data, "article")).toEqual([]);
+    }
+  });
+});

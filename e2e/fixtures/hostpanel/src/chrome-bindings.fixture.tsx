@@ -60,6 +60,7 @@ import { MediaProbe } from "./host-panel/media-probe-island.js";
 const buildFrontmatterPreviewEntries = createBuildFrontmatterPreviewEntries({
   frontmatterPreview: settings.frontmatterPreview,
   defaultIgnoreKeys: defaultFrontmatterPreviewIgnoreKeys,
+  articleKeys: ["title", "description", "sidebar_position"],
 });
 
 // ---------------------------------------------------------------------------

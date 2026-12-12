@@ -4,9 +4,9 @@ import { spaClick } from "./nav-helpers";
 import {
   THEME_PACK_LINK_SELECTOR,
   THEME_PACK_LINK_LOADING_SELECTOR,
-  closeFlyout,
+  closePackControls,
   nextPackButton,
-  openFlyout,
+  openPackControls,
   waitForActivePack,
 } from "./theme-pack-helpers";
 
@@ -93,10 +93,10 @@ test.describe("Theme-pack SPA-nav flash (#3136 / #3138)", () => {
     page,
   }) => {
     await page.goto(DOC_PAGE, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
     await nextPackButton(page).click();
     await waitForActivePack(page, "foundry");
-    await closeFlyout(page);
+    await closePackControls(page);
 
     // Precondition: the zero-flash guarantee assumes a committed link
     // already exists — start from a clean, settled state (no in-flight

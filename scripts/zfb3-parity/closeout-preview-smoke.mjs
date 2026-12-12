@@ -43,7 +43,7 @@ const T = 20_000;
   const { context, page } = await newPage({ width: 1280, height: 800 });
   await page.goto(`${BASE}/docs/getting-started/`, { waitUntil: "load" });
   await check("theme toggle: dark then light changes html color scheme", async () => {
-    const trigger = page.locator('header [data-zd-theme-menu] > button[aria-haspopup="menu"]:visible').first();
+    const trigger = page.locator('header [data-zd-theme-menu] > button[aria-haspopup="dialog"]:visible').first();
     await trigger.waitFor({ state: "visible", timeout: T });
     const read = () => page.evaluate(() => ({
       dataTheme: document.documentElement.dataset.theme ?? null,
@@ -52,9 +52,11 @@ const T = 20_000;
     }));
     const pick = async (label) => {
       await trigger.click();
-      const menu = page.getByRole("menu", { name: "Appearance", exact: true });
+      const menu = page.getByRole("dialog", { name: "Appearance", exact: true });
       await menu.waitFor({ state: "visible", timeout: T });
-      await menu.getByRole("menuitemradio", { name: label, exact: true }).click();
+      await menu.getByRole("radio", { name: label, exact: true }).click();
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "hidden", timeout: T });
       await page.waitForFunction(
         (l) => [...document.querySelectorAll('header [data-zd-theme-menu] > button')].some((b) => b.getAttribute("aria-label") === `Appearance: ${l}`),
         label, { timeout: T });
@@ -162,7 +164,7 @@ const T = 20_000;
   await context.close();
 }
 
-// Mobile drawer (+ appearance menu inside it)
+// Mobile drawer (+ Appearance dialog)
 {
   const { context, page } = await newPage({ width: 390, height: 844 });
   await page.goto(`${BASE}/docs/getting-started/`, { waitUntil: "load" });
@@ -180,10 +182,10 @@ const T = 20_000;
     await drawer.waitFor({ state: "visible", timeout: T });
     return "drawer open";
   });
-  await check("mobile menu: appearance menu opens inside drawer within viewport", async () => {
-    const trigger = page.locator('[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="menu"]');
+  await check("mobile menu: Appearance dialog opens from drawer within viewport", async () => {
+    const trigger = page.locator('[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="dialog"]');
     await trigger.click({ timeout: T });
-    const menu = page.getByRole("menu", { name: "Appearance", exact: true });
+    const menu = page.getByRole("dialog", { name: "Appearance", exact: true });
     await menu.waitFor({ state: "visible", timeout: T });
     const rect = await menu.evaluate((el) => el.getBoundingClientRect().toJSON());
     assert(rect.left >= 0 && rect.right <= 390, `menu outside viewport ${rect.left}..${rect.right}`);

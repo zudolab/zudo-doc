@@ -29,7 +29,7 @@ import { createDocPageShell } from "../doc-page-shell/index.js";
 import type { CopyMarkdownSource } from "../copy-markdown/index.js";
 import { createDocContentHeader } from "../doc-content-header/index.js";
 import { createDocMetainfoArea } from "../doc-metainfo-area/index.js";
-import { createDocHistoryArea } from "../doc-history-area/index.js";
+import { createDocHistoryArea, createResolveDocUtilities, DocHistoryBoundary, type DocHistoryAreaProps } from "../doc-history-area/index.js";
 import {
   deriveMdxComponents,
   deriveInlineVersionSwitcher,
@@ -168,6 +168,7 @@ export interface DocPageRendererDeps {
     isFallback?: boolean;
     version?: string;
     copyMarkdownSource?: CopyMarkdownSource;
+    utilities?: ReturnType<ReturnType<typeof createResolveDocUtilities>>;
   }) => JSX.Element;
   /**
    * The `DocMetainfoArea` component (host-side factory result).
@@ -231,6 +232,7 @@ export function createRenderDocPage<S extends Settings = Settings>(
   ) as DocPageRendererDeps["DocContentHeader"];
   const DocMetainfoArea = createDocMetainfoArea(ctx);
   const DocHistoryArea = createDocHistoryArea(ctx);
+  const resolveUtilities = createResolveDocUtilities(ctx);
 
   function renderDocPage(
     props: DocPageBaseProps,
@@ -352,6 +354,22 @@ export function createRenderDocPage<S extends Settings = Settings>(
         ? { artifactUrl: agentMarkdownUrl, pageUrl: canonical ?? currentPath }
         : undefined;
 
+    // Versioned and generated entries have no corresponding source in the latest tree.
+    const historyProps: DocHistoryAreaProps | undefined =
+      !version && opts.docHistoryContentDir !== undefined && props.kind === "entry" &&
+      !entryData?.unlisted && !entryData?.generated
+        ? {
+            slug, locale, entrySlug: props.entry.id,
+            sourceFileExt: props.entry.format === "mdx" ? ".mdx" : props.entry.format === "md" ? ".md" : undefined,
+            contentDir: opts.docHistoryContentDir,
+            isFallback,
+          }
+        : undefined;
+    // An independently supplied history component still owns its original trigger.
+    const consolidate = copyMarkdownSource && (
+      ctx.hostBindings.DocHistory === DocHistoryBoundary || ctx.settings.docHistoryUi === false
+    );
+
     // hreflang alternates: latest entry pages only (the route-enumerator
     // returns [] for fallback and single-locale pages); nothing without siteUrl.
     const localeAlternates =
@@ -417,40 +435,14 @@ export function createRenderDocPage<S extends Settings = Settings>(
               isFallback={isFallback}
               version={version?.slug}
               copyMarkdownSource={copyMarkdownSource}
+              utilities={consolidate && historyProps ? resolveUtilities(historyProps) : undefined}
             />
           ) : undefined
         }
         contentSlot={
           ContentComponent ? <ContentComponent components={components} /> : undefined
         }
-        docHistorySlot={
-          // #1916 #5: doc-history hidden on versioned pages until versioned
-          // history is supported.
-          !version &&
-          opts.docHistoryContentDir !== undefined &&
-          props.kind === "entry" &&
-          !(props.entry.data as Record<string, unknown>).unlisted &&
-          // docSources pages: the history and view-source link of the derived
-          // MDX file would point at a gitignored build artifact, not the source.
-          !(props.entry.data as Record<string, unknown>).generated ? (
-            <DocHistoryArea
-              slug={slug}
-              locale={locale}
-              entrySlug={props.entry.id}
-              // The entry's authored format; a present doc-history manifest
-              // still owns the view-source extension (#4708).
-              sourceFileExt={
-                props.entry.format === "mdx"
-                  ? ".mdx"
-                  : props.entry.format === "md"
-                    ? ".md"
-                    : undefined
-              }
-              contentDir={opts.docHistoryContentDir}
-              isFallback={isFallback}
-            />
-          ) : null
-        }
+        docHistorySlot={historyProps && !consolidate ? <DocHistoryArea {...historyProps} /> : null}
       />
     );
   }

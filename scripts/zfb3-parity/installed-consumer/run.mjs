@@ -148,18 +148,20 @@ async function navigate(page, selector) {
   return page.evaluate(() => (window.__marker === true ? "client swap (zfb:after-swap, same document)" : "full document navigation"));
 }
 
-const appearanceTrigger = (page) => page.locator('header [data-zd-theme-menu] > button[aria-haspopup="menu"]:visible').first();
+const appearanceTrigger = (page) => page.locator('header [data-zd-theme-menu] > button[aria-haspopup="dialog"]:visible').first();
 async function pickTheme(page, label) {
   const trigger = appearanceTrigger(page);
   await trigger.waitFor({ state: "visible", timeout: T });
   await page.waitForFunction(() => {
-    const b = [...document.querySelectorAll('header [data-zd-theme-menu] > button[aria-haspopup="menu"]')].find((e) => e.getBoundingClientRect().width > 0);
+    const b = [...document.querySelectorAll('header [data-zd-theme-menu] > button[aria-haspopup="dialog"]')].find((e) => e.getBoundingClientRect().width > 0);
     return b && b.getAttribute("aria-disabled") !== "true";
   }, null, { timeout: T });
   await trigger.click();
-  const menu = page.getByRole("menu", { name: "Appearance", exact: true });
+  const menu = page.getByRole("dialog", { name: "Appearance", exact: true });
   await menu.waitFor({ state: "visible", timeout: T });
-  await menu.getByRole("menuitemradio", { name: label, exact: true }).click();
+  await menu.getByRole("radio", { name: label, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden", timeout: T });
   await page.waitForFunction((l) => [...document.querySelectorAll("header [data-zd-theme-menu] > button")].some((b) => b.getAttribute("aria-label") === `Appearance: ${l}`), label, { timeout: T });
 }
 const themeState = (page) => page.evaluate(() => ({
@@ -364,18 +366,15 @@ if (mode === "preview") {
       assert(n === 1, `shells=${n}`);
       return `dark-mode ${VAR}=${darkValue}; back to light -> 3rem; shells=1`;
     });
-    const packLauncher = page.getByRole("button", { name: "Theme pack switcher", exact: true });
+    const packLauncher = appearanceTrigger(page);
     await check("DTP: reconfiguration on theme-pack switch hides pack A override, restores it on return", async () => {
       await close();
       assert(await packLauncher.count() === 1, "theme pack launcher missing");
-      const flyout = page.getByRole("dialog", { name: "Theme pack switcher", exact: true });
-      const openFlyout = async () => {
-        for (let i = 0; i < 10 && !(await flyout.isVisible()); i++) { await packLauncher.click(); await page.waitForTimeout(200); }
-        await flyout.waitFor({ state: "visible", timeout: T });
-      };
+      const appearance = page.getByRole("dialog", { name: "Appearance", exact: true });
       const packAttr = () => page.evaluate(() => document.documentElement.getAttribute("data-theme-pack"));
       const startPack = await packAttr();
-      await openFlyout();
+      await packLauncher.click();
+      await appearance.waitFor({ state: "visible", timeout: T });
       await page.getByRole("button", { name: "Next theme pack" }).click();
       await page.waitForFunction((p) => document.documentElement.getAttribute("data-theme-pack") !== p, startPack, { timeout: T });
       const other = await packAttr();

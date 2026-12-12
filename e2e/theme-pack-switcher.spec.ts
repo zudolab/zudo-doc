@@ -3,6 +3,10 @@ import { test, expect } from "./fixtures";
 import { spaClick } from "./nav-helpers";
 import {
   THEME_STORAGE_KEY,
+  appearanceDialog,
+  appearanceOption,
+  appearanceTrigger,
+  waitForStoredThemePreference,
   selectThemePreference,
   waitForThemePreference,
 } from "./theme-helpers";
@@ -10,12 +14,11 @@ import {
   THEME_PACK_LINK_SELECTOR,
   THEME_PACK_LINK_LOADING_SELECTOR,
   browseAllButton,
-  closeFlyout,
+  closePackControls,
   dialogLocator,
-  flyoutCard,
-  launcherButton,
+  packControls,
   nextPackButton,
-  openFlyout,
+  openPackControls,
   packCard,
   prevPackButton,
   readActivePack,
@@ -27,7 +30,7 @@ import {
 
 /**
  * E2E coverage for the theme-pack switcher UI (epic Theme Core #2812,
- * sub-issue #2826) — the flyout (`theme-pack-switcher/index.tsx`) and the
+ * sub-issue #2826) — the Appearance dialog (`theme-toggle/index.tsx`) and the
  * browse-all dialog (`theme-pack-dialog/index.tsx`), routed to the `theme`
  * fixture (port 4502, `themePackSwitcher: true`) via the `theme*` filename
  * prefix (testMatch convention, see e2e/CLAUDE.md).
@@ -137,10 +140,8 @@ async function isFontFaceLoaded(page: Page, family: string): Promise<boolean> {
   }, family);
 }
 
-/** The open card's rendered width in px (`data-switcher-card`'s
- *  `w-[360px] max-w-[calc(100vw-2rem)]` — #3116). */
 async function cardWidthPx(page: Page): Promise<number> {
-  const box = await flyoutCard(page).boundingBox();
+  const box = await appearanceDialog(page).boundingBox();
   expect(box).not.toBeNull();
   return (box as { x: number; y: number; width: number; height: number }).width;
 }
@@ -154,11 +155,7 @@ async function cardWidthPx(page: Page): Promise<number> {
  * rect per line fragment of the text it spans.
  */
 async function descriptionLineCount(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const description = document.querySelector(
-      "[data-switcher-card] p.text-caption.text-muted",
-    );
-    if (description === null) return 0;
+  return packControls(page).locator("p").evaluate((description) => {
     const range = document.createRange();
     range.selectNodeContents(description);
     return range.getClientRects().length;
@@ -234,24 +231,30 @@ test.describe("Theme pack switcher", () => {
     ]);
   });
 
-  test("opens the flyout showing the active pack name and moves focus into it; Escape closes it and returns focus to the launcher", async ({
+  test("Appearance shows the active pack and focuses the selected scheme; Escape restores trigger focus", async ({
     page,
   }) => {
     await page.goto(HOME, { waitUntil: "load" });
 
-    await openFlyout(page);
-    await expect(flyoutCard(page)).toBeFocused();
-    await expect(flyoutCard(page)).toContainText("Classic");
+    await openPackControls(page);
+    await expect(appearanceOption(page, "system")).toBeFocused();
+    await expect(packControls(page)).toContainText("Classic");
+    const swatches = packControls(page).locator(".zd-appearance-swatches > span");
+    await expect(swatches).toHaveCount(3);
+    for (const swatch of await swatches.all()) await expect(swatch).toBeVisible();
+    const colors = await swatches.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+    expect(new Set(colors).size).toBe(3);
 
-    await closeFlyout(page);
-    await expect(launcherButton(page)).toBeFocused();
+    await closePackControls(page);
+    await expect(appearanceTrigger(page)).toBeFocused();
+    await expect(page.locator("[data-switcher-launcher]")).toBeHidden();
   });
 
   test("Next applies the next pack and Prev cycles back — attribute, stylesheet link, localStorage, and the theme-pack-changed event all commit", async ({
     page,
   }) => {
     await page.goto(HOME, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
 
     await armThemePackChangeCapture(page);
     await nextPackButton(page).click();
@@ -265,7 +268,7 @@ test.describe("Theme pack switcher", () => {
     );
     await expect(page.locator(THEME_PACK_LINK_LOADING_SELECTOR)).toHaveCount(0);
     expect(await readStoredPack(page)).toBe("foundry");
-    await expect(flyoutCard(page)).toContainText("Foundry");
+    await expect(packControls(page)).toContainText("Foundry");
 
     // ADR Decision 5 acceptance check: the pack's declared `fonts.loaded`
     // face ("Inter", per `theme-packs/foundry/meta.json`) must actually load
@@ -279,7 +282,7 @@ test.describe("Theme pack switcher", () => {
     expect(await readThemePackChangeDetail(page)).toEqual({ pack: "classic", previous: "foundry" });
     await expect(page.locator(THEME_PACK_LINK_SELECTOR)).toHaveCount(0);
     expect(await readStoredPack(page)).toBe("classic");
-    await expect(flyoutCard(page)).toContainText("Classic");
+    await expect(packControls(page)).toContainText("Classic");
   });
 
   test("Next cycles through the ENTIRE current pack list in order and wraps back to default; Prev walks the same list backward", async ({
@@ -288,7 +291,7 @@ test.describe("Theme pack switcher", () => {
     test.slow();
     await page.goto(HOME, { waitUntil: "load" });
     await waitForActivePack(page, "classic");
-    await openFlyout(page);
+    await openPackControls(page);
 
     // Forward: default -> foundry -> ... -> solar -> (wrap) -> default.
     for (const slug of [...FULL_PACK_CYCLE.slice(1), "classic"]) {
@@ -308,17 +311,16 @@ test.describe("Theme pack switcher", () => {
     expect(await readActivePack(page)).toBe("classic");
   });
 
-  test("browse-all dialog: selecting a card applies the pack immediately and the dialog stays open; Escape restores focus to the launcher", async ({
+  test("browse-all dialog: selecting a card applies the pack immediately and the dialog stays open; Escape restores focus to Appearance", async ({
     page,
   }) => {
     await page.goto(HOME, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
 
     await browseAllButton(page).click();
     await expect(dialogLocator(page)).toBeVisible();
-    // The flyout card is replaced on screen by the dialog (single Escape
-    // target at a time — ADR Decision 7 "Switcher data flow").
-    await expect(flyoutCard(page)).toBeHidden();
+    // The gallery replaces Appearance so only one dialog owns Escape.
+    await expect(packControls(page)).toBeHidden();
 
     const foundryCard = packCard(page, "Foundry");
     // Playwright's own retry covers the lazy `theme-packs/index.json` fetch —
@@ -338,14 +340,33 @@ test.describe("Theme pack switcher", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialogLocator(page)).toBeHidden();
-    await expect(launcherButton(page)).toBeFocused();
+    await expect(appearanceTrigger(page)).toBeFocused();
+  });
+
+  test("repeated gallery visits preserve the selected color scheme and restore focus", async ({ page }) => {
+    await page.goto(HOME, { waitUntil: "load" });
+    await selectThemePreference(page, "dark");
+    for (const [pack, slug] of [["Foundry", "foundry"], ["Classic", "classic"]] as const) {
+      await openPackControls(page);
+      await expect(appearanceOption(page, "dark")).toBeChecked();
+      await browseAllButton(page).click();
+      await expect(dialogLocator(page)).toBeVisible();
+      await expect(appearanceDialog(page)).toBeHidden();
+      await packCard(page, pack).click();
+      await waitForActivePack(page, slug);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await waitForStoredThemePreference(page, "dark");
+      await page.keyboard.press("Escape");
+      await expect(dialogLocator(page)).toBeHidden();
+      await expect(appearanceTrigger(page)).toBeFocused();
+    }
   });
 
   test("the active pack persists across a hard reload (bootstrap re-applies pre-paint from localStorage)", async ({
     page,
   }) => {
     await page.goto(HOME, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
     await nextPackButton(page).click();
     await waitForActivePack(page, "foundry");
 
@@ -362,10 +383,10 @@ test.describe("Theme pack switcher", () => {
 
   test("the active pack persists across an SPA navigation", async ({ page }) => {
     await page.goto(HOME, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
     await nextPackButton(page).click();
     await waitForActivePack(page, "foundry");
-    await closeFlyout(page);
+    await closePackControls(page);
 
     const navigated = await spaClick(page, "/docs/getting-started");
     expect(navigated).toBe(true);
@@ -388,28 +409,24 @@ test.describe("Theme pack switcher", () => {
     await assertAppearanceIndependentOfPack(page, "classic");
     expect(await readStoredPack(page)).toBeNull();
 
-    await openFlyout(page);
+    await openPackControls(page);
     await nextPackButton(page).click();
     await waitForActivePack(page, "foundry");
-    await closeFlyout(page);
+    await closePackControls(page);
 
     await assertAppearanceIndependentOfPack(page, "foundry");
     expect(await readStoredPack(page)).toBe("foundry");
   });
 
-  test("a long-description pack (Tidepool) keeps the open card at the fixed 360px width and wraps its description across multiple lines (#3116)", async ({
+  test("a long-description pack (Tidepool) keeps Appearance at 26.5rem and wraps its description across multiple lines (#3116)", async ({
     page,
   }) => {
     await page.goto(HOME, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
 
-    // Apply via the browse-all dialog rather than cycling Prev/Next all the
-    // way around — Tidepool sits last in this fixture's pinned cycle order
-    // (see FULL_PACK_CYCLE above).
     await browseAllButton(page).click();
     await expect(dialogLocator(page)).toBeVisible();
-    // The dialog replaces the flyout card on screen (ADR Decision 7).
-    await expect(flyoutCard(page)).toBeHidden();
+    await expect(packControls(page)).toBeHidden();
 
     const tidepoolCard = packCard(page, "Tidepool");
     await expect(tidepoolCard).toBeVisible({ timeout: 10000 });
@@ -419,44 +436,26 @@ test.describe("Theme pack switcher", () => {
     await page.keyboard.press("Escape");
     await expect(dialogLocator(page)).toBeHidden();
 
-    // Reopen the flyout to measure the card holding the now-applied pack.
-    await openFlyout(page);
-    await expect(flyoutCard(page)).toContainText("Tidepool");
+    // Measure the dialog with the newly applied pack.
+    await openPackControls(page);
+    await expect(packControls(page)).toContainText("Tidepool");
 
     const width = await cardWidthPx(page);
-    expect(Math.abs(width - 360)).toBeLessThanOrEqual(2);
+    expect(Math.abs(width - 424)).toBeLessThanOrEqual(2);
 
-    // Tidepool's meta.json description (packages/zudo-doc/src/theme-packs/
-    // tidepool/meta.json) is a 200+ character sentence — comfortably wider
-    // than the card's ~328px text column (360px card minus 2 * 16px
-    // p-hsp-lg padding) at the 14px text-caption size, so it reliably wraps
-    // without needing to extend this fixture's data.
     expect(await descriptionLineCount(page)).toBeGreaterThan(1);
   });
 
-  test("at a narrow viewport, the open card is clamped by max-w-[calc(100vw-2rem)] instead of holding the fixed 360px width (#3116)", async ({
+  test("at 320px the Appearance dialog leaves a 1rem gutter on both sides (#3116)", async ({
     page,
   }) => {
     const NARROW_VIEWPORT_WIDTH = 320;
     await page.setViewportSize({ width: NARROW_VIEWPORT_WIDTH, height: 700 });
     await page.goto(HOME, { waitUntil: "load" });
-    await openFlyout(page);
+    await openPackControls(page);
 
     const width = await cardWidthPx(page);
 
-    // Well under the fixed 360px width — the clamp is active (the epic's
-    // acceptance line: below ~392px viewport, i.e. 360 + 32, the card can no
-    // longer hold 360px without exceeding calc(100vw - 2rem)).
-    expect(width).toBeLessThan(340);
-    // Matches the calc(100vw - 2rem) formula (2rem = 32px at the unmodified
-    // "classic" pack's root font-size — no pack sets a root font-size override
-    // on this fixture's HOME hard-load state).
-    //
-    // The tolerance MUST stay below 16px: a regression from
-    // calc(100vw - 2rem) to calc(100vw - 1rem) yields 304px here, only 16px
-    // from the expected 288px, so a looser bound would let exactly the
-    // regression this test exists to catch pass. 100vw includes the scrollbar
-    // gutter per spec, so there is no scrollbar effect to absorb.
     const expectedClampedWidth = NARROW_VIEWPORT_WIDTH - 32;
     expect(Math.abs(width - expectedClampedWidth)).toBeLessThanOrEqual(2);
   });

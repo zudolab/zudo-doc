@@ -55,6 +55,7 @@ import { learnNavigation, type UmbrellaNavigation } from "@/lib/learn-navigation
 const buildFrontmatterPreviewEntries = createBuildFrontmatterPreviewEntries({
   frontmatterPreview: settings.frontmatterPreview,
   defaultIgnoreKeys: defaultFrontmatterPreviewIgnoreKeys,
+  articleKeys: ["title", "description", "sidebar_position"],
 });
 
 // ---------------------------------------------------------------------------

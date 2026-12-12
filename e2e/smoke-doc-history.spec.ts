@@ -4,26 +4,26 @@ import { test, expect } from "./fixtures";
  * E2E tests for the DocHistory component.
  *
  * Uses the getting-started page which has 2 git commits in the
- * smoke fixture. The DocHistory component uses client:idle hydration,
- * so it may take a moment to become interactive. History data is
+ * smoke fixture. The article overflow menu opens the same panel. History data is
  * fetched from /doc-history/getting-started.json.
  */
 
 const PAGE = "/docs/getting-started";
 
 test.describe("Doc History: revision panel and diff", () => {
-  test("history trigger button is present", async ({ page }) => {
+  test("history menu item is present", async ({ page }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    // DocHistory uses client:idle, wait for hydration
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
   });
 
   test("clicking trigger opens the history panel", async ({ page }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
 
     await triggerBtn.click();
@@ -41,7 +41,8 @@ test.describe("Doc History: revision panel and diff", () => {
   test("revision list shows 2+ entries after data loads", async ({ page }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
 
     await triggerBtn.click();
@@ -60,7 +61,8 @@ test.describe("Doc History: revision panel and diff", () => {
   }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
 
     await triggerBtn.click();
@@ -85,7 +87,8 @@ test.describe("Doc History: revision panel and diff", () => {
   test("Compare button is present", async ({ page }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
 
     await triggerBtn.click();
@@ -104,7 +107,8 @@ test.describe("Doc History: revision panel and diff", () => {
   test("clicking Compare shows diff viewer with a table", async ({ page }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
 
     await triggerBtn.click();
@@ -128,7 +132,8 @@ test.describe("Doc History: revision panel and diff", () => {
   test("pressing Escape closes the panel", async ({ page }) => {
     await page.goto(PAGE, { waitUntil: "load" });
 
-    const triggerBtn = page.locator('[aria-label="View document history"]');
+    await page.getByRole("button", { name: "More page actions" }).click();
+    const triggerBtn = page.getByRole("menuitem", { name: "Page history" });
     await triggerBtn.waitFor({ state: "visible", timeout: 15_000 });
 
     await triggerBtn.click();
@@ -137,10 +142,13 @@ test.describe("Doc History: revision panel and diff", () => {
     const panel = page.locator('dialog[aria-label="Document revision history"]');
     await expect(panel).toHaveAttribute("open", "", { timeout: 5000 });
 
+    const y = await page.evaluate(() => window.scrollY);
     // Press Escape — native dialog handles this
     await page.keyboard.press("Escape");
 
     // Panel should close (dialog no longer has open attribute)
     await expect(panel).not.toHaveAttribute("open", { timeout: 5000 });
+    await expect(page.getByRole("button", { name: "More page actions" })).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
   });
 });

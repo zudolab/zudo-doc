@@ -16,7 +16,7 @@ type RegistryState = "idle" | "loading" | "loaded" | "error";
 const COLOR_SCHEME_CHANGED_EVENT = "color-scheme-changed";
 const LAUNCHER_SELECTOR = "[data-switcher-launcher]";
 
-export function ThemePackDialog({ open, onClose, order, active, base }: ThemePackDialogProps) {
+export function ThemePackDialog({ open, onClose, order, active, base, returnFocusRef }: ThemePackDialogProps) {
   const scope = getScope();
   const registryState = signal<RegistryState>("idle");
   const packs = signal<ThemePackMeta[] | null>(null);
@@ -34,7 +34,7 @@ export function ThemePackDialog({ open, onClose, order, active, base }: ThemePac
     return () => window.removeEventListener(COLOR_SCHEME_CHANGED_EVENT, sync);
   });
   scope.effect(() => {
-    if (open.value) launcherFocusRef.current = document.querySelector<HTMLElement>(LAUNCHER_SELECTOR);
+    if (!returnFocusRef && open.value) launcherFocusRef.current = document.querySelector<HTMLElement>(LAUNCHER_SELECTOR);
   });
 
   // A close, retry, or island disposal aborts the request. An aborted first
@@ -74,7 +74,7 @@ export function ThemePackDialog({ open, onClose, order, active, base }: ThemePac
     navigateEvent: AFTER_NAVIGATE_EVENT,
     backdropClickClose: true,
     manageFocus: true,
-    returnFocusRef: launcherFocusRef,
+    returnFocusRef: returnFocusRef ?? launcherFocusRef,
   });
 
   return (
