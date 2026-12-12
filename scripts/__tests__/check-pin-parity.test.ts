@@ -61,12 +61,12 @@ describe("conditional Cloudflare MCP scaffold pins", () => {
     "utf-8",
   );
 
-  it("covers the adapter, SDK, and Wrangler in the pin-parity gate", () => {
+  it("covers the adapter, SDK, and Cloudflare CLI in the pin-parity gate", () => {
     expect(PINNED_PACKAGES).toEqual(
       expect.arrayContaining([
         "@takazudo/zfb-adapter-cloudflare",
         "@modelcontextprotocol/sdk",
-        "wrangler",
+        "cf",
       ]),
     );
   });
@@ -81,9 +81,10 @@ describe("conditional Cloudflare MCP scaffold pins", () => {
     expect(readScaffoldPin(scaffoldSrc, "@modelcontextprotocol/sdk")).toBe(
       zudoDocPkg.peerDependencies["@modelcontextprotocol/sdk"],
     );
-    expect(readScaffoldPin(scaffoldSrc, "wrangler")).toBe(
-      rootPkg.devDependencies.wrangler,
+    expect(readScaffoldPin(scaffoldSrc, "cf")).toBe(
+      rootPkg.devDependencies.cf,
     );
+    expect(readScaffoldPin(scaffoldSrc, "wrangler")).toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@ anti-gaming rules, wait-pattern rules) see **`TESTING.md`** at repo root.
 | versioning | 4504 | Version switcher, banners |
 | hostpanel | 4505 | Host-mounted design token panel (`designTokenPanel: false`, package panel off) |
 
-Configured in `playwright.config.ts`. Each fixture's webServer entry runs `zfb preview` against the pre-built `dist/` produced by `setup-fixtures.sh`.
+Configured in `playwright.config.ts`. Each fixture's webServer entry runs `zfb preview` against the pre-built output produced by `setup-fixtures.sh`. Fixtures build with the Cloudflare adapter, so zfb 9 previews the packaged Cloudflare Build Output in `.cloudflare/output/v1/` through Workerd; `setup-fixtures.sh` writes each fixture's `cloudflare.config.ts` and runs `zfb-adapter-cloudflare package --mode preview` after every build, including a fresh-skipped one.
 
 ## Adding Tests
 
@@ -114,7 +114,7 @@ own copy so the doc-route stubs under the copied `pages/` (which all call
 package's empty-object default — this is what makes the smoke fixture's
 doc-history specs work.
 
-All fixtures are pre-built sequentially with `zfb build` (with `SKIP_DOC_HISTORY=1` for non-smoke fixtures) before Playwright runs; the runner then only spawns `zfb preview` per fixture. The smoke fixture also initialises a git repo for doc-history specs (2 commits) and is built with `GEN_DOC_HISTORY=1` so the per-page JSON manifests land in `dist/doc-history/` — the postBuild JSON generation is opt-in for local builds (#1986), so the smoke fixture requests it explicitly.
+All fixtures are pre-built sequentially with `zfb build` (with `SKIP_DOC_HISTORY=1` for non-smoke fixtures) and packaged for the Cloudflare preview before Playwright runs; the runner then only spawns `zfb preview` per fixture. The smoke fixture also initialises a git repo for doc-history specs (2 commits) and is built with `GEN_DOC_HISTORY=1` so the per-page JSON manifests land in `dist/doc-history/` — the postBuild JSON generation is opt-in for local builds (#1986), so the smoke fixture requests it explicitly.
 
 ## Commands
 

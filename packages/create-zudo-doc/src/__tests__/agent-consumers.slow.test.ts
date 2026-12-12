@@ -107,20 +107,22 @@ async function startWorker(project: string, base = "/manual"): Promise<string> {
   workerLog = "";
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
-  worker = spawn("pnpm", ["preview:worker", "--ip", "127.0.0.1", "--port", String(port)], {
-    cwd: project, env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, detached: true, stdio: ["ignore", "pipe", "pipe"],
+  // zfb 9: the MCP preview script packages .cloudflare/output/v1/ and serves
+  // it with the adapter's Workerd preview; trailing flags reach `zfb preview`.
+  worker = spawn("pnpm", ["preview", "--host", "127.0.0.1", "--port", String(port)], {
+    cwd: project, env: process.env, detached: true, stdio: ["ignore", "pipe", "pipe"],
   });
   worker.stdout?.on("data", (chunk: Buffer) => { workerLog += chunk.toString(); });
   worker.stderr?.on("data", (chunk: Buffer) => { workerLog += chunk.toString(); });
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (worker.exitCode !== null) throw new Error(`Wrangler exited early: ${workerLog}`);
+    if (worker.exitCode !== null) throw new Error(`Cloudflare preview exited early: ${workerLog}`);
     try {
       const response = await fetch(`${origin}${base}/agent/v1/manifest.json`);
       if (response.ok) return origin;
     } catch { /* startup */ }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  throw new Error(`Wrangler did not start: ${workerLog}`);
+  throw new Error(`Cloudflare preview did not start: ${workerLog}`);
 }
 
 async function stopWorker(): Promise<void> {
@@ -467,33 +469,34 @@ describe("packed generated agent consumers", () => {
     for (const dependency of ["@modelcontextprotocol/sdk", "@takazudo/zfb-adapter-cloudflare"]) {
       pkg.dependencies[dependency] = referencePkg.dependencies[dependency];
     }
-    pkg.devDependencies.wrangler = referencePkg.devDependencies.wrangler;
+    pkg.devDependencies.cf = referencePkg.devDependencies.cf;
     pkg.scripts = {
       ...originalScripts,
       build: `${originalScripts.build} && node scripts/stage-cloudflare-base.mjs`,
-      "preview:worker": "wrangler dev",
-      deploy: "pnpm build && wrangler deploy",
+      preview: referencePkg.scripts.preview,
+      deploy: referencePkg.scripts.deploy,
     };
     await fs.writeJson(packagePath, pkg, { spaces: 2 });
     await fs.writeFile(configPath, authoredConfig.replace("zudoDoc({",
       'zudoDoc({\n    mcp: true,\n    adapter: "@takazudo/zfb-adapter-cloudflare",'));
     await fs.copy(path.join(reference, "scripts/stage-cloudflare-base.mjs"),
       path.join(project, "scripts/stage-cloudflare-base.mjs"), { overwrite: false, errorOnExist: true });
-    const wrangler = await fs.readJson(path.join(reference, "wrangler.jsonc"));
-    wrangler.name = name;
-    await fs.writeJson(path.join(project, "wrangler.jsonc"), wrangler, { spaces: 2 });
+    const referenceCloudflareConfig = await fs.readFile(path.join(reference, "cloudflare.config.ts"), "utf8");
+    expect(referenceCloudflareConfig).toMatch(/^ {4}name: ".*",$/m);
+    await fs.writeFile(path.join(project, "cloudflare.config.ts"),
+      referenceCloudflareConfig.replace(/^ {4}name: ".*",$/m, `    name: ${JSON.stringify(name)},`));
     // The fixture has untouched scaffold defaults. Its MCP reference also
     // carries the existing sharp and workerd build approvals.
     await fs.copyFile(path.join(reference, "pnpm-workspace.yaml"), buildApprovalsPath);
     const originalIgnore = await fs.readFile(path.join(project, ".gitignore"), "utf8");
-    await fs.writeFile(path.join(project, ".gitignore"), `${originalIgnore}\n.wrangler/\n`);
+    await fs.writeFile(path.join(project, ".gitignore"), `${originalIgnore}\n.cloudflare/\n`);
     installScaffoldedDeps(project, false, { manifestEdited: true });
 
     const installedPackage = await fs.realpath(path.join(project, "node_modules/@takazudo/zudo-doc"));
     expect(installedPackage).toContain("@takazudo+zudo-doc@file+");
 
     // Positive omission control: the adapter build succeeds but prerendered
-    // HTML is flat, so literal Wrangler assets lack the base-prefixed page.
+    // HTML is flat, so literal Cloudflare assets lack the base-prefixed page.
     runOrThrow(`pnpm exec ${originalScripts.build}`, project, { SKIP_DOC_HISTORY: "1" });
     expect(await fs.pathExists(path.join(project, "dist/docs/agent-proof/index.html"))).toBe(true);
     if (base) {
@@ -570,9 +573,10 @@ describe("packed generated agent consumers", () => {
     for (const dependency of ["@modelcontextprotocol/sdk", "@takazudo/zfb-adapter-cloudflare"]) {
       delete pkg.dependencies[dependency];
     }
-    delete pkg.devDependencies.wrangler;
+    delete pkg.devDependencies.cf;
     await fs.writeJson(packagePath, pkg, { spaces: 2 });
-    await fs.remove(path.join(project, "wrangler.jsonc"));
+    await fs.remove(path.join(project, "cloudflare.config.ts"));
+    await fs.remove(path.join(project, ".cloudflare"));
     await fs.remove(path.join(project, "scripts/stage-cloudflare-base.mjs"));
     await fs.writeFile(path.join(project, ".gitignore"), originalIgnore);
     await fs.writeFile(buildApprovalsPath, originalBuildApprovals);
@@ -585,12 +589,12 @@ describe("packed generated agent consumers", () => {
     expect(await fs.readFile(path.join(project, "dist/authored-postbuild.txt"), "utf8")).toBe("preserved");
     expect(await fs.pathExists(path.join(project, "dist/_worker.js"))).toBe(false);
     expect(await fs.pathExists(path.join(project, "dist", base.slice(1), "mcp"))).toBe(false);
-    for (const dependency of ["@modelcontextprotocol/sdk", "@takazudo/zfb-adapter-cloudflare", "wrangler"]) {
+    for (const dependency of ["@modelcontextprotocol/sdk", "@takazudo/zfb-adapter-cloudflare", "cf"]) {
       expect(await fs.pathExists(path.join(project, "node_modules", dependency))).toBe(false);
     }
     expect(await fs.pathExists(path.join(restored.output, "pages",
       `${restored.manifest.documents.find((document: any) => document.title === "Agent Proof").key}.md`))).toBe(true);
-    // Without Wrangler staging, llms files return to the ordinary flat static
+    // Without Cloudflare staging, llms files return to the ordinary flat static
     // layout (llms-txt/emit.ts); their public links still retain the site base.
     const restoredLlms = await fs.readFile(path.join(project, "dist/llms.txt"), "utf8");
     expect(restoredLlms).toBe(originalLlms);

@@ -61,8 +61,8 @@ const FIXTURE_PACKAGE = "@takazudo/zudo-doc";
 
 // External packages emitted by the scaffold: each pin must equal its source
 // in the root dependencies/devDependencies or zudo-doc's optional peer. The
-// adapter, MCP SDK, and Wrangler are emitted only by the explicit Cloudflare
-// MCP preset; the ordinary scaffold remains pure static. @takazudo/zdtp is
+// adapter, MCP SDK, and Cloudflare CLI (`cf`) are emitted only by the explicit
+// Cloudflare MCP preset; the ordinary scaffold remains pure static. @takazudo/zdtp is
 // included here so the scaffold's emitted zdtp pin is parity-checked against
 // root dependencies — same staleness class as #2381 / #2445.
 // Exported (#3456) so scripts/check-scaffold-pin-freshness.mjs can reuse the
@@ -74,7 +74,7 @@ export const PINNED_PACKAGES = [
   "@takazudo/zdtp",
   "@takazudo/zfb-adapter-cloudflare",
   "@modelcontextprotocol/sdk",
-  "wrangler",
+  "cf",
 ];
 
 // Internal packages published from this monorepo: scaffold pin (caret/tilde

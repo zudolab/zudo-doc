@@ -31,7 +31,7 @@ pnpm dev       # zfb dev server on http://localhost:4321
 | `pnpm dev:zfb` | zfb dev server only |
 | `pnpm dev:network` | Dev server bound to `0.0.0.0` for LAN access |
 | `pnpm build` | Static HTML export to `dist/` |
-| `pnpm preview` | Serve the built `dist/` |
+| `pnpm preview` | Package the built `dist/` for Cloudflare and serve it locally |
 | `pnpm check` | Type checking (`zfb check` → `tsc --noEmit`) |
 | `pnpm format` | Format MDX/Markdown content |
 | `pnpm b4push` | Pre-push validation (format, drift, tags, tokens, typecheck, build, links, smoke) |

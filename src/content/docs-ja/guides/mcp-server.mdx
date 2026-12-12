@@ -17,23 +17,23 @@ pnpm create zudo-doc my-docs --mcp --mcp-deploy cloudflare --yes
 cd my-docs
 pnpm install
 pnpm build
-pnpm preview:worker
+pnpm preview
 ```
 
-MCPを選んで`agentExport`を省略すると、自動的に有効になります。`mcpDeploy`の省略時は`"cloudflare"`が選ばれます。生成される`zfb.config.ts`には`agentExport: true`、`mcp: true`、Cloudflareアダプターが入ります。`wrangler.jsonc`、`preview:worker`と`deploy`のスクリプト、任意のMCP SDKとデプロイ用依存パッケージも追加されます。Wranglerの`main`は`./dist/_worker.js`を指します。ルートとSDK対応のバンドル解決はパッケージが提供します。ホスト側のWorkerラッパーや共用サービスは生成されません。通常の`--yes`生成では、これらの機能は有効になりません。
+MCPを選んで`agentExport`を省略すると、自動的に有効になります。`mcpDeploy`の省略時は`"cloudflare"`が選ばれます。生成される`zfb.config.ts`には`agentExport: true`、`mcp: true`、Cloudflareアダプターが入ります。`cloudflare.config.ts`、Cloudflare用の`preview`スクリプトと`deploy`スクリプト、任意のMCP SDKとCloudflare CLI（`cf`）も追加されます。設定のWorker `entrypoint`は`./dist/_worker.js`をインポートします。ルートとSDK対応のバンドル解決はパッケージが提供します。`pnpm preview`は`zfb-adapter-cloudflare package --mode preview`でCloudflare Build Outputを`.cloudflare/output/v1/`に書き出し、続く`zfb preview`がその出力をローカルのWorkerdランタイムで配信します。ホスト側のWorkerラッパーや共用サービスは生成されません。通常の`--yes`生成では、これらの機能は有効になりません。
 
-安定した引用URLのために、`zfb.config.ts`の`siteUrl`を公開サイトのオリジンに設定します。生成されたWrangler設定を確認し、自分のWorker名とルート・ドメインを選んでください。ローカルで検証した後、所有者がデプロイします。
+安定した引用URLのために、`zfb.config.ts`の`siteUrl`を公開サイトのオリジンに設定します。生成された`cloudflare.config.ts`を確認し、自分のWorker名とルート・ドメインを選んでください。ローカルで検証した後、所有者がデプロイします。
 
 ```bash
-wrangler login
+pnpm exec cf auth login
 pnpm deploy
 ```
 
-`pnpm deploy`はビルドしてから`wrangler deploy`を実行します。ChatGPTへの接続登録は行いません。Cloudflareアカウント設定、公開ドメイン、プロバイダーの利用には費用がかかる場合があります。公開エンドポイントにはCloudflare標準のレート制限と不正利用対策を利用してください。
+`pnpm deploy`はビルドし、出力を`--mode production`でパッケージ化してから`cf deploy --prebuilt --mode production`を実行します。ChatGPTへの接続登録は行いません。Cloudflareアカウント設定、公開ドメイン、プロバイダーの利用には費用がかかる場合があります。公開エンドポイントにはCloudflare標準のレート制限と不正利用対策を利用してください。
 
 ## 検証とクライアント接続
 
-`pnpm preview:worker`の実行中に、`<base>/agent/v1/manifest.json`が読めることを確認し、MCPクライアントから`<base>/mcp`に接続します。エンドポイントはセッションを持たないStreamable HTTP POSTを使います。本番環境のGET/HEADは`Allow: POST, OPTIONS`付きの405を返します。ショーケースのプレビューではGET/HEADが静的アセットの404になる場合があります。OPTIONSはCORSプリフライトに応答します。サーバー間クライアントでは`Origin`なしを受け入れ、許可されていない`Origin`がある場合は拒否します。許可されるのはリクエスト自身のオリジンと、`siteUrl`が`http:`または`https:`のURLである場合のそのオリジンです。`docs.example.com:8443`のようにスキームのない`siteUrl`は何も追加しないため、`Origin: null`（サンドボックス化されたiframeや`file:`ページ）は拒否されます。
+`pnpm preview`の実行中に、`<base>/agent/v1/manifest.json`が読めることを確認し、MCPクライアントから`<base>/mcp`に接続します。エンドポイントはセッションを持たないStreamable HTTP POSTを使います。本番環境のGET/HEADは`Allow: POST, OPTIONS`付きの405を返します。ショーケースのプレビューではGET/HEADが静的アセットの404になる場合があります。OPTIONSはCORSプリフライトに応答します。サーバー間クライアントでは`Origin`なしを受け入れ、許可されていない`Origin`がある場合は拒否します。許可されるのはリクエスト自身のオリジンと、`siteUrl`が`http:`または`https:`のURLである場合のそのオリジンです。`docs.example.com:8443`のようにスキームのない`siteUrl`は何も追加しないため、`Origin: null`（サンドボックス化されたiframeや`file:`ページ）は拒否されます。
 
 ChatGPTなどのリモートMCPクライアントには、デプロイ済みのHTTPS URLをカスタムMCP連携として追加します。たとえば`https://docs.example.com/mcp`、`base`が`/manual`なら`https://docs.example.com/manual/mcp`です。接続画面はクライアントごとに異なります。接続後にツールを検出し、具体的な語句で`search`を呼び、返されたIDを`fetch`に渡して、回答が人が読むページのURLを引用することを確認します。実際のChatGPTアカウントでの接続はリポジトリのローカルテストでは未検証です。デプロイ後に確認してください。検証済みの旧プロトコルは2024-11-05のメッセージをセッションなしのPOSTで送る方式です。SSEから始めるクライアントや再開可能なセッションには対応しません。
 
@@ -100,20 +100,20 @@ mkdir -p scripts
 cp -n "$MCP_REFERENCE/scripts/stage-cloudflare-base.mjs" scripts/stage-cloudflare-base.mjs
 ```
 
-後のリリースを使う場合は`6.0.0`をインストール済みバージョンに置き換えます。参照プロジェクトの`package.json`と`wrangler.jsonc`を確認し、ヘルパーだけをコピーして、デプロイ設定は既存プロジェクトに統合します。同じヘルパーパスが存在する場合は上書きせず比較してください。検証が終わるまで参照プロジェクトを残します。これにより、作成済みの設定を置き換えずに、バージョンに合ったビルド処理を入手できます。
+後のリリースを使う場合は`6.0.0`をインストール済みバージョンに置き換えます。参照プロジェクトの`package.json`と`cloudflare.config.ts`を確認し、ヘルパーだけをコピーして、デプロイ設定は既存プロジェクトに統合します。同じヘルパーパスが存在する場合は上書きせず比較してください。検証が終わるまで参照プロジェクトを残します。これにより、作成済みの設定を置き換えずに、バージョンに合ったビルド処理を入手できます。
 
 インストール前に、参照プロジェクトの `pnpm-workspace.yaml` にある `workerd` と `sharp` のビルド許可を既存の設定に追加します。既存の許可は保持してください。pnpm 11 以降は、その許可を `allowBuilds` に書きます。
 
-使用中のリリースに対応する参照プロジェクトからMCP依存関係をインストールします。すでに ZFB 8.3.0 を使用しているプロジェクトでは次のコマンドを実行します。
+使用中のリリースに対応する参照プロジェクトからMCP依存関係をインストールします。すでに ZFB 9.0.1 を使用しているプロジェクトでは次のコマンドを実行します。
 
 ```bash
-pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@8.3.0
-pnpm add -D wrangler@4.172.1
+pnpm add @modelcontextprotocol/sdk@1.32.2 @takazudo/zfb-adapter-cloudflare@9.0.1
+pnpm add -D cf@1.1.0
 ```
 
-Wrangler 4.172.1 は MCP スキャフォールド専用のピンです。MCP を有効にしない Cloudflare プロジェクトには入りません。`@cloudflare/workers-types` 5.20261203.1 はこのリポジトリのワークスペース devDependency であり、生成される `package.json` に書き込まれるピンではありません。アダプターモードの `zfb preview` は Wrangler 4.85.0 を下限として扱い、それより新しい版はテスト済みベースラインを上回るとログして続行します。
+`cf` 1.1.0 は MCP スキャフォールド専用のピンです。MCP を有効にしない Cloudflare プロジェクトには入りません。`@cloudflare/workers-types` 5.20261203.1 はこのリポジトリのワークスペース devDependency であり、生成される `package.json` に書き込まれるピンではありません。ZFB 9 以降、アダプターモードの `zfb preview` は `wrangler dev` を実行せず、Wrangler のバージョン確認もありません。MCP スキャフォールドは Wrangler をインストールしません。
 
-以前のリリースでは、そのリリースの参照プロジェクトに記載されたバージョンを使用します。ZFB 8.3.0 へ更新するときは、`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、Cloudflare アダプターを一緒に更新します。既存の`zudoDoc({ ... })`内で、他の設定を維持して次のフィールドを有効にします。
+以前のリリースでは、そのリリースの参照プロジェクトに記載されたバージョンを使用します。ZFB 9.0.1 へ更新するときは、`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、Cloudflare アダプターを一緒に更新します。既存の`zudoDoc({ ... })`内で、他の設定を維持して次のフィールドを有効にします。
 
 ```ts
 agentExport: true,
@@ -123,23 +123,25 @@ adapter: "@takazudo/zfb-adapter-cloudflare",
 
 `siteUrl`は`https://docs.example.com`のような正規オリジンのままにします。ルート配置では`base`を省略するか`/`にし、サブディレクトリ配置では`base: "/manual"`を維持します。MCPが有効なとき、パッケージは既存バンドル設定を保持しながら、SDKに必要な`module`と`main`の解決フィールドを加えます。
 
-自分のDNSに使えるWorker名を選んで`wrangler.jsonc`を追加または統合します。他の機能で使うバインディングやルートを保持してください。現在の生成済み構成は次の形です。
+自分のDNSに使えるWorker名を選んで`cloudflare.config.ts`を追加または統合します。他の機能で使うバインディングやルートを保持してください。現在の生成済み構成は次の形です。
 
-```json
-{
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "my-docs",
-  "main": "./dist/_worker.js",
-  "compatibility_date": "2024-12-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    "run_worker_first": false
-  }
-}
+```ts
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./dist/_worker.js" with { type: "cf-worker" };
+
+export default defineConfig({
+  worker: {
+    name: "my-docs",
+    entrypoint,
+    compatibilityDate: "2024-12-01",
+    compatibilityFlags: ["nodejs_compat"],
+    env: { ASSETS: bindings.assets() },
+    assets: { notFoundHandling: "404-page", runWorkerFirst: false },
+  },
+});
 ```
+
+以前のMCP設定で作ったWrangler設定（`wrangler.toml`、`wrangler.json`、`wrangler.jsonc`）が残っているプロジェクトは、`pnpm exec cf migrate`で変換できます。その後、上記のようにWorkerの`entrypoint`を`./dist/_worker.js`に向け、他で使っていなければWranglerの設定ファイル、スクリプト、依存関係、`.wrangler/`のignore指定を削除します。
 
 `&& node scripts/stage-cloudflare-base.mjs`を、後処理も含めた**既存のビルドコマンド全体が成功した後**に追加します。たとえば既存の`zfb build && node scripts/postbuild.mjs`は次の形になります。
 
@@ -147,26 +149,26 @@ adapter: "@takazudo/zfb-adapter-cloudflare",
 {
   "scripts": {
     "build": "zfb build && node scripts/postbuild.mjs && node scripts/stage-cloudflare-base.mjs",
-    "preview:worker": "wrangler dev",
-    "deploy": "pnpm build && wrangler deploy"
+    "preview": "zfb-adapter-cloudflare package --mode preview && zfb preview",
+    "deploy": "pnpm build && zfb-adapter-cloudflare package --mode production && cf deploy --prebuilt --mode production"
   }
 }
 ```
 
-`scripts`オブジェクトを置き換えずに統合します。既存のpreviewまたはdeployスクリプトがある場合は保持し、MCPの検証・デプロイには別の名前を選びます。`.gitignore`に`.wrangler/`がなければ追加します。ヘルパーはエクスポート済みマニフェストのbaseを読みます。ルート配置では何も移動せず、`/manual`配置ではプリレンダリング済みページ、llmsファイル、ブラウザーアセットを`dist/manual/`配下に配置してWranglerが提供できるようにします。Workerエントリーは`dist/_worker.js`のままです。移動したり、エクスポートをラップしたりしないでください。
+`scripts`オブジェクトを置き換えずに統合します。Cloudflareアダプターを有効にすると、ZFB 9 の`zfb preview`は常にパッケージ済み出力を配信するため、単純な`zfb preview`スクリプトは上記のように先にパッケージ化する必要があります。既存のdeployスクリプトがある場合は保持し、MCPのデプロイには別の名前を選びます。`.gitignore`に`.cloudflare/`がなければ追加します。ヘルパーはエクスポート済みマニフェストのbaseを読みます。ルート配置では何も移動せず、`/manual`配置ではプリレンダリング済みページ、llmsファイル、ブラウザーアセットを`dist/manual/`配下に配置してCloudflareのアセットとして提供できるようにします。Workerエントリーは`dist/_worker.js`のままです。移動したり、エクスポートをラップしたりしないでください。
 
 以下のllmsパスは`llmsTxt: true`の場合だけ確認します。MCPを有効にしても、この独立したエクスポートは有効になりません。
 
-`pnpm build`と`pnpm preview:worker`を実行します。ルート配置では`/docs/`、`/llms.txt`、`/agent/v1/manifest.json`、`/mcp`を、`/manual`配置では`/manual/docs/`、`/manual/llms.txt`、`/manual/agent/v1/manifest.json`、`/manual/mcp`を確認します。実際のコンテンツページと参照先のJS/CSSを開き、SDKクライアントで`search`/`fetch`を検出し、ENとJAのコンテンツを検索し、返されたIDをfetchして引用用の人間向けURLを開きます。マニフェストのMarkdownと項目URLも確認してください。正規引用URLには公開オリジンとbaseが必要です。ローカルランタイムでは、表示されたオリジンの同じパスで確認できます。この検証が終わってから、前述の手順でデプロイとアカウント接続を行います。
+`pnpm build`と`pnpm preview`を実行します。ルート配置では`/docs/`、`/llms.txt`、`/agent/v1/manifest.json`、`/mcp`を、`/manual`配置では`/manual/docs/`、`/manual/llms.txt`、`/manual/agent/v1/manifest.json`、`/manual/mcp`を確認します。実際のコンテンツページと参照先のJS/CSSを開き、SDKクライアントで`search`/`fetch`を検出し、ENとJAのコンテンツを検索し、返されたIDをfetchして引用用の人間向けURLを開きます。マニフェストのMarkdownと項目URLも確認してください。正規引用URLには公開オリジンとbaseが必要です。ローカルランタイムでは、表示されたオリジンの同じパスで確認できます。この検証が終わってから、前述の手順でデプロイとアカウント接続を行います。
 
 ### MCPを削除して静的エクスポートを残す
 
 `mcp: false`にするかフィールドを削除し、`agentExport: true`と既存のサイト・base・ロケール設定を保持します。Cloudflareアダプター設定は**他の機能で不要な場合だけ**削除します。Cloudflare設定がすべてMCP専用だった場合、完全な静的プロジェクトに戻す手順は次のとおりです。
 
 1. `build`から追加した`&& node scripts/stage-cloudflare-base.mjs`だけを削除し、元のコマンドと後処理を保持します。不要になったヘルパーを削除します。
-2. MCP専用のpreview/deployスクリプトと`wrangler.jsonc`を削除します。共有していた場合はMCP用の追加部分だけを削除します。`.wrangler/`のignore指定は、残るツールが使わない場合だけ削除します。
-3. `pnpm remove @modelcontextprotocol/sdk @takazudo/zfb-adapter-cloudflare wrangler`は、残るすべての機能で使わない依存関係に対してだけ実行します。共有するアダプター、SDK、デプロイツールは保持します。他の機能が必要とするビルド許可は保持します。不要になった場合は、MCP の有効化時に追加した許可を削除します。
-4. `pnpm build`を実行します。完全な静的出力にはMCPルートと`dist/_worker.js`がなく、マニフェスト、項目JSON、ページごとのMarkdownが`dist/<base>/agent/v1/`配下に残ることを確認します。有効なllmsファイルは`dist/llms.txt`と`dist/<locale>/llms.txt`に戻り、リンクには正規オリジンとbaseが保持されます。静的ページ、llmsファイル、ブラウザーアセットには、静的ホストの通常のbase配置方式を使います。削除したヘルパーはWrangler専用です。既存の静的ホスト公開手順で再ビルドした出力を公開し、古いWorkerデプロイを置き換えてエンドポイントを公開しなくします。
+2. `preview`を`zfb preview`に戻し、MCP専用のdeployスクリプトと`cloudflare.config.ts`を削除して、生成された`.cloudflare/`ディレクトリも削除します。共有していた場合はMCP用の追加部分だけを削除します。`.cloudflare/`のignore指定は、残るツールが使わない場合だけ削除します。
+3. `pnpm remove @modelcontextprotocol/sdk @takazudo/zfb-adapter-cloudflare cf`は、残るすべての機能で使わない依存関係に対してだけ実行します。共有するアダプター、SDK、デプロイツールは保持します。他の機能が必要とするビルド許可は保持します。不要になった場合は、MCP の有効化時に追加した許可を削除します。
+4. `pnpm build`を実行します。完全な静的出力にはMCPルートと`dist/_worker.js`がなく、マニフェスト、項目JSON、ページごとのMarkdownが`dist/<base>/agent/v1/`配下に残ることを確認します。有効なllmsファイルは`dist/llms.txt`と`dist/<locale>/llms.txt`に戻り、リンクには正規オリジンとbaseが保持されます。静的ページ、llmsファイル、ブラウザーアセットには、静的ホストの通常のbase配置方式を使います。削除したヘルパーはCloudflare専用です。既存の静的ホスト公開手順で再ビルドした出力を公開し、古いWorkerデプロイを置き換えてエンドポイントを公開しなくします。
 
 MCPの無効化だけでは、公開静的コーパスは削除されません。それも不要な場合は`agentExport`を別途無効にして再ビルドし、公開成果物を置き換えて古い`/agent/v1/`ファイルを削除します。独立した`llmsTxt`設定はドキュメントを公開し続ける場合があります。その公開も不要なら無効にしてください。
 

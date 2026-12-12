@@ -3,8 +3,9 @@
 /**
  * smoke-preview.mjs — automated preview-shape smoke test.
  *
- * Boots `pnpm preview` (which delegates to Wrangler's Workers Static Assets
- * preview under the Cloudflare adapter), waits for the server to come up,
+ * Packages dist/ with `zfb-adapter-cloudflare package --mode preview`, boots
+ * `zfb preview` (zfb 9's Workerd preview of the packaged Cloudflare Build
+ * Output, configured by cloudflare.config.ts), waits for the server to come up,
  * fetches a representative set of URLs, and asserts the deploy-shape checks
  * documented in epic #500 S6:
  *
@@ -25,31 +26,25 @@
  *     locales; trailing-slash destination pages return 200 and their package
  *     landing pages do not loop
  *
- * Wall-clock budget: a few seconds once bound; boot may take up to ~15s
- * under polling (see CHOKIDAR_USEPOLLING). Exit codes: 0 = pass, non-zero = fail.
+ * Wall-clock budget: a few seconds once bound; boot may take up to ~15s on
+ * colder machines. Exit codes: 0 = pass, non-zero = fail.
  *
  * Env overrides:
  *   SMOKE_PORT          — port to bind preview on (default 4321).
- *   CHOKIDAR_USEPOLLING — force chokidar polling instead of inotify; defaults
- *     to "true" here so wrangler's watcher can't exhaust WSL's inotify-instance
- *     limit at boot. Set "false" to force native watching where it's not needed.
- *   CHOKIDAR_INTERVAL   — poll interval in ms (default 1000).
  *
  * Caller is expected to populate `dist/` first via `pnpm build` and to
  * hold the port lock at /tmp/x-wt-teams-zudo-doc2-locks/port-<n>.lock
  * when running this in an x-wt-teams worktree.
  */
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import process from "node:process";
 
 const PORT = Number(process.env.SMOKE_PORT ?? "4321");
 const BASE = `http://127.0.0.1:${PORT}`;
-// Polling (see spawn env below) makes chokidar stat the whole dist/ tree once
-// at startup before the server reports ready, which is slower than an inotify
-// registration — 15s absorbs that on colder/CI machines (it's a ceiling, not
-// a fixed wait: waitForReady returns the instant the server binds).
+// Workerd startup — 15s absorbs colder/CI machines (it's a ceiling, not a
+// fixed wait: waitForReady returns the instant the server binds).
 const READY_TIMEOUT_MS = 15_000;
 const READY_POLL_MS = 250;
 const REQUEST_TIMEOUT_MS = 4_000;
@@ -248,7 +243,7 @@ function searchIndexHasEntries(text) {
 
 function ssrJsonResponse(_body, response) {
   // The SSR endpoint returns a JSON envelope. If the response is
-  // text/html, wrangler is shimming a missing _worker.js and serving
+  // text/html, the preview is serving a static shell instead of _worker.js and serving
   // the SPA shell — i.e. SSR is not wired. Surface that distinctly.
   const ct = response.headers.get("content-type") || "";
   if (!/json/i.test(ct))
@@ -258,7 +253,7 @@ function ssrJsonResponse(_body, response) {
 
 function cleanup(child) {
   // Kill the entire process group spawned with detached:true so that
-  // wrangler and its workerd child are both terminated. Negative PID
+  // the adapter preview and its workerd child are both terminated. Negative PID
   // targets the process group. Fall back to child.kill() if the group
   // kill fails (e.g. process already exited).
   try {
@@ -317,39 +312,34 @@ async function runCheck(c) {
 }
 
 async function main() {
+  // zfb 9 previews the packaged Cloudflare Build Output under
+  // .cloudflare/output/v1/ (cloudflare.config.ts) through the adapter's
+  // Workerd preview, so package the fresh dist/ first.
+  const packaged = spawnSync(
+    "pnpm",
+    ["exec", "zfb-adapter-cloudflare", "package", "--mode", "preview"],
+    { cwd: process.cwd(), stdio: "inherit" },
+  );
+  if (packaged.status !== 0) {
+    console.error("[smoke-preview] zfb-adapter-cloudflare package failed");
+    process.exit(packaged.status ?? 1);
+  }
+
   const child = spawn(
     "pnpm",
     ["exec", "zfb", "preview", "--port", String(PORT)],
     {
       cwd: process.cwd(),
-      env: {
-        ...process.env,
-        // Adapter-mode `zfb preview` treats Wrangler 4.85.0 as a minimum and
-        // lets a newer version proceed. Skip the check here so this smoke
-        // does not depend on it.
-        ZFB_SKIP_WRANGLER_VERSION_CHECK: "1",
-        // wrangler's chokidar watcher calls inotify_init() per watched path,
-        // which on WSL (fs.inotify.max_user_instances defaults to 128)
-        // exhausts the instance cap against dist/'s ~700 files: the server
-        // never binds, spewing "EMFILE: too many open files, watch". Polling
-        // (fs.watchFile / stat) uses zero inotify instances, sidestepping it.
-        // wrangler exposes no flag to disable the watcher (--live-reload is
-        // already false and doesn't govern asset watching), so this env is
-        // the only lever. Forced on for determinism across platforms; a
-        // caller can set CHOKIDAR_USEPOLLING=false to force native watching.
-        // The smoke never edits files, so a slow poll keeps CPU near-zero.
-        CHOKIDAR_USEPOLLING: process.env.CHOKIDAR_USEPOLLING ?? "true",
-        CHOKIDAR_INTERVAL: process.env.CHOKIDAR_INTERVAL ?? "1000",
-      },
+      env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
       // detached:true creates a new process group so cleanup() can kill
-      // the entire tree (wrangler + workerd) via process.kill(-pid).
+      // the entire tree (adapter preview + workerd) via process.kill(-pid).
       detached: true,
     },
   );
 
   // Make sure a Ctrl-C / SIGTERM tears down the preview tree even if
-  // we die mid-check — without this the wrangler/workerd subprocess
+  // we die mid-check — without this the workerd subprocess
   // keeps the port bound for the next b4push step.
   const onSignal = (signal) => {
     cleanup(child);

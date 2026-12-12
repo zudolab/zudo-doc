@@ -3,10 +3,11 @@ import fs from "fs-extra";
 import path from "path";
 import type { FeatureModule } from "../compose.js";
 import type { UserChoices } from "../prompts.js";
-import { pmRunCommand } from "../utils.js";
+import { pmExecCommand, pmRunCommand } from "../utils.js";
 
 // zfb writes prerendered routes and bundle assets flat under dist even when
-// `base` prefixes their URLs. Wrangler serves dist literally, so a site and
+// `base` prefixes their URLs. The packaged Cloudflare assets mirror dist
+// literally, so a site and
 // MCP endpoint mounted below the origin need these files at dist/<base>/.
 // The agent exporter and public copier already write there; snapshot only the
 // remaining flat files before copying so the step is safe to repeat.
@@ -58,24 +59,26 @@ if (segments.length) {
 }
 `;
 
-const wranglerConfig = (choices: UserChoices): string =>
-  JSON.stringify(
-    {
-      $schema: "./node_modules/wrangler/config-schema.json",
-      name: cloudflareWorkerName(choices.projectName),
-      main: "./dist/_worker.js",
-      compatibility_date: "2024-12-01",
-      compatibility_flags: ["nodejs_compat"],
-      assets: {
-        directory: "./dist",
-        binding: "ASSETS",
-        not_found_handling: "404-page",
-        run_worker_first: false,
-      },
-    },
-    null,
-    2,
-  ) + "\n";
+// zfb 9 packages the completed build with `zfb-adapter-cloudflare package`
+// and previews/deploys the resulting .cloudflare/output/v1/; the adapter
+// requires this typed config to point at the generated dist/_worker.js.
+const cloudflareConfig = (choices: UserChoices): string =>
+  [
+    'import { bindings, defineConfig } from "cf/config";',
+    'import * as entrypoint from "./dist/_worker.js" with { type: "cf-worker" };',
+    "",
+    "export default defineConfig({",
+    "  worker: {",
+    "    name: " + JSON.stringify(cloudflareWorkerName(choices.projectName)) + ",",
+    "    entrypoint,",
+    '    compatibilityDate: "2024-12-01",',
+    '    compatibilityFlags: ["nodejs_compat"],',
+    "    env: { ASSETS: bindings.assets() },",
+    '    assets: { notFoundHandling: "404-page", runWorkerFirst: false },',
+    "  },",
+    "});",
+    "",
+  ].join("\n");
 
 function cloudflareWorkerName(projectName: string): string {
   const normalized = projectName
@@ -94,7 +97,7 @@ function cloudflareWorkerName(projectName: string): string {
 
 function generateMcpReadmeSection(choices: UserChoices): string {
   const build = pmRunCommand(choices.packageManager, "build");
-  const verify = pmRunCommand(choices.packageManager, "preview:worker");
+  const verify = pmRunCommand(choices.packageManager, "preview");
   const deploy = pmRunCommand(choices.packageManager, "deploy");
 
   return [
@@ -102,7 +105,7 @@ function generateMcpReadmeSection(choices: UserChoices): string {
     "",
     "This project enables the read-only <code>search</code> and <code>fetch</code> MCP tools for the current published documentation. It also builds the static agent documentation feed under <code>/agent/v1/</code> relative to the configured site base; that feed can be published separately as static files.",
     "",
-    "Wrangler uses a DNS-safe Worker name derived from the project name; dots and underscores become dashes, and names longer than 63 characters receive a short stable suffix.",
+    "<code>cloudflare.config.ts</code> uses a DNS-safe Worker name derived from the project name; dots and underscores become dashes, and names longer than 63 characters receive a short stable suffix.",
     "",
     "### Build and verify locally",
     "",
@@ -111,24 +114,24 @@ function generateMcpReadmeSection(choices: UserChoices): string {
     "    " + choices.packageManager + " install",
     "    " + build,
     "",
-    "When <code>base</code> is a non-root path, the build stages the prerendered pages, llms files, and browser assets under that path for Wrangler. The Worker entry remains at <code>dist/_worker.js</code>.",
+    "When <code>base</code> is a non-root path, the build stages the prerendered pages, llms files, and browser assets under that path for Cloudflare. The Worker entry remains at <code>dist/_worker.js</code>.",
     "",
-    "Run the built Worker locally with Wrangler:",
+    "Package the build as Cloudflare Build Output and run it locally:",
     "",
     "    " + verify,
     "",
-    "Wrangler's local Worker runtime serves the generated site and MCP route without Cloudflare credentials. Use the URL printed by Wrangler to verify the site before deployment.",
+    "The preview script runs <code>zfb-adapter-cloudflare package --mode preview</code>, which writes <code>.cloudflare/output/v1/</code>, and then <code>zfb preview</code>, which serves that output with the local Workerd runtime. It serves the generated site and MCP route without Cloudflare credentials. Use the printed URL to verify the site before deployment.",
     "",
     "### Deploy to your Cloudflare account",
     "",
     "Set the public canonical origin in the zfb.config.ts file before deploying. For a site hosted at https://docs.example.com, add <code>siteUrl: \"https://docs.example.com\"</code> inside <code>zudoDoc({ ... })</code>. If the site is hosted below an origin path, set its <code>base</code> separately; the MCP URL combines the origin, base, and <code>/mcp</code>.",
     "",
-    "Authenticate Wrangler with the Cloudflare account that should own this Worker, then deploy explicitly:",
+    "Authenticate the Cloudflare CLI with the account that should own this Worker, then deploy explicitly:",
     "",
-    "    wrangler login",
+    "    " + pmExecCommand(choices.packageManager, "cf auth login"),
     "    " + deploy,
     "",
-    "Scaffolding and building do not log in or deploy. The deploy command publishes this project to the Cloudflare account selected by Wrangler.",
+    "Scaffolding and building do not log in or deploy. The deploy command packages the build with <code>--mode production</code> and runs <code>cf deploy --prebuilt</code>, which publishes this project to the Cloudflare account selected by the CLI.",
     "",
     "### Connect an MCP client",
     "",
@@ -155,8 +158,8 @@ export const mcpFeature: FeatureModule = (choices) => ({
   injections: [],
   postProcess: async (targetDir) => {
     await fs.outputFile(
-      path.join(targetDir, "wrangler.jsonc"),
-      wranglerConfig(choices),
+      path.join(targetDir, "cloudflare.config.ts"),
+      cloudflareConfig(choices),
     );
     // The base README.md (with the documentation-policy pointer) is written
     // before features compose; append the deployment section to it.

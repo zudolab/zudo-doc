@@ -20,7 +20,7 @@ const LIFECYCLE_OUTPUT_RE =
  * Installed-package proof for #4875. Packs a sanitized snapshot of the current
  * dist (lifecycle scripts removed, so the pack cannot rebuild or race the
  * suite) and typechecks an alias route against that tarball with the
- * workspace's ZFB 8.3.0 install.
+ * workspace's ZFB 9.0.1 install.
  */
 describe("installed getDocPageStaticProps consumer (#4875)", () => {
   it("typechecks an alias route against the packed public declarations", () => {
