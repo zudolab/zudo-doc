@@ -1928,6 +1928,7 @@ html:not([data-theme="dark"]) [data-zd-home-image="dark"] {
   margin-top: var(--spacing-vsp-3xs);
 }
 
+[data-zd-home-section="category-list"][data-zd-home-category="blog"] .zd-category-list-footer,
 .zd-category-list[data-layout="list"] .zd-category-list-footer {
   border-top: 0;
 }
