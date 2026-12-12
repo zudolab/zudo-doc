@@ -1606,6 +1606,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // HTML strips the islands filename hash and does not contain the gate
   // specifiers or the disabled-loader messages, so the fingerprint change is
   // that identity. The client graph now imports the on-disk loader gates.
+  // 2026-12-12 Round 03 (#4891), local captures 1ef9e9f54 -> e4f44e11d.
+  // Seven new Appearance labels add 179 bytes to SidebarToggle on all
+  // routes and another 179 to SidebarTree on both docs pages. Removing
+  // only those fields and restoring data-zfb-build (7d29a6f842ef76e1 ->
+  // 913eb42e700affe6, 1/3/5 occurrences) reproduces the accepted normalized
+  // HTML exactly. Raw bytes also change islands-5788bf36 -> islands-ba716398
+  // and styles-44b6f341 -> styles-e9ccc35e. All 17 content assertions pass.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
