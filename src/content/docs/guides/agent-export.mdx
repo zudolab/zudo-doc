@@ -35,6 +35,10 @@ To remove the export from an existing site, set `agentExport: false` or remove t
 
 With `agentExport: true`, article headers with an eligible Markdown export show **Copy Markdown** by default. Set `copyMarkdown: false` to hide it sitewide, or override the site setting per page with `copy_markdown`. See [configuration](./configuration.mdx#generation-and-integrations-copymarkdown) for the visibility rules.
 
+Choose **Copy link** to copy the current URL, including any heading fragment. If clipboard access fails, use your device’s copy command on the selected URL. Below 500px, the link icon appears without its label.
+
+Open **More page actions** (⋯) to see the actions available on this page. **Page history** lets you compare revisions. **View source on GitHub** opens the source for the current language. **Frontmatter** shows the fields the site makes public. Use the arrow keys to move between items, Enter to choose one and Escape to dismiss the menu.
+
 The button copies the article title, canonical human-readable URL, description when present, and the complete normalized Markdown body. If automatic copying is unavailable, the dialog selects the full text for manual copying. Hiding the button leaves the static export and its discovery link available.
 
 ## Published files

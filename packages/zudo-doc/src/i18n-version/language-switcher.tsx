@@ -124,7 +124,7 @@ export function LanguageSwitcher({
                 <button
                   type="button"
                   lang={link.code}
-                  aria-current="page"
+                  aria-current={idSuffix === "drawer" ? "true" : "page"}
                   tabindex={-1}
                   class="flex w-full cursor-pointer items-center justify-between gap-hsp-xs rounded bg-accent/10 px-hsp-md text-left font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
                 >

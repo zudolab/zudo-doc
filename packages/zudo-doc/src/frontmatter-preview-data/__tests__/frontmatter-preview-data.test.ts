@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createBuildFrontmatterPreviewEntries } from "../index.js";
+import { createBuildFrontmatterPreviewEntries, type FrontmatterPreviewConfig } from "../index.js";
 
 const DEFAULT_IGNORE_KEYS = [
   "title",
@@ -199,7 +199,7 @@ describe("article frontmatter preview", () => {
       defaultIgnoreKeys: [], frontmatterPreview: {},
     })(data, "article")).toEqual([]);
     for (const frontmatterPreview of [false, undefined, { ignoreKeys: ["title", "sidebar_position"] },
-      { extraIgnoreKeys: ["sidebar_position", "title"] }] as const) {
+      { extraIgnoreKeys: ["sidebar_position", "title"] }] satisfies Array<FrontmatterPreviewConfig | false | undefined>) {
       const preview = createBuildFrontmatterPreviewEntries({ ...config, frontmatterPreview });
       expect(preview(data, "article")).toEqual([]);
     }

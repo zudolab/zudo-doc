@@ -612,18 +612,18 @@ export function DocHistory({
   return (
     <>
       {renderTrigger ? renderTrigger(handleOpen) : (
-      <div class="flex justify-end mt-vsp-xl">
-        <button
-          type="button"
-          on:click={(event: Event) => handleOpen(event.currentTarget as HTMLElement)}
-          data-doc-history-trigger=""
-          class="flex items-center gap-hsp-xs px-hsp-md py-vsp-xs rounded-lg bg-surface border border-muted text-muted hover:text-accent hover:border-accent focus-visible:text-accent focus-visible:border-accent transition-colors duration-0"
-          aria-label="View document history"
-        >
-          <History class="h-icon-md w-icon-md" />
-          <span class="text-small">History</span>
-        </button>
-      </div>
+        <div class="flex justify-end mt-vsp-xl">
+          <button
+            type="button"
+            on:click={(event: Event) => handleOpen(event.currentTarget as HTMLElement)}
+            data-doc-history-trigger=""
+            class="flex items-center gap-hsp-xs px-hsp-md py-vsp-xs rounded-lg bg-surface border border-muted text-muted hover:text-accent hover:border-accent focus-visible:text-accent focus-visible:border-accent transition-colors duration-0"
+            aria-label="View document history"
+          >
+            <History class="h-icon-md w-icon-md" />
+            <span class="text-small">History</span>
+          </button>
+        </div>
       )}
 
       {/* Full-screen dialog — renders in top layer, above all stacking contexts */}

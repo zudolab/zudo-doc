@@ -20,7 +20,7 @@ import { createDocTagsArea } from "../doc-tags-area/index.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
 import { deriveDateFormats } from "../chrome/derive.js";
 import { formatDate } from "../format-date/index.js";
-import type { createResolveDocUtilities } from "../doc-history-area/index.js";
+import type { DocUtilities } from "../doc-history-area/index.js";
 import { CopyMarkdown, type CopyMarkdownSource } from "../copy-markdown/index.js";
 
 export type { FrontmatterCellRenderer };
@@ -88,7 +88,7 @@ interface DocContentHeaderProps {
    */
   version?: string;
   copyMarkdownSource?: CopyMarkdownSource;
-  utilities?: ReturnType<ReturnType<typeof createResolveDocUtilities>>;
+  utilities?: DocUtilities | null;
 }
 
 /**

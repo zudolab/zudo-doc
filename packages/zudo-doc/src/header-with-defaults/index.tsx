@@ -308,7 +308,8 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
       <LanguageSwitcher links={localeLinks} {...languageOptions} idSuffix="header" />
     ) : undefined;
 
-    const persistKey = `header-${lang}`;
+    // A persisted header cannot add or remove the switcher on a default-locale-only route.
+    const persistKey = localeLinks?.length === 1 ? `header-${lang}-single` : `header-${lang}`;
 
     const headerRightItems = filterHeaderRightItems(
       (settings.headerRightItems as Parameters<typeof filterHeaderRightItems>[0]) ?? [],

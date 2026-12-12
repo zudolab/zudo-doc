@@ -177,7 +177,7 @@ test.describe("i18n language dialog: mobile drawer", () => {
     const trigger = mobileSidebar.getByRole("button", { name: "Language", exact: true });
     await trigger.click();
     const dialog = mobileSidebar.getByRole("dialog", { name: "Language" });
-    await expect(dialog.locator('[aria-current="page"]')).toHaveText("English");
+    await expect(dialog.locator('[aria-current="true"]')).toHaveText("English");
     await expect(dialog.getByRole("link", { name: "日本語" })).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Deutsch" })).toBeVisible();
     await page.keyboard.press("Escape");

@@ -29,7 +29,7 @@ import { createDocPageShell } from "../doc-page-shell/index.js";
 import type { CopyMarkdownSource } from "../copy-markdown/index.js";
 import { createDocContentHeader } from "../doc-content-header/index.js";
 import { createDocMetainfoArea } from "../doc-metainfo-area/index.js";
-import { createDocHistoryArea, createResolveDocUtilities, DocHistoryBoundary, type DocHistoryAreaProps } from "../doc-history-area/index.js";
+import { createDocHistoryArea, createResolveDocUtilities, DocHistoryBoundary, type DocHistoryAreaProps, type DocUtilities } from "../doc-history-area/index.js";
 import {
   deriveMdxComponents,
   deriveInlineVersionSwitcher,
@@ -168,7 +168,7 @@ export interface DocPageRendererDeps {
     isFallback?: boolean;
     version?: string;
     copyMarkdownSource?: CopyMarkdownSource;
-    utilities?: ReturnType<ReturnType<typeof createResolveDocUtilities>>;
+    utilities?: DocUtilities | null;
   }) => JSX.Element;
   /**
    * The `DocMetainfoArea` component (host-side factory result).
@@ -370,6 +370,12 @@ export function createRenderDocPage<S extends Settings = Settings>(
       ctx.hostBindings.DocHistory === DocHistoryBoundary || ctx.settings.docHistoryUi === false
     );
 
+    const utilities = consolidate && historyProps ? resolveUtilities(historyProps) : undefined;
+    const foot = ctx.settings.bodyFootUtilArea;
+    if (utilities && (entryData?.doc_history === false || foot === false || foot?.docHistory === false)) {
+      utilities.history = undefined;
+    }
+
     // hreflang alternates: latest entry pages only (the route-enumerator
     // returns [] for fallback and single-locale pages); nothing without siteUrl.
     const localeAlternates =
@@ -435,7 +441,7 @@ export function createRenderDocPage<S extends Settings = Settings>(
               isFallback={isFallback}
               version={version?.slug}
               copyMarkdownSource={copyMarkdownSource}
-              utilities={consolidate && historyProps ? resolveUtilities(historyProps) : undefined}
+              utilities={utilities}
             />
           ) : undefined
         }

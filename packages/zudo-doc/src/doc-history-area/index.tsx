@@ -19,7 +19,7 @@
 
 import type { Child, Description } from "@takazudo/zfb/zudo-react";
 import { Island } from "@takazudo/zfb";
-import { DocHistory as DocHistoryClient } from "../doc-history/index.js";
+import { DocHistory as DocHistoryClient, type DocHistoryProps } from "../doc-history/index.js";
 // Relative, NOT `@takazudo/zudo-doc-history-server/exclude` — that package is an
 // OPTIONAL peer and this module is in the always-bundled chrome graph, so the
 // cross-package import broke `docHistory: false` builds at esbuild (#3110).
@@ -63,6 +63,13 @@ export type DocHistoryComponent = (props: {
   displayLocale?: string;
   dateFormats?: ResolvedDateFormats;
 }) => Description;
+
+export interface DocUtilities {
+  history?: DocHistoryProps;
+  fallback: Child;
+  sourceUrl: string | null;
+  viewSourceLabel: string;
+}
 
 export interface DocHistoryAreaProps {
   /** Page slug, e.g. "getting-started/intro". */
@@ -134,7 +141,7 @@ export function createResolveDocUtilities<S extends Settings = Settings>(ctx: Ch
     sourceFileExt,
     contentDir,
     isFallback,
-  }: DocHistoryAreaProps) {
+  }: DocHistoryAreaProps): DocUtilities | null {
     if (!settings.docHistory) return null;
 
     // Doc-history storage sentinel ("" -> "index"): a root index page has the

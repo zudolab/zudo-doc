@@ -177,33 +177,33 @@ export function CopyMarkdown(props: CopyMarkdownProps) {
   const controls = (openHistory?: (trigger: HTMLElement) => void) => (
     <div data-zd-copy-markdown="" data-zd-pending={computed(() => pending.value ? "" : undefined)} class="mb-vsp-lg">
       <div class="zd-article-actions relative flex max-w-full">
-      <button ref={trigger} type="button" aria-label={labels.copyMarkdown} disabled={pending} aria-disabled={busy}
-        on:click={() => copy(false)} class={segment}>
-        <svg class="h-icon-sm w-icon-sm shrink-0" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d={computed(() => !isLink.value && state.value === "copied" ? "m5 12 4 4L19 6" :
-            "M8 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3m-6 0h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z")} />
-        </svg>
-        <span class="inline-grid">
-          {[labels.copyMarkdown, labels.copying, labels.copied].map((text) => (
-            <span aria-hidden="true" class="invisible col-start-1 row-start-1">{text}</span>
-          ))}
-          <span class="col-start-1 row-start-1">{label}</span>
-        </span>
-      </button>
-      <button ref={linkTrigger} type="button" aria-label={labels.copyLink} disabled={pending} aria-disabled={busy}
-        on:click={() => copy(true)} class={`zd-article-link ${segment}`}>
-        <svg class="h-icon-sm w-icon-sm shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d={computed(() => isLink.value && state.value === "copied" ? "m5 12 4 4L19 6" :
-            "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7")} />
-        </svg>
-        <span>{labels.copyLink}</span>
-      </button>
-      {(openHistory || props.sourceUrl || props.frontmatter) && (
-        <ActionMenu labels={labels} buttonClass={segment} openHistory={openHistory}
-          sourceUrl={props.sourceUrl} frontmatter={props.frontmatter} />
-      )}
+        <button ref={trigger} type="button" aria-label={labels.copyMarkdown} disabled={pending} aria-disabled={busy}
+          on:click={() => copy(false)} class={segment}>
+          <svg class="h-icon-sm w-icon-sm shrink-0" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d={computed(() => !isLink.value && state.value === "copied" ? "m5 12 4 4L19 6" :
+              "M8 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3m-6 0h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z")} />
+          </svg>
+          <span class="inline-grid">
+            {[labels.copyMarkdown, labels.copying, labels.copied].map((text) => (
+              <span aria-hidden="true" class="invisible col-start-1 row-start-1">{text}</span>
+            ))}
+            <span class="col-start-1 row-start-1">{label}</span>
+          </span>
+        </button>
+        <button ref={linkTrigger} type="button" aria-label={labels.copyLink} disabled={pending} aria-disabled={busy}
+          on:click={() => copy(true)} class={`zd-article-link ${segment}`}>
+          <svg class="h-icon-sm w-icon-sm shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d={computed(() => isLink.value && state.value === "copied" ? "m5 12 4 4L19 6" :
+              "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7")} />
+          </svg>
+          <span>{labels.copyLink}</span>
+        </button>
+        {(openHistory || props.sourceUrl || props.frontmatter) && (
+          <ActionMenu labels={labels} buttonClass={segment} openHistory={openHistory}
+            sourceUrl={props.sourceUrl} frontmatter={props.frontmatter} />
+        )}
       </div>
       <div role="status" class={computed(() => state.value === "error" ? "mt-vsp-3xs text-caption text-danger" : "sr-only")}>
         {computed(() => state.value === "error" ? labels.loadError :
