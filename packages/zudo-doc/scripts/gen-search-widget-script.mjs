@@ -531,7 +531,16 @@ export function buildSearchWidgetScript() {
         this._resultsClickHandler = function(e) {
           var t = e.target;
           while (t && t !== self._results) {
-            if (t.tagName === "A") { self.closeDialog(); return; }
+            if (t.tagName === "A") {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && self._input) {
+                self._input.value = "";
+                self._currentQuery = "";
+                self._category = "all";
+                self.updateCategories();
+              }
+              self.closeDialog();
+              return;
+            }
             t = t.parentNode;
           }
         };

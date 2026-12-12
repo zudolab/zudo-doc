@@ -31,7 +31,7 @@ import { AFTER_NAVIGATE_EVENT } from "../../transitions/index.js";
 // against SEARCH_WIDGET_SCRIPT's current frozen bytes. A failure here means
 // the shipped script bytes genuinely changed (a scoring.ts / page-events.ts
 // edit was regenerated) — update the pin as a deliberate, reviewed diff.
-const EXPECTED_CSP_HASH = "sha256-bhBDF97cQiBp/9HUvmduLt2bHTj39OpSU2xAJ34joJ0=";
+const EXPECTED_CSP_HASH = "sha256-vORYvmBMNdWrIDwXo7OkNXSH7lLLsHSjZczcLzFhZq0=";
 
 describe("SEARCH_WIDGET_SCRIPT generation", () => {
   it("matches a fresh re-generation from scoring.ts + page-events.ts (drift guard)", () => {
