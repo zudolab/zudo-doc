@@ -1,2 +1,0 @@
-- [sidebar](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/sidebar/)
-- [theme](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/theme/)

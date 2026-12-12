@@ -1,3 +1,0 @@
-- [Instructions](https://zudo-doc.zudolab.dev/docs/claude/instructions/)
-- [Skills](https://zudo-doc.zudolab.dev/docs/claude/skills/): Skill packages
-- [Agents](https://zudo-doc.zudolab.dev/docs/claude/agents/): Custom subagents

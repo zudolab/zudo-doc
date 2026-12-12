@@ -1,1 +1,0 @@
-import"./islands-chunk-j65hl8uy.js";function pickDiffLines(e){let t=e;for(let e=0;e<3&&t&&typeof t==`object`;e++){let e=t.diffLines;if(typeof e==`function`)return e;t=t.default}return null}var e=await import(`./islands-chunk-kcfexzcz.js`).then(pickDiffLines,()=>null),t=`active`;export{e as diffLines,t as diffLoaderGate};
