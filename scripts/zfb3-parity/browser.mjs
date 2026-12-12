@@ -119,9 +119,10 @@ try {
   }
   const packPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await packPage.goto(baseUrl + '/', { waitUntil: 'load' });
-  const launcher = packPage.getByRole('button', { name: 'Theme pack switcher', exact: true });
+  const launcher = packPage.locator('header [data-zd-theme-menu] > button[aria-haspopup="dialog"]:visible').first();
   if (await launcher.count()) {
     await launcher.click();
+    await packPage.getByRole('dialog', { name: 'Appearance', exact: true }).waitFor({ state: 'visible' });
     const browse = packPage.getByRole('button', { name: 'Browse all theme packs' });
     if (await browse.count()) {
       await browse.click();

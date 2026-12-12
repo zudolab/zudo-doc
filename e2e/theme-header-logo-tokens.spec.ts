@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 import { LOGO, checkLogoOverrides, setLogoTokens, typography } from "./header-logo-token-helpers";
-import { browseAllButton, dialogLocator, openFlyout, packCard, waitForActivePack } from "./theme-pack-helpers";
+import { browseAllButton, dialogLocator, openPackControls, packCard, waitForActivePack } from "./theme-pack-helpers";
 import { THEME_STORAGE_KEY } from "./theme-helpers";
 import { spaClickSelector } from "./nav-helpers";
 
@@ -16,13 +16,18 @@ for (const pack of ["classic", "washi"]) {
         await page.goto("/docs/getting-started/", { waitUntil: "load" });
         await waitForActivePack(page, "classic");
         if (pack === "washi") {
-          await openFlyout(page);
+          await openPackControls(page);
           await browseAllButton(page).click();
           await expect(dialogLocator(page)).toBeVisible();
           await packCard(page, "Washi").click();
           await waitForActivePack(page, "washi");
           await page.keyboard.press("Escape");
           await expect(dialogLocator(page)).toBeHidden();
+          if (width === 390) {
+            await expect(page.locator('[data-zd-mobile-sidebar] [data-zd-theme-menu] > button')).toBeFocused();
+            await page.keyboard.press("Escape");
+            await expect(page.getByRole("button", { name: "Open sidebar" })).toBeFocused();
+          }
         }
         await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
         await page.evaluate(() => document.fonts.ready);

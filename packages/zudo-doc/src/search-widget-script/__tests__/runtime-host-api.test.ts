@@ -46,6 +46,9 @@ function widgetMarkup(): string {
       <dialog data-search-dialog>
         <input data-search-input type="text" />
         <button data-close-search type="button">Close search</button>
+        ${["all", "docs", "components", "assets", "changelog", "agents"].map(
+          (id) => `<button data-search-category="${id}">${id}</button>`,
+        ).join("")}
         <span data-search-count></span>
         <span data-search-count-narrow></span>
         <div data-search-results>
@@ -153,6 +156,94 @@ afterEach(() => {
 });
 
 describe("search widget host control", () => {
+  it("restores the persisted header structure between searches and after a late refresh", async () => {
+    const { input, results, pending } = mountSearchWidget();
+    const original = results.outerHTML;
+    expect(results.hasAttribute("id")).toBe(false);
+    input.value = "alpha";
+    openSearch();
+    expect(input.getAttribute("aria-controls")).toBe(results.id);
+    expect(results.id).not.toBe("");
+    await settleFetch(pending[0]!, [ALPHA]);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(input.hasAttribute("aria-activedescendant")).toBe(true);
+    closeSearch();
+    expect(results.outerHTML).toBe(original);
+    expect(input.hasAttribute("aria-controls")).toBe(false);
+    expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+    openSearch({ refresh: false });
+    expect(input.value).toBe("alpha");
+    expect(results.textContent).toContain("Alpha guide");
+    refreshSearch();
+    closeSearch();
+    await settleFetch(pending[1]!, [GAMMA]);
+    expect(results.outerHTML).toBe(original);
+    results.id = "host-results";
+    openSearch({ refresh: false });
+    expect(input.getAttribute("aria-controls")).toBe("host-results");
+    closeSearch();
+    expect(results.id).toBe("host-results");
+  });
+
+  it("filters localized IDs before counts and keeps component docs in Docs", async () => {
+    const { host, input, results, pending, openButton } = mountSearchWidget();
+    host.dataset.searchLocales = "fr ja";
+    const ids = [
+      "blog/note", "fr/claude/skill", "guides/index", "asset:fr/files/demo",
+      "ja/components/tab", "codex/tool", "changelog/v2", "fr/other/start",
+    ];
+    input.value = "Alpha";
+    openButton.click();
+    await settleFetch(pending[0]!, ids.map((id) => ({ ...ALPHA, id, title: "Alpha " + id })));
+    const category = (id: string) =>
+      host.querySelector<HTMLButtonElement>(`[data-search-category="${id}"]`)!;
+    const titles = () => Array.from(results.querySelectorAll("article a > span"), (el) => el.textContent);
+    expect(titles()).toEqual(ids.map((id) => "Alpha " + id));
+    for (const [key, indexes] of Object.entries({
+      docs: [2, 4, 7], components: [4], assets: [3], changelog: [6], agents: [1, 5],
+    })) {
+      results.scrollTop = 23;
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      expect(input.hasAttribute("aria-activedescendant")).toBe(true);
+      category(key).click();
+      expect(input.hasAttribute("aria-activedescendant")).toBe(false);
+      expect(results.scrollTop).toBe(0);
+      expect(input.value).toBe("Alpha");
+      expect(category(key).getAttribute("aria-pressed")).toBe("true");
+      expect(titles()).toEqual(indexes.map((i) => "Alpha " + ids[i]));
+      expect(host.querySelector("[data-search-count]")?.textContent).toBe(indexes.length + " results");
+    }
+    refreshSearch();
+    await settleFetch(pending[1]!, [ALPHA]);
+    expect(category("agents").hidden).toBe(true);
+    expect(category("all").getAttribute("aria-pressed")).toBe("true");
+    category("docs").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(document.activeElement).toBe(category("all"));
+  });
+
+  it("ignores composition keys and moves past the first batch with wraparound", async () => {
+    const { input, dialog, results, pending, openButton } = mountSearchWidget();
+    input.value = "Alpha";
+    openButton.click();
+    await settleFetch(pending[0]!, Array.from({ length: 13 }, (_, i) => ({ ...ALPHA, id: "doc" + i })));
+    const press = (key: string, isComposing = false) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, isComposing });
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    for (const key of ["ArrowDown", "Enter", "Escape"]) expect(press(key, true)).toBe(false);
+    expect(dialog.open).toBe(true);
+    expect(results.querySelector("a[aria-current]")).toBeNull();
+    expect(press("ArrowUp")).toBe(true);
+    const links = results.querySelectorAll("a");
+    expect(links).toHaveLength(13);
+    expect(input.getAttribute("aria-activedescendant")).toBe(links[12]!.id);
+    expect(press("ArrowDown")).toBe(true);
+    expect(results.querySelector("a[aria-current]")).toBe(links[0]);
+    expect(press("Enter")).toBe(true);
+    expect(dialog.open).toBe(false);
+  });
+
   it("opens from the built-in shortcut and reuses a cached index", async () => {
     const fixture = mountSearchWidget();
     const event = pressShortcut();

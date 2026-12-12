@@ -6,9 +6,9 @@ import {
   waitForThemePreference,
 } from "./theme-helpers";
 import {
-  closeFlyout,
+  closePackControls,
   nextPackButton,
-  openFlyout,
+  openPackControls,
   prevPackButton,
   waitForActivePack,
 } from "./theme-pack-helpers";
@@ -20,7 +20,7 @@ import {
  *
  *   (a) NOT be visible after switching to pack B,
  *   (b) be restored VERBATIM after switching back to A, and
- *   (c) survive Light/Dark selections within a pack (and the appearance menu
+ *   (c) survive Light/Dark selections within a pack (and the Appearance dialog
  *       must keep working in both directions on every pack).
  *
  * "The panel stays open across a pack switch" is NOT sufficient proof of any
@@ -47,11 +47,8 @@ import {
  * Routes to the `theme` fixture (port 4502, `designTokenPanel: true` +
  * `themePackSwitcher: true`) via the `theme*` filename prefix.
  *
- * Discipline: the flyout launcher is a fixed bottom-right element and the
- * zdtp panel can occupy an overlapping screen region, so every pack switch
- * below closes the panel first (and reopens it only afterward) — this avoids
- * depending on the two floating surfaces' relative on-screen geometry, which
- * is a zdtp implementation detail this spec has no business pinning.
+ * Close the panel before pack switches, then reopen to inspect the stored
+ * values independently of the live panel's state.
  */
 
 const HOME = "/";
@@ -202,8 +199,8 @@ async function flushPendingReconfigure(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 }
 
-async function switchPackViaFlyout(page: Page, direction: "next" | "prev", targetSlug: string) {
-  await openFlyout(page);
+async function switchPackViaAppearance(page: Page, direction: "next" | "prev", targetSlug: string) {
+  await openPackControls(page);
   if (direction === "next") {
     await nextPackButton(page).click();
   } else {
@@ -211,7 +208,7 @@ async function switchPackViaFlyout(page: Page, direction: "next" | "prev", targe
   }
   await waitForActivePack(page, targetSlug);
   await flushPendingReconfigure(page);
-  await closeFlyout(page);
+  await closePackControls(page);
 }
 
 test.describe("zdtp per-pack namespaced tweaks (ADR theme-packs.md Decision 4)", () => {
@@ -236,7 +233,7 @@ test.describe("zdtp per-pack namespaced tweaks (ADR theme-packs.md Decision 4)",
     await closePanel(page);
 
     // default (A) -> foundry (B)
-    await switchPackViaFlyout(page, "next", "foundry");
+    await switchPackViaAppearance(page, "next", "foundry");
 
     // (a) — pack A's overrides must be gone under pack B: the outgoing
     // instance's applied inline overrides are cleared config-driven
@@ -259,7 +256,7 @@ test.describe("zdtp per-pack namespaced tweaks (ADR theme-packs.md Decision 4)",
     await closePanel(page);
 
     // foundry (B) -> default (A)
-    await switchPackViaFlyout(page, "prev", "classic");
+    await switchPackViaAppearance(page, "prev", "classic");
 
     // (b) — restored VERBATIM: both the live CSS custom property...
     await expect
@@ -280,7 +277,7 @@ test.describe("zdtp per-pack namespaced tweaks (ADR theme-packs.md Decision 4)",
     await expect(accentRefSelect(page)).toHaveValue(accentASelectValue);
   });
 
-  test("(c) an override survives Light/Dark selections within a pack, and the appearance menu keeps working in both directions on every pack", async ({
+  test("(c) an override survives Light/Dark selections within a pack, and the Appearance dialog keeps working in both directions on every pack", async ({
     page,
   }) => {
     async function selectAppearanceAndWaitForMode(target: "light" | "dark") {
@@ -325,10 +322,10 @@ test.describe("zdtp per-pack namespaced tweaks (ADR theme-packs.md Decision 4)",
     await selectAppearanceAndWaitForMode("light");
     expect(await readCssVar(page, SPACING_CSS_VAR)).toBe(SPACING_OVERRIDE_VALUE);
 
-    // The appearance menu must keep working on a NON-default pack too, with its own
+    // The Appearance dialog must keep working on a NON-default pack too, with its own
     // fresh override surviving the same way.
     await closePanel(page);
-    await switchPackViaFlyout(page, "next", "foundry");
+    await switchPackViaAppearance(page, "next", "foundry");
     // Wait out the bootstrap's coalesced destroy->clear->reconfigure macrotask
     // (design-token-panel-bootstrap.tsx's theme-pack-changed handler) so the
     // panel we're about to open is genuinely the foundry-scoped instance, not

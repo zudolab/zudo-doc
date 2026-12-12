@@ -56,6 +56,36 @@ test.describe("Search dialog", () => {
     expect(count).toBeGreaterThan(0);
   });
 
+  test("category keys filter a live query and Enter opens the active result", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(DOCS_PAGE, { waitUntil: "domcontentloaded" });
+    await page.keyboard.press("Control+k");
+    const input = page.locator("[data-search-input]");
+    const results = page.locator("[data-search-results]");
+    const guide = page.locator("[data-search-guide]");
+    await input.fill("Guides");
+    await expect(results.locator("article").first()).toBeVisible();
+    await expect(guide).toContainText("Navigate");
+    await expect(guide).toBeInViewport({ ratio: 1 });
+    await page.locator('[data-search-category="all"]').press("ArrowRight");
+    const docs = page.locator('[data-search-category="docs"]');
+    await expect(docs).toBeFocused();
+    await expect(docs).toHaveAttribute("aria-pressed", "true");
+    await expect(input).toHaveValue("Guides");
+    await page.keyboard.press("ArrowDown");
+    const active = results.locator('a[aria-current="true"]');
+    await expect(active).toBeInViewport();
+    await expect(input).toHaveAttribute("aria-activedescendant", await active.getAttribute("id") ?? "");
+    await expect(guide).toBeInViewport({ ratio: 1 });
+    const href = await active.getAttribute("href");
+    expect(href).toBeTruthy();
+    await page.keyboard.press("Enter");
+    const target = new URL(href!, page.url());
+    if (!target.pathname.endsWith("/")) target.pathname += "/";
+    await expect(page).toHaveURL(target.href);
+    await expect(page.locator("[data-search-dialog]")).not.toBeVisible();
+  });
+
   test("clicking a result navigates to that page", async ({ page }) => {
     await page.goto(DOCS_PAGE, { waitUntil: "domcontentloaded" });
 

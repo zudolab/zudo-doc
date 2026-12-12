@@ -2,6 +2,7 @@
 /** @jsxRuntime automatic */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushAll, renderIsland } from "../../__tests__/helpers/zudo-react.js";
+import { ThemeToggle } from "../../theme-toggle/index.js";
 import { ThemePackSwitcher, type ThemePackSwitcherProps } from "../index.js";
 import {
   THEME_PACK_ATTR, THEME_PACK_CHANGED_EVENT, THEME_PACK_RUNTIME_GLOBAL,
@@ -50,6 +51,46 @@ const META = {
 };
 
 describe("ThemePackSwitcher and ThemePackDialog", () => {
+  it("connects an open Appearance dialog to a late pack island and returns from the gallery repeatedly", async () => {
+    document.documentElement.setAttribute(THEME_PACK_ATTR, "foundry");
+    const toggle = await renderIsland(ThemeToggle, {}, { identity: { component: "ThemeToggle", build: "test" } });
+    disposers.push(toggle.dispose);
+    const trigger = toggle.root.querySelector<HTMLButtonElement>("button")!;
+    trigger.click();
+    await flushAll();
+    expect(toggle.root.querySelector("[data-switcher-card]")).toBeNull();
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ schemaVersion: 1, packs: [META] }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { root } = await view();
+    const card = () => toggle.root.querySelector<HTMLElement>("[data-switcher-card]");
+    await flushAll();
+    expect(card()?.textContent).toContain("Foundry");
+    expect(card()?.textContent).toContain("Industrial dark pack.");
+    expect(card()?.querySelectorAll(".zd-appearance-swatches span")).toHaveLength(3);
+    expect(fetchMock).not.toHaveBeenCalled();
+    document.documentElement.setAttribute(THEME_PACK_ATTR, "classic");
+    window.dispatchEvent(new CustomEvent(THEME_PACK_CHANGED_EVENT, { detail: { pack: "classic", previous: "foundry" } }));
+    await flushAll();
+    expect(card()?.textContent).toContain("The stock look.");
+    const gallery = root.querySelector<HTMLDialogElement>("dialog")!;
+    for (let i = 0; i < 2; i++) {
+      card()!.querySelector<HTMLButtonElement>('[aria-label="Browse all theme packs"]')!.click();
+      await flushAll();
+      expect(gallery.open).toBe(true);
+      expect(toggle.root.querySelector("dialog[open]")).toBeNull();
+      gallery.close();
+      await flushAll();
+      expect(document.activeElement).toBe(trigger);
+      trigger.click();
+      await flushAll();
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    disposers.pop()!();
+    await flushAll();
+    expect(card()).toBeNull();
+    expect(toggle.root.querySelectorAll('[role="radio"]')).toHaveLength(3);
+  });
+
   it("keeps the launcher guarded before hydration, then enables it on activation", async () => {
     const result = await renderIsland(ThemePackSwitcher, { ...props, pendingUntilHydrated: true }, {
       identity: { component: "ThemePackSwitcher", build: "test" },

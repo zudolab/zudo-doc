@@ -220,3 +220,72 @@ test("keeps the action out of the tab order without JavaScript", async ({ browse
     await context.close();
   }
 });
+
+test("article menu follows the keyboard and previews the public source fields", async ({ page, assertNoConsoleErrors }) => {
+  await page.goto(codePage);
+  const more = action(page).getByRole("button", { name: "More page actions" });
+  const menu = action(page).getByRole("menu");
+  const items = menu.getByRole("menuitem");
+  await more.press("ArrowDown");
+  await expect(items).toHaveText(["Page history", "View source on GitHub", "Frontmatter"]);
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(items.nth(1)).toBeFocused();
+  await expect(items.nth(1)).toHaveAttribute("href", /\/blob\/HEAD\/src\/content\/docs\/guides\/copy-markdown-test\.mdx$/);
+  await page.keyboard.press("Home");
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press("Enter");
+  const preview = page.getByRole("dialog", { name: "Frontmatter" });
+  await expect(preview).toContainText("src/content/docs/guides/copy-markdown-test.mdx");
+  await expect(preview).toContainText("sidebar_position: 101");
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.locator("[data-doc-description]").click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('[aria-label="Document utilities"]')).toHaveCount(0);
+  await assertNoConsoleErrors();
+});
+
+test("Copy link keeps the current fragment and stable width at the compact breakpoint", async ({ page, assertNoConsoleErrors }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(codePage);
+  await page.evaluate(() => { location.hash = "fragment"; });
+  const link = action(page).getByRole("button", { name: "Copy link" });
+  for (const width of [500, 499, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(link.locator("span")).toBeVisible({ visible: width >= 500 });
+    const before = await link.boundingBox();
+    await link.click();
+    await expect(action(page).getByRole("status")).toHaveText("Copied");
+    expect((await link.boundingBox())?.width).toBe(before?.width);
+    expect(await readClipboard(page)).toBe(page.url());
+    expect(page.url()).toMatch(/#fragment$/);
+    const bounds = await action(page).locator(".zd-article-actions").boundingBox();
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+  }
+  await assertNoConsoleErrors();
+});
+
+test("Copy link offers a selected URL when clipboard access is denied", async ({ page, assertNoConsoleErrors }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new DOMException("Denied", "NotAllowedError")) },
+    });
+  });
+  await page.goto(japanesePage);
+  const link = action(page).getByRole("button", { name: "リンクをコピー" });
+  await link.click();
+  const field = page.getByRole("dialog", { name: "リンクを手動でコピー" }).getByRole("textbox");
+  await expect(field).toBeFocused();
+  expect(await field.evaluate((el: HTMLTextAreaElement) =>
+    el.value.slice(el.selectionStart, el.selectionEnd))).toBe(page.url());
+  await field.press("Escape");
+  await expect(link).toBeFocused();
+  await assertNoConsoleErrors();
+});

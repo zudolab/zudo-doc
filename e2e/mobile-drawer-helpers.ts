@@ -36,8 +36,7 @@ export function drawerLinkSelector(href: string): string {
  * exists once the island has hydrated, and the zfb runtime dispatches no
  * event and mutates no DOM attribute on mount completion, so there is no
  * better signal to poll. A click issued before hydration is silently
- * dropped. Retrying the click-and-check as a unit via `toPass` (mirrors
- * `theme-pack-helpers.ts`'s `openFlyout`) makes a dropped first click
+ * dropped. Retrying the click-and-check as a unit via `toPass` makes a dropped first click
  * self-heal instead of flaking — and succeeding at all proves hydration
  * completed.
  */

@@ -6,7 +6,7 @@ import {
   THEME_PACK_STORAGE_KEY,
   browseAllButton,
   dialogLocator,
-  openFlyout,
+  openPackControls,
   packCard,
   waitForActivePack,
 } from "./theme-pack-helpers";
@@ -129,7 +129,7 @@ test.describe("soft-tone theme packs", () => {
     await waitForActivePack(page, "classic");
     const classic = await chromeSnapshot(page);
 
-    await openFlyout(page);
+    await openPackControls(page);
     await browseAllButton(page).click();
     await expect(dialogLocator(page)).toBeVisible();
 

@@ -55,7 +55,7 @@ import type { ResolvedDateFormats } from "./settings.js";
  * strings from `header-with-defaults`'s `<SearchWidget … />` render (via
  * `deriveSearchWidgetSlot`'s `SearchWidgetBound`, `chrome/derive.tsx`). NOTE
  * the package's own `SearchWidget` also takes `base`, but the chrome binds that
- * internally — a host-supplied widget is called with these 7 props ONLY, so
+ * internally. The optional filter context also supports thin host wrappers, so
  * requiring `base` here would (correctly) be drift.
  */
 export interface SearchWidgetSlotProps {
@@ -66,6 +66,8 @@ export interface SearchWidgetSlotProps {
   searchUnavailableText: string;
   loadingIndexText: string;
   noResultsText: string;
+  localePrefixes?: readonly string[];
+  translate?: (key: string) => string;
 }
 
 /**

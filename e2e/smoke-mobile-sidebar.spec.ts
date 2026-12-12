@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from "@playwright/test";
 import { mobileSidebar, openMobileDrawer } from "./mobile-drawer-helpers";
-import { expectNaturalFit, measureAppearanceMenu, readScrollState } from "./appearance-geometry";
+import { expectNaturalFit, measureAppearanceDialog, readScrollState } from "./appearance-geometry";
 
 /**
  * E2E tests for the mobile sidebar (SidebarToggle React island).
@@ -114,7 +114,7 @@ test.describe("Mobile sidebar", () => {
     const scroller = drawer.locator(":scope > div").first();
     const lastDocLink = drawer.locator("[data-sidebar-tree-root] a").last();
     const appearance = drawer.getByRole("button", { name: /^Appearance:/ });
-    const language = drawer.getByRole("link", { name: "JA", exact: true });
+    const language = drawer.getByRole("button", { name: "Language", exact: true });
     const pageScroll = await page.evaluate(() => window.scrollY);
     await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
     expect(await scroller.evaluate((node) => node.scrollHeight)).toBeGreaterThan(
@@ -172,12 +172,8 @@ test.describe("Mobile sidebar", () => {
     await expect(hamburger).toBeFocused();
   });
 
-  // zudolab/zudo-doc#4393 / zudolab/zudo-doc#4403: layered Escape ownership
-  // between the drawer and its nested Appearance menu (rendered in the
-  // drawer's footer — see sidebar-tree-island's SidebarFooter). The menu is
-  // portaled to `document.body`, so this exercises the real bubble path
-  // rather than a stubbed handler.
-  test("Escape closes the Appearance menu first, then the drawer, in two presses", async ({
+  // #4393 / #4403: Escape dismisses only the topmost modal.
+  test("Escape closes the Appearance dialog first, then the drawer, in two presses", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -186,22 +182,22 @@ test.describe("Mobile sidebar", () => {
     await openMobileDrawer(page);
 
     const appearanceTrigger = page.locator(
-      '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="menu"]',
+      '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="dialog"]',
     );
-    const menu = page.getByRole("menu", { name: "Appearance" });
+    const dialog = page.getByRole("dialog", { name: "Appearance" });
 
     await appearanceTrigger.click();
-    await expect(menu).toBeVisible();
+    await expect(dialog).toBeVisible();
 
-    // Escape #1: consumed by the menu. The drawer must stay open (not
+    // Escape #1: consumed by the dialog. The drawer must stay open (not
     // `inert` again) and focus returns to the Appearance trigger.
     await page.keyboard.press("Escape");
-    await expect(menu).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await expect(page.locator('button[aria-label="Close sidebar"]')).toBeVisible();
     await expect(page.locator("header aside")).not.toHaveAttribute("inert", "");
     await expect(appearanceTrigger).toBeFocused();
 
-    // Escape #2: unconsumed by the now-closed menu, so it reaches the
+    // Escape #2: unconsumed by the now-closed dialog, so it reaches the
     // drawer's own document-level listener.
     await page.keyboard.press("Escape");
     const hamburger = page.locator('button[aria-label="Open sidebar"]');
@@ -209,7 +205,7 @@ test.describe("Mobile sidebar", () => {
     await expect(hamburger).toBeFocused();
   });
 
-  test("Escape on the Appearance trigger itself (menu open) behaves the same as from a menu item", async ({
+  test("Appearance keeps focus inside the modal until Escape", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -218,26 +214,25 @@ test.describe("Mobile sidebar", () => {
     await openMobileDrawer(page);
 
     const appearanceTrigger = page.locator(
-      '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="menu"]',
+      '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="dialog"]',
     );
-    const menu = page.getByRole("menu", { name: "Appearance" });
+    const dialog = page.getByRole("dialog", { name: "Appearance" });
 
     await appearanceTrigger.click();
-    await expect(menu).toBeVisible();
+    await expect(dialog).toBeVisible();
+    const system = dialog.getByRole("radio", { name: "System" });
+    await expect(system).toBeFocused();
     await appearanceTrigger.focus();
+    await expect(system).toBeFocused();
 
     await page.keyboard.press("Escape");
 
-    await expect(menu).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await expect(page.locator('button[aria-label="Close sidebar"]')).toBeVisible();
     await expect(appearanceTrigger).toBeFocused();
   });
 
-  // zudolab/zudo-doc#4567: the sidebar-footer Appearance instance fits the
-  // drawer viewport naturally. Tab / Shift+Tab out of the open menu add no trap
-  // of their own: they continue exactly where Tab / Shift+Tab from the trigger
-  // would go in the drawer's natural order, and nothing scrolls.
-  test("sidebar-footer Appearance fits, and Tab / Shift+Tab continue the drawer's order", async ({
+  test("sidebar-footer Appearance fits and cycles focus without scrolling the drawer", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -246,40 +241,26 @@ test.describe("Mobile sidebar", () => {
     await openMobileDrawer(page);
 
     const appearanceTrigger = page.locator(
-      '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="menu"]',
+      '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="dialog"]',
     );
-    const menu = page.getByRole("menu", { name: "Appearance", exact: true });
-    const activeMarker = () => page.evaluate(() => {
-      const active = document.activeElement as HTMLElement | null;
-      return active ? `${active.tagName}|${active.getAttribute("aria-label") ?? ""}|${active.textContent?.trim().slice(0, 40)}` : "";
-    });
-    // Opening moves focus into the menu after the click resolves; a key pressed
-    // before that lands on the trigger instead of the menu.
-    const expectFocusInsideMenu = () =>
-      expect.poll(() => menu.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+    const dialog = page.getByRole("dialog", { name: "Appearance", exact: true });
     await appearanceTrigger.scrollIntoViewIfNeeded();
     const before = await readScrollState(page);
-
-    // Reference: where Tab goes from the closed trigger.
-    await appearanceTrigger.focus();
-    await page.keyboard.press("Tab");
-    const afterTrigger = await activeMarker();
-    expect(afterTrigger).not.toBe("");
-
     await appearanceTrigger.click();
-    await expect(menu).toBeVisible();
-    expectNaturalFit(await measureAppearanceMenu(menu, appearanceTrigger), "Dark");
-    await expectFocusInsideMenu();
-    await page.keyboard.press("Tab");
-    await expect(menu).toHaveCount(0);
-    expect(await activeMarker()).toBe(afterTrigger);
-    await expect(page.locator('button[aria-label="Close sidebar"]')).toBeVisible();
-
-    await appearanceTrigger.click();
-    await expect(menu).toBeVisible();
-    await expectFocusInsideMenu();
-    await page.keyboard.press("Shift+Tab");
-    await expect(menu).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    expectNaturalFit(await measureAppearanceDialog(dialog, appearanceTrigger), "Dark");
+    await expect(dialog.locator("[data-switcher-card]")).toHaveCount(0);
+    const system = dialog.getByRole("radio", { name: "System" });
+    const close = dialog.getByRole("button", { name: "Close", exact: true });
+    await expect(system).toBeFocused();
+    for (const key of ["Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      await expect(close).toBeFocused();
+      await page.keyboard.press(key);
+      await expect(system).toBeFocused();
+    }
+    await close.click();
+    await expect(dialog).toBeHidden();
     await expect(appearanceTrigger).toBeFocused();
     await expect(page.locator('button[aria-label="Close sidebar"]')).toBeVisible();
     expect(await readScrollState(page)).toEqual(before);

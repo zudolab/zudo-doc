@@ -98,7 +98,7 @@ describe("frozen switcher scripts", () => {
   });
 
   function languageHtml(base: string, trailingSlash: boolean, locale: string): string {
-    return `<div data-language-switcher data-base="${base}" data-default-locale="en" data-trailing-slash="${trailingSlash}" data-current-locale="${locale}"><button type="button" data-language-toggle aria-expanded="false">Lang</button><ul data-language-menu class="hidden"><a lang="en" href="/stale">EN</a><a lang="ja" href="/stale">JA</a></ul></div>`;
+    return `<div data-language-switcher data-base="${base}" data-default-locale="en" data-trailing-slash="${trailingSlash}" data-current-locale="${locale}"><button type="button" data-language-toggle aria-expanded="false">Lang</button><dialog data-language-menu><a lang="en" href="/stale">EN</a><a lang="ja" href="/stale">JA</a></dialog></div>`;
   }
 
   function versionHtml(base: string, trailingSlash: boolean, locale: string): string {

@@ -11,7 +11,7 @@
 // (moved from src/styles/global.css in this same commit).
 
 import { computed, For, getScope, Show, signal } from "@takazudo/zfb/zudo-react";
-import type { Ref } from "@takazudo/zfb/zudo-react";
+import type { Child, Ref } from "@takazudo/zfb/zudo-react";
 import type { DocHistoryData, DocHistoryEntry } from "../island-types/index.js";
 import { SmartBreak } from "../smart-break/index.js";
 import { History, Close, ArrowLeft } from "../icons/index.js";
@@ -21,7 +21,7 @@ import { formatDate } from "../format-date/index.js";
 import { requireActiveDiffLines } from "../diff-loader-diagnostics.js";
 import type { ResolvedDateFormats } from "../settings.js";
 
-interface DocHistoryProps {
+export interface DocHistoryProps {
   slug: string;
   locale?: string;
   /**
@@ -494,7 +494,10 @@ export function DocHistory({
   basePath = "/",
   displayLocale,
   dateFormats,
-}: DocHistoryProps) {
+  renderTrigger,
+}: DocHistoryProps & {
+  renderTrigger?: (open: (trigger: HTMLElement) => void) => Child;
+}) {
   const scope = getScope();
   const view = signal<PanelView>("closed");
   const data = signal<DocHistoryData | null>(null);
@@ -551,12 +554,12 @@ export function DocHistory({
   };
   scope.onActivate(() => () => { fetchController?.abort(); fetchRun++; });
 
-  function handleOpen(e: Event) {
+  function handleOpen(trigger: HTMLElement) {
     // Capture the trigger so the dialog hook can restore focus to it on close
     // (a11y #2295). The button now stays mounted while the panel is open (see
     // the render below), so this ref stays a *connected* node — required for
     // .focus() to actually land on close (zudolab/zudo-doc#2303).
-    returnFocusRef.current = e.currentTarget as HTMLButtonElement;
+    returnFocusRef.current = trigger;
     view.value = "revisions";
     void fetchHistory();
   }
@@ -608,27 +611,20 @@ export function DocHistory({
 
   return (
     <>
-      {/* History button. Kept mounted even while the panel is open: it sits
-          behind the full-screen showModal() dialog, which renders the rest of
-          the document inert, so the button is neither visible nor tabbable
-          while open. It must stay mounted so `returnFocusRef` (captured in
-          handleOpen) remains a *connected* node — the dialog hook restores
-          focus to it on close (a11y #2295). Conditionally unmounting it
-          (the old `{!isOpen && …}`) left the ref pointing at a detached node,
-          so `.focus()` no-op'd and focus fell to <body> on close
-          (zudolab/zudo-doc#2303). */}
-      <div class="flex justify-end mt-vsp-xl">
-        <button
-          type="button"
-          on:click={handleOpen}
-          data-doc-history-trigger=""
-          class="flex items-center gap-hsp-xs px-hsp-md py-vsp-xs rounded-lg bg-surface border border-muted text-muted hover:text-accent hover:border-accent focus-visible:text-accent focus-visible:border-accent transition-colors duration-0"
-          aria-label="View document history"
-        >
-          <History class="h-icon-md w-icon-md" />
-          <span class="text-small">History</span>
-        </button>
-      </div>
+      {renderTrigger ? renderTrigger(handleOpen) : (
+        <div class="flex justify-end mt-vsp-xl">
+          <button
+            type="button"
+            on:click={(event: Event) => handleOpen(event.currentTarget as HTMLElement)}
+            data-doc-history-trigger=""
+            class="flex items-center gap-hsp-xs px-hsp-md py-vsp-xs rounded-lg bg-surface border border-muted text-muted hover:text-accent hover:border-accent focus-visible:text-accent focus-visible:border-accent transition-colors duration-0"
+            aria-label="View document history"
+          >
+            <History class="h-icon-md w-icon-md" />
+            <span class="text-small">History</span>
+          </button>
+        </div>
+      )}
 
       {/* Full-screen dialog — renders in top layer, above all stacking contexts */}
       {/* z-modal / backdrop:z-modal-backdrop are defense-in-depth for the

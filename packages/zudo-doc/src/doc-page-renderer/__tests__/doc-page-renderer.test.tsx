@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { Description } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
+import { DocHistoryBoundary } from "../../doc-history-area/index.js";
 import { createRenderDocPage } from "../index.js";
 import type { RenderDocPageOptions } from "../index.js";
 import type { DocPageEntryProps } from "../../doc-page-props/index.js";
@@ -481,5 +482,58 @@ describe("createRenderDocPage — hreflang locale alternates (#4787)", () => {
   it("passes nothing without siteUrl", () => {
     const { localeAlternates } = render({ locale: "en" }, () => undefined);
     expect(localeAlternates).toBeUndefined();
+  });
+});
+
+describe("article utility placement", () => {
+  function renderArticle(settings = {}, data = {}, DocHistory: unknown = DocHistoryBoundary) {
+    const ctx = makeFakeChromeContext({
+      settings: {
+        agentExport: true,
+        githubUrl: "https://github.com/example/docs",
+        bodyFootUtilArea: { viewSourceLink: true },
+        ...settings,
+      },
+      overrides: { hostBindings: { DocHistory } } as Partial<ChromeContext>,
+    });
+    const page = createRenderDocPage(ctx)(makeEntryProps(data, "md"), {
+      locale: "ja", docHistoryContentDir: "src/content/docs-ja",
+    }) as Description;
+    return {
+      utilities: (page.props["contentHeaderSlot"] as Description).props["utilities"],
+      footer: page.props["docHistorySlot"],
+    };
+  }
+
+  it("moves the locale-specific source and history into the header only once", () => {
+    const { utilities, footer } = renderArticle();
+    expect(footer).toBeNull();
+    expect(utilities).toMatchObject({
+      sourceUrl: "https://github.com/example/docs/blob/HEAD/src/content/docs-ja/test-page.md",
+      history: { locale: "ja", displayLocale: "ja", slug: "test-page" },
+    });
+  });
+
+  it("keeps dates-only, excluded and generated pages free of invalid history actions", () => {
+    expect(renderArticle({ docHistoryUi: false }).utilities).toMatchObject({
+      history: undefined, sourceUrl: expect.stringContaining("/docs-ja/test-page.md"),
+    });
+    expect(renderArticle({ docHistoryExclude: ["test-page"] }).utilities).toBeNull();
+    expect(renderArticle({}, { generated: true }).utilities).toBeUndefined();
+    expect(renderArticle({}, { doc_history: false }).utilities).toMatchObject({
+      history: undefined, sourceUrl: expect.stringContaining("/docs-ja/test-page.md"),
+    });
+    expect(renderArticle({ bodyFootUtilArea: false }).utilities).toMatchObject({
+      history: undefined, sourceUrl: null,
+    });
+    expect(renderArticle({ bodyFootUtilArea: { docHistory: false, viewSourceLink: true } }).utilities)
+      .toMatchObject({ history: undefined, sourceUrl: expect.stringContaining("/docs-ja/test-page.md") });
+  });
+
+  it("keeps the original utility area for opted-out pages and custom history bindings", () => {
+    for (const page of [renderArticle({}, { copy_markdown: false }), renderArticle({}, {}, () => null)]) {
+      expect(page.utilities).toBeUndefined();
+      expect(page.footer).toBeTruthy();
+    }
   });
 });

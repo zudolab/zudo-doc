@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createBuildFrontmatterPreviewEntries } from "../index.js";
+import { createBuildFrontmatterPreviewEntries, type FrontmatterPreviewConfig } from "../index.js";
 
 const DEFAULT_IGNORE_KEYS = [
   "title",
@@ -181,5 +181,27 @@ describe("createBuildFrontmatterPreviewEntries", () => {
       });
       expect(factory(data)).toEqual(originalBuildFrontmatterPreviewEntries(data, false));
     });
+  });
+});
+
+describe("article frontmatter preview", () => {
+  const data = { title: "Public", sidebar_position: 2, privateField: "sensitive" };
+  const config = { defaultIgnoreKeys: DEFAULT_IGNORE_KEYS, articleKeys: ["title", "sidebar_position"] };
+
+  it("keeps author-defined inline rendering independent from the dialog", () => {
+    const preview = createBuildFrontmatterPreviewEntries({ ...config, frontmatterPreview: {} });
+    expect(preview(data)).toEqual([["privateField", "sensitive"]]);
+    expect(preview(data, "article")).toEqual([["title", "Public"], ["sidebar_position", 2]]);
+  });
+
+  it("requires host opt-in and honors disabled previews and explicit exclusions", () => {
+    expect(createBuildFrontmatterPreviewEntries({
+      defaultIgnoreKeys: [], frontmatterPreview: {},
+    })(data, "article")).toEqual([]);
+    for (const frontmatterPreview of [false, undefined, { ignoreKeys: ["title", "sidebar_position"] },
+      { extraIgnoreKeys: ["sidebar_position", "title"] }] satisfies Array<FrontmatterPreviewConfig | false | undefined>) {
+      const preview = createBuildFrontmatterPreviewEntries({ ...config, frontmatterPreview });
+      expect(preview(data, "article")).toEqual([]);
+    }
   });
 });

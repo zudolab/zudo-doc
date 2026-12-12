@@ -62,7 +62,7 @@ test.describe("VT Chrome Persist: cross-locale DOM node identity", () => {
     // Find the JA language switcher link.
     const jaHref = await page.evaluate(() => {
       const link =
-        (document.querySelector('header a[lang="ja"]') as HTMLAnchorElement | null) ??
+        (document.querySelector('[data-header-right] a[lang="ja"]') as HTMLAnchorElement | null) ??
         (Array.from(document.querySelectorAll("header a")).find(
           (a) => a.textContent?.trim() === "JA",
         ) as HTMLAnchorElement | null);
@@ -130,7 +130,7 @@ test.describe("VT Chrome Persist: locale-toggle clickability post-EN→JA (W7A)"
     // Navigate to JA via language switcher.
     const jaHref = await page.evaluate(() => {
       const link =
-        (document.querySelector('header a[lang="ja"]') as HTMLAnchorElement | null) ??
+        (document.querySelector('[data-header-right] a[lang="ja"]') as HTMLAnchorElement | null) ??
         (Array.from(document.querySelectorAll("header a")).find(
           (a) => a.textContent?.trim() === "JA",
         ) as HTMLAnchorElement | null);
@@ -148,12 +148,12 @@ test.describe("VT Chrome Persist: locale-toggle clickability post-EN→JA (W7A)"
     // After EN→JA swap: the header should show EN as an <a> (clickable)
     // and JA as the active (non-link) element.
     const langState = await page.evaluate(() => {
-      const enLink = document.querySelector<HTMLAnchorElement>('header a[lang="en"]');
-      const jaSpan = document.querySelector<Element>('header span[aria-current="true"]');
+      const enLink = document.querySelector<HTMLAnchorElement>('[data-header-right] a[lang="en"]');
+      const jaCurrent = document.querySelector<Element>('[data-header-right] [data-language-menu] [aria-current="page"][lang="ja"]');
       return {
         enLinkExists: !!enLink,
         enLinkHref: enLink?.getAttribute("href") ?? null,
-        jaSpanExists: !!jaSpan,
+        jaCurrentExists: !!jaCurrent,
         url: window.location.pathname,
       };
     });
@@ -167,7 +167,7 @@ test.describe("VT Chrome Persist: locale-toggle clickability post-EN→JA (W7A)"
       "EN should appear as a clickable <a> in the post-swap JA header",
     ).toBe(true);
     expect(
-      langState.jaSpanExists,
+      langState.jaCurrentExists,
       "JA should appear as the active (non-link) element with aria-current in the post-swap JA header",
     ).toBe(true);
     expect(
@@ -220,7 +220,7 @@ test.describe("VT Chrome Persist: language switcher href after same-locale nav (
           () =>
             document
               .querySelector<HTMLAnchorElement>(
-                'header [data-language-switcher] a[lang="en"]',
+                '[data-header-right] [data-language-switcher] a[lang="en"]',
               )
               ?.getAttribute("href") ?? null,
         ),
@@ -254,7 +254,7 @@ test.describe("VT Chrome Persist: language switcher href after same-locale nav (
         enHref:
           document
             .querySelector<HTMLAnchorElement>(
-              'header [data-language-switcher] a[lang="en"]',
+              '[data-header-right] [data-language-switcher] a[lang="en"]',
             )
             ?.getAttribute("href") ?? null,
       };

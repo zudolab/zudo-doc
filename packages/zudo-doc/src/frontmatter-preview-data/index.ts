@@ -21,6 +21,8 @@ export type { FrontmatterPreviewConfig };
 export interface FrontmatterPreviewDataConfig {
   frontmatterPreview: FrontmatterPreviewConfig | false | undefined;
   defaultIgnoreKeys: readonly string[];
+  /** Public fields for the article dialog, independent of the inline table. */
+  articleKeys?: readonly string[];
 }
 
 /**
@@ -36,9 +38,10 @@ export interface FrontmatterPreviewDataConfig {
  */
 export function createBuildFrontmatterPreviewEntries(
   config: FrontmatterPreviewDataConfig,
-): (data: Record<string, unknown> | null | undefined) => Array<[string, unknown]> {
+) {
   return function buildFrontmatterPreviewEntries(
     data: Record<string, unknown> | null | undefined,
+    mode?: "article",
   ): Array<[string, unknown]> {
     if (!data) return [];
 
@@ -47,6 +50,13 @@ export function createBuildFrontmatterPreviewEntries(
     // disabled the block. Both should produce an empty entries array.
     const fmConfig = config.frontmatterPreview;
     if (fmConfig === false || fmConfig === undefined) return [];
+
+    if (mode === "article") {
+      const excluded = new Set(fmConfig.ignoreKeys ?? fmConfig.extraIgnoreKeys ?? []);
+      return (config.articleKeys ?? [])
+        .filter((key) => !excluded.has(key) && Object.hasOwn(data, key) && data[key] != null)
+        .map((key) => [key, data[key]]);
+    }
 
     const ignoreSet = new Set<string>(
       fmConfig.ignoreKeys ?? [

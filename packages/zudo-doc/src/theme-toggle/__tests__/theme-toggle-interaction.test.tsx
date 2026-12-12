@@ -13,10 +13,9 @@ async function mount(props: ThemeToggleProps = {}) {
   return view.root;
 }
 const trigger = (root: HTMLElement) => root.querySelector<HTMLButtonElement>("button")!;
-const menu = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="menu"]');
-const items = (root: HTMLElement) => [...(menu(root)?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
+const menu = (root: HTMLElement) => root.querySelector<HTMLElement>('dialog[open]');
+const items = (root: HTMLElement) => [...(menu(root)?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])];
 async function open(root: HTMLElement) { trigger(root).click(); await flushAll(); }
-const visibleChildren = (element: Element) => [...element.children].filter((child) => !child.hasAttribute("hidden"));
 const systemDescription = (root: HTMLElement) => document.getElementById(items(root)[2]?.getAttribute("aria-describedby") ?? "");
 
 function stubDeviceScheme(initial: "light" | "dark") {
@@ -49,46 +48,43 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("ThemeToggle appearance menu", () => {
-  it("hydrates pending SSR, opens in place, and positions a manual popover", async () => {
+describe("ThemeToggle appearance dialog", () => {
+  it("hydrates pending SSR, opens the native modal and focuses the selected item", async () => {
     const root = await mount();
     expect(trigger(root).hasAttribute("data-zd-pending")).toBe(false);
     expect(trigger(root).getAttribute("aria-label")).toBe("Appearance: System");
     await open(root);
     expect(menu(root)?.parentElement).toBe(trigger(root).parentElement);
-    expect(menu(root)?.getAttribute("popover")).toBe("manual");
-    expect(menu(root)?.style.left).toMatch(/px$/);
+    expect(trigger(root).getAttribute("aria-haspopup")).toBe("dialog");
+    expect(trigger(root).getAttribute("aria-controls")).toBe(menu(root)?.id);
     await vi.waitFor(() => expect(document.activeElement).toBe(items(root)[2]));
   });
 
-  it("renders the R1-A compact list: three rows, no visible heading or footer, inline device status", async () => {
+  it("shows a labelled scheme group without empty pack controls when pack switching is off", async () => {
     stubDeviceScheme("dark");
     const root = await mount();
     await open(root);
     const list = menu(root)!;
     expect(list.getAttribute("aria-label")).toBe("Appearance");
-    // Only the three option rows are visible children; the System description is hidden.
-    expect(visibleChildren(list).map((child) => child.getAttribute("role"))).toEqual(["menuitemradio", "menuitemradio", "menuitemradio"]);
-    expect(visibleChildren(list).map((child) => child.textContent).join("")).not.toContain("Follows device");
+    expect(list.querySelector("h2")?.textContent).toBe("Appearance");
+    expect(list.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")).toBe("Color scheme");
+    expect(list.querySelector("[data-switcher-card]")).toBeNull();
+    expect(items(root)).toHaveLength(3);
     const [light, dark, system] = items(root);
     // Accessible-name text excludes aria-hidden status/check spans.
-    const nameText = (item: HTMLElement) => [...item.querySelectorAll("span:not([aria-hidden])")].map((span) => span.textContent).join("");
+    const nameText = (item: HTMLElement) => [...item.querySelectorAll("span:not([hidden])")].map((span) => span.textContent).join("");
     expect([light, dark, system].map((item) => nameText(item!))).toEqual(["Light", "Dark", "System"]);
     expect(system!.querySelector("[data-zd-device-mode]")?.textContent).toBe("Dark");
-    expect(system!.querySelector("[data-zd-device-mode]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(system!.querySelector("[data-zd-device-mode]")?.hasAttribute("hidden")).toBe(true);
     expect(light!.querySelector("[data-zd-device-mode]")).toBeNull();
     expect(systemDescription(root)?.textContent?.trim()).toBe("Follows device · currently Dark");
     expect(systemDescription(root)?.hasAttribute("hidden")).toBe(true);
     expect(light!.hasAttribute("aria-describedby")).toBe(false);
-    // Rows are reached with arrows; Tab / Shift+Tab leave the menu instead of cycling rows.
-    expect(items(root).map((item) => item.getAttribute("tabindex"))).toEqual(["-1", "-1", "-1"]);
-    // Selected state is a subtle fill + check; focus is a separate focus-visible outline.
-    expect(system!.className).toContain("bg-accent/10");
-    expect(light!.className).not.toContain("bg-accent/10");
-    expect(light!.className).not.toContain("focus-visible:bg-accent");
+    expect(items(root).map((item) => item.getAttribute("tabindex"))).toEqual(["-1", "-1", "0"]);
+    expect(system!.className).toContain("bg-surface");
+    expect(light!.className).not.toContain("bg-surface");
     expect(system!.className).toContain("focus-visible:outline-accent");
-    expect(system!.textContent).toContain("✓");
-    expect(light!.textContent).not.toContain("✓");
+    expect(system!.title).toBe("Follows device · currently Dark");
   });
 
   it("keeps the device status independent of a manual preference and cleans up its listener", async () => {
@@ -134,7 +130,7 @@ describe("ThemeToggle appearance menu", () => {
     await press(items(root)[0]!, "Escape");
     await vi.waitFor(() => expect(document.activeElement).toBe(trigger(root)));
     expect(focus.mock.calls.length).toBeGreaterThanOrEqual(3);
-    for (const call of focus.mock.calls) expect(call[0]).toEqual({ preventScroll: true });
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     focus.mockRestore();
   });
 
@@ -169,10 +165,10 @@ describe("ThemeToggle appearance menu", () => {
     document.removeEventListener("keydown", onDocumentKeyDown);
   });
 
-  it("closes for outside pointer, navigation, Tab, and disposal", async () => {
+  it("closes for backdrop, navigation and disposal but retains Tab in the modal", async () => {
     const root = await mount();
     await open(root);
-    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    menu(root)!.click();
     await flushAll();
     expect(menu(root)).toBeNull();
     await open(root);
@@ -181,8 +177,7 @@ describe("ThemeToggle appearance menu", () => {
     expect(menu(root)).toBeNull();
     await open(root);
     await press(items(root)[0]!, "Tab");
-    await vi.waitFor(() => expect(menu(root)).toBeNull());
-    await open(root);
+    expect(menu(root)).not.toBeNull();
     mounted.pop()!();
     expect(root.isConnected).toBe(false);
   });
@@ -200,15 +195,14 @@ describe("ThemeToggle appearance menu", () => {
     expect(trigger(first).getAttribute("aria-label")).toBe("Appearance: Light");
     expect(trigger(second).getAttribute("aria-label")).toBe("Appearance: Light");
     expect(trigger(first).querySelector("svg circle")).not.toBeNull();
-    expect(menu(second)).toBeNull();
-    await open(first);
+    expect(items(second)[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(menu(first)).not.toBeNull();
     items(first)[2]!.click();
     await flushAll();
     expect(localStorage.getItem("zudo-doc-theme")).toBe("system");
     document.documentElement.setAttribute("data-theme", "dark");
     window.dispatchEvent(new CustomEvent("color-scheme-changed"));
     await flushAll();
-    await open(first);
     expect(items(first)[2]?.getAttribute("aria-checked")).toBe("true");
     expect(trigger(first).querySelector("svg path")?.getAttribute("d")).toMatch(/^M2\.5 3\.5H21\.5/);
   });
@@ -225,51 +219,20 @@ describe("ThemeToggle appearance menu", () => {
     expect(systemDescription(root)?.textContent?.trim()).toBe("現在はダーク");
   });
 
-  it("sizes naturally at 236px, clamps to a narrow viewport and repositions on scroll and resize", async () => {
+  it("selects horizontally with wraparound, then closes from the close control", async () => {
     const root = await mount();
-    const button = trigger(root);
-    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ top: 10, bottom: 50, left: 1000, right: 1040, width: 40, height: 40 } as DOMRect);
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(150);
-    vi.stubGlobal("innerWidth", 1440);
-    vi.stubGlobal("innerHeight", 900);
     await open(root);
-    expect(menu(root)?.style.width).toBe("236px");
-    expect(menu(root)?.style.left).toBe(`${1040 - 236}px`);
-    expect(menu(root)?.style.top).toBe("58px");
-    // Natural height: no clamped max-height, no scroll container.
-    expect(menu(root)?.style.maxHeight).toBe("none");
-    expect(menu(root)?.style.overflow).toBe("visible");
-    expect(menu(root)?.className).not.toContain("overflow-y-auto");
-    trigger(root).click();
+    await press(items(root)[2]!, "ArrowRight");
+    expect(items(root)[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(items(root)[0]);
+    expect(localStorage.getItem("zudo-doc-theme")).toBe("light");
+    await press(items(root)[0]!, "ArrowLeft");
+    expect(items(root)[2]?.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(items(root)[2]);
+    expect(localStorage.getItem("zudo-doc-theme")).toBe("system");
+    menu(root)!.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click();
     await flushAll();
-
-    vi.stubGlobal("innerWidth", 200);
-    vi.stubGlobal("innerHeight", 400);
-    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 140, left: 120, right: 160, width: 40, height: 40 } as DOMRect);
-    await open(root);
-    expect(menu(root)?.style.width).toBe("184px");
-    expect(menu(root)?.style.left).toBe("8px");
-    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ top: 200, bottom: 240, left: 120, right: 160, width: 40, height: 40 } as DOMRect);
-    // Too little room below: the menu opens above the trigger.
-    window.dispatchEvent(new Event("resize"));
-    await flushAll();
-    expect(menu(root)?.style.top).toBe(`${200 - 8 - 150}px`);
-    vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ top: 20, bottom: 60, left: 120, right: 160, width: 40, height: 40 } as DOMRect);
-    window.dispatchEvent(new Event("scroll"));
-    await flushAll();
-    expect(menu(root)?.style.top).toBe("68px");
-    expect(menu(root)?.style.maxHeight).toBe("none");
-  });
-
-  it("scrolls only as a last resort when the natural menu is taller than the viewport", async () => {
-    const root = await mount();
-    vi.stubGlobal("innerWidth", 400);
-    vi.stubGlobal("innerHeight", 120);
-    vi.spyOn(trigger(root), "getBoundingClientRect").mockReturnValue({ top: 10, bottom: 50, left: 300, right: 340, width: 40, height: 40 } as DOMRect);
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(150);
-    await open(root);
-    expect(menu(root)?.style.maxHeight).toBe("104px");
-    expect(menu(root)?.style.overflow).toBe("auto");
-    expect(menu(root)?.style.top).toBe("8px");
+    expect(menu(root)).toBeNull();
+    await vi.waitFor(() => expect(document.activeElement).toBe(trigger(root)));
   });
 });

@@ -35,6 +35,16 @@ import {
 import type { SidebarNavNode, SidebarRootMenuItem } from "../sidebar/types.js";
 import type { LocaleLink } from "../url-helpers/index.js";
 
+// Resolve autonyms once on the server so browser ICU differences cannot change drawer hydration.
+function languageName({ code, label }: LocaleLink): string {
+  if (label.toLowerCase() !== code.toLowerCase()) return label;
+  try {
+    return new Intl.DisplayNames([code], { type: "language", fallback: "none" }).of(code) ?? label;
+  } catch {
+    return label;
+  }
+}
+
 export interface HeaderWithDefaultsProps {
   /** Active locale; defaults to the configured defaultLocale. */
   lang?: string;
@@ -135,7 +145,6 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
     deriveNavDataPrep(ctx);
   const buildGitHubRepoUrl = (): string | null =>
     buildGitHubRepoUrlBase((ctx.settings as { githubUrl?: string | false }).githubUrl);
-  const SearchWidget = deriveSearchWidgetSlot(ctx);
   const getUnavailableVersions = deriveGetUnavailableVersions(ctx);
 
   /**
@@ -157,7 +166,20 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
 
     const rootMenuItems = buildRootMenuItems(lang, currentVersion);
     const backToMenuLabel = t("nav.backToMenu", lang);
-    const localeLinks = buildLocaleLinksForNav(currentPath, lang, locales.length);
+    const localeLinks = buildLocaleLinksForNav(currentPath, lang, locales.length)?.map((link) => ({
+      ...link,
+      label: languageName(link),
+    }));
+    const languageOptions = localeLinks && localeLinks.length > 1 ? {
+      accessibleLabel: t("language.switcher.label", lang),
+      closeLabel: t("language.switcher.close", lang),
+      config: {
+        base: settings.base.replace(/\/+$/, ""),
+        defaultLocale,
+        trailingSlash: settings.trailingSlash,
+      },
+      currentLocale: lang,
+    } : undefined;
     const themeDefaultMode = getThemeDefaultMode();
     const themeRespectSystem = (ctx.settings.colorMode && ctx.settings.colorMode.respectPrefersColorScheme) ?? true;
     const buildDefaultSidebarNodes = () => buildSidebarNodes(lang, navSection, currentVersion);
@@ -190,6 +212,7 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
               backToMenuLabel,
               locale: lang,
               localeLinks,
+              languageOptions,
               themeDefaultMode,
               themeLabels: themeToggleLabels(t, lang),
               themeRespectSystem,
@@ -211,8 +234,11 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
       ),
     });
 
+    const SearchWidget = deriveSearchWidgetSlot(ctx);
     const searchWidget = (
       <SearchWidget
+        localePrefixes={ctx.locales.filter((locale) => locale !== ctx.defaultLocale)}
+        translate={(key: string) => t(key, lang)}
         placeholderText={t("search.placeholder", lang)}
         shortcutHint={t("search.shortcutHint", lang)}
         resultCountTemplate={t("search.resultCount", lang)}
@@ -280,22 +306,12 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
       );
     }
 
-    const languageSwitcher =
-      localeLinks != null ? (
-        <LanguageSwitcher
-          links={localeLinks}
-          accessibleLabel={t("language.switcher.label", lang)}
-          idSuffix="header"
-          config={{
-            base: settings.base.replace(/\/+$/, ""),
-            defaultLocale,
-            trailingSlash: settings.trailingSlash,
-          }}
-          currentLocale={lang}
-        />
-      ) : undefined;
+    const languageSwitcher = localeLinks && languageOptions ? (
+      <LanguageSwitcher links={localeLinks} {...languageOptions} idSuffix="header" />
+    ) : undefined;
 
-    const persistKey = `header-${lang}`;
+    // A persisted header cannot add or remove the switcher on a default-locale-only route.
+    const persistKey = localeLinks?.length === 1 ? `header-${lang}-single` : `header-${lang}`;
 
     const headerRightItems = filterHeaderRightItems(
       (settings.headerRightItems as Parameters<typeof filterHeaderRightItems>[0]) ?? [],

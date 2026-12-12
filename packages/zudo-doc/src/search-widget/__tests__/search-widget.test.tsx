@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 import { describe, expect, it } from "vitest";
 import { renderSsr as render } from "../../__tests__/helpers/zudo-react.js";
+import { defaultTranslations } from "../../i18n-defaults/index.js";
 import { SearchWidget } from "../index.js";
 
 describe("SearchWidget server rendering", () => {
@@ -41,10 +42,16 @@ describe("SearchWidget server rendering", () => {
         searchUnavailableText="Search unavailable"
         loadingIndexText="Loading search index"
         noResultsText="No results found"
+        translate={(key) => defaultTranslations.ja?.[key] ?? key}
+        localePrefixes={["ja", "fr"]}
         disableBuiltInShortcut
       />,
     );
 
     expect(html).toContain("data-disable-built-in-shortcut");
+    expect(html).toContain('data-search-locales="ja fr"');
+    for (const text of ["すべて", "文書", "コンポーネント", "アセット", "変更履歴", "AI 設定", "移動", "開く", "閉じる"]) {
+      expect(html).toContain(text);
+    }
   });
 });

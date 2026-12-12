@@ -4,7 +4,7 @@ import { desktopSidebar } from "./sidebar-helpers";
 import {
   browseAllButton,
   dialogLocator,
-  openFlyout,
+  openPackControls,
   packCard,
   waitForActivePack,
 } from "./theme-pack-helpers";
@@ -88,7 +88,7 @@ test.describe("Theme pack chrome font seam", () => {
     expect(await fontFamilyOf(sidebarLink)).not.toContain(PACK_FONT_FAMILY);
     expect(await fontFamilyOf(tocLink)).not.toContain(PACK_FONT_FAMILY);
 
-    await openFlyout(page);
+    await openPackControls(page);
     await browseAllButton(page).click();
     await expect(dialogLocator(page)).toBeVisible();
 

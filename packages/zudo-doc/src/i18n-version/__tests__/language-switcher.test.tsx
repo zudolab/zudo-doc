@@ -80,7 +80,7 @@ describe("LanguageSwitcher", () => {
     expect(oneRendered).toBe(true);
   });
 
-  it("renders a span (not an anchor) for the active locale with aria-current", () => {
+  it("renders a button (not an anchor) for the active locale with aria-current", () => {
     const html = serialize(
       <LanguageSwitcher links={enJa} accessibleLabel="Language" />,
     );
@@ -98,7 +98,7 @@ describe("LanguageSwitcher", () => {
     expect(html).toContain(">JA</a>");
   });
 
-  it("renders every configured locale in order inside the disclosure", () => {
+  it("renders every configured locale in order inside the dialog", () => {
     const enJaDe: LocaleLink[] = [
       ...enJa,
       { code: "de", label: "DE", href: "/de/docs/", active: false },
@@ -108,14 +108,11 @@ describe("LanguageSwitcher", () => {
     );
     expect(html.indexOf(">EN</span>")).toBeLessThan(html.indexOf(">JA</a>"));
     expect(html.indexOf(">JA</a>")).toBeLessThan(html.indexOf(">DE</a>"));
-    // The absence of role="menu" is deliberate, not an oversight
-    // (zudolab/zudo-doc#3927) — this is a W3C APG disclosure-navigation
-    // widget, not a menu. Full rationale sits at the `<ul>` in
-    // language-switcher.tsx, where the temptation to add the role lives.
+    // Keep real navigation links within the native modal.
     expect(html).not.toContain("role=\"menu\"");
   });
 
-  it("names the disclosure list from its trigger, with ids resolving both ways", () => {
+  it("names the dialog list from its trigger, with ids resolving both ways", () => {
     const cases: Array<{
       idSuffix?: string;
       toggleId: string;
@@ -159,7 +156,7 @@ describe("LanguageSwitcher", () => {
     }
   });
 
-  it("uses the configured active label and exposes accessible disclosure state", () => {
+  it("uses the configured active label and exposes accessible dialog state", () => {
     const html = serialize(
       <LanguageSwitcher
         links={[
@@ -187,6 +184,8 @@ describe("LanguageSwitcher", () => {
       />,
     );
     expect(shortLabelHtml).toContain(">JP</span>");
+    expect(shortLabelHtml).toContain(">JA</span>");
+    expect(shortLabelHtml).toContain('aria-haspopup="dialog"');
     expect(shortLabelHtml).toContain("<svg");
   });
 
@@ -223,8 +222,8 @@ describe("LanguageSwitcher", () => {
     );
     expect(html).toContain("data-language-switcher");
     expect(html).not.toContain("data-default-locale");
-    expect(html).toContain("group-hover:block");
-    expect(html).toContain("group-focus-within:block");
+    expect(html).toContain("<dialog");
+    expect(html).toContain('hreflang="ja"');
   });
 });
 
@@ -306,7 +305,7 @@ describe("LANGUAGE_SWITCHER_INIT_SCRIPT", () => {
     expect(LANGUAGE_SWITCHER_INIT_SCRIPT).toContain("__zdLanguageSwitcherInit");
   });
 
-  it("handles disclosure interaction, navigation reset, rewiring, and repeated init safely", () => {
+  it("handles dialog interaction, navigation reset, rewiring, and repeated init safely", () => {
     const links: LocaleLink[] = [
       { code: "en", label: "English", href: "#en", active: false },
       { code: "ja", label: "日本語", href: "#ja", active: true },
@@ -339,7 +338,8 @@ describe("LANGUAGE_SWITCHER_INIT_SCRIPT", () => {
 
     toggle.click();
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(menu.classList.contains("hidden")).toBe(false);
+    expect(menu.hasAttribute("open")).toBe(true);
+    expect(document.activeElement).toBe(menu.querySelector("[aria-current]"));
 
     const tabEvent = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
     toggle.dispatchEvent(tabEvent);
@@ -353,13 +353,15 @@ describe("LANGUAGE_SWITCHER_INIT_SCRIPT", () => {
     expect(document.activeElement).toBe(firstLocaleLink);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
 
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    firstLocaleLink.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    expect(document.activeElement).toBe(menu.querySelector('a[lang="de"]'));
+    menu.querySelector<HTMLButtonElement>("[data-language-close]")!.click();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(menu.classList.contains("hidden")).toBe(true);
+    expect(menu.hasAttribute("open")).toBe(false);
 
     toggle.click();
     toggle.blur();
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(toggle);
 

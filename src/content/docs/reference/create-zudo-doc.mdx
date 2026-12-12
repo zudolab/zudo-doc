@@ -111,7 +111,7 @@ Independently of the color scheme, the scaffold can start a project on any bundl
 | `--default-mode <mode>` | `light` or `dark` (light-dark mode) | `dark` |
 | `--[no-]respect-system-preference` | Respect OS color scheme preference | `true` |
 
-Because `--respect-system-preference` defaults to `true`, a first visit without a saved choice selects System and follows the device. `defaultMode` remains the light/dark fallback when system following is disabled; see the [Color reference](./color.mdx) for persistence and the appearance menu.
+Because `--respect-system-preference` defaults to `true`, a first visit without a saved choice selects System and follows the device. `defaultMode` remains the light/dark fallback when system following is disabled; see the [Color reference](./color.mdx) for persistence and the appearance dialog.
 
 ### Theme Pack
 
@@ -131,7 +131,7 @@ Because `--respect-system-preference` defaults to `true`, a first visit without 
 | `--[no-]claude-skills` | Ship zudo-doc-* Claude Code skills (design-system, translate, version-bump) | off |
 | `--[no-]claude-skills-writing` | Ship the zudo-doc-writing skill (doc-writing + navigation-structure guide for AI-assisted authoring) | off |
 | `--[no-]design-token-panel` | Interactive tabbed panel for tweaking spacing, font, size, and color tokens | off |
-| `--[no-]theme-pack-switcher` | Bottom-right flyout (and browse-all dialog) to switch between installed theme packs | off |
+| `--[no-]theme-pack-switcher` | Enable theme pack switching and the gallery in Appearance | off |
 | `--[no-]sidebar-resizer` | Draggable sidebar width | on |
 | `--[no-]sidebar-toggle` | Show/hide desktop sidebar | on |
 | `--[no-]toc-toggle` | Show/hide the desktop table of contents (edge chevron, xl screens) | on |
@@ -234,7 +234,7 @@ The `--lang` flag accepts any of the following language codes:
 | `de` | German |
 | `pt` | Portuguese |
 
-`--lang` selects the primary locale used for root pages (`/docs/...`). Pass any number of additional locale codes with `--additional-langs`, for example `--lang en --additional-langs ja,de`; each creates a `src/content/docs-<code>/` tree and a `/<code>/docs/...` route. The order is preserved in generated config and in the language switcher, whose labels come from the configured locale map rather than hard-coded `JP`/`JA` values.
+`--lang` selects the primary locale used for root pages (`/docs/...`). Pass any number of additional locale codes with `--additional-langs`, for example `--lang en --additional-langs ja,de`; each creates a `src/content/docs-<code>/` tree and a `/<code>/docs/...` route. The order is preserved in generated config and in the language switcher, which expands locale code labels into native language names and keeps custom labels.
 
 Omitting `--additional-langs`, passing a blank interactive value, or omitting `additionalLangs` in a preset creates a single-locale project. A legacy preset or API call that supplies only `i18n: true` retains compatibility inference: `ja` is inferred for primary `en`, and `en` for any other primary code. Explicit locale codes are lowercased and validated for safe path/URL use; invalid codes, separators, traversal segments, duplicates, and the primary code are rejected before files are written.
 

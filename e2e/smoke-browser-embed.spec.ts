@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 const EMBED_URL = "/browser-embed/";
 const HOME_URL = "/";
 const DESKTOP_APPEARANCE_TRIGGER =
-  'header [data-zfb-island="ThemeToggle"] [data-zd-theme-menu] > button[aria-haspopup="menu"]';
+  'header [data-zfb-island="ThemeToggle"] [data-zd-theme-menu] > button[aria-haspopup="dialog"]';
 
 test("browser bundle renders md-wasm content through route context and real chrome CSS", async ({
   page,
@@ -113,7 +113,7 @@ test("Chromium page.route holds /assets/islands*.js through the real pending win
     await expect.poll(() => requested).toBe(true);
     const island = page.locator('[data-zfb-island="ThemeToggle"]');
     const toggle = page.locator(DESKTOP_APPEARANCE_TRIGGER);
-    const menu = page.getByRole("menu", { name: "Appearance" });
+    const dialog = page.getByRole("dialog", { name: "Appearance" });
     await expect(island).not.toHaveAttribute("data-zfb-island-mounted", "");
     await expect(toggle).toHaveAttribute("data-zd-pending", "");
     await expect(toggle).toHaveAttribute("aria-disabled", "true");
@@ -128,7 +128,7 @@ test("Chromium page.route holds /assets/islands*.js through the real pending win
     await page.keyboard.press("Enter");
     await page.keyboard.press("Space");
     await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme!);
-    await expect(menu).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
 
     release();
     await navigation;
@@ -140,14 +140,17 @@ test("Chromium page.route holds /assets/islands*.js through the real pending win
 
     await toggle.focus();
     await page.keyboard.press("Enter");
-    await expect(menu).toBeVisible();
+    await expect(dialog).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme!);
     const nextMode = initialTheme === "light" ? "Dark" : "Light";
-    await menu.getByRole("menuitemradio", { name: nextMode }).click();
+    await dialog.getByRole("radio", { name: nextMode }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", nextMode.toLowerCase());
+    await expect(dialog.getByRole("radio", { name: nextMode })).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toBeFocused();
     await toggle.click();
-    await expect(menu).toBeVisible();
-    await menu.getByRole("menuitemradio", { name: initialTheme === "light" ? "Light" : "Dark" }).click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("radio", { name: initialTheme === "light" ? "Light" : "Dark" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme!);
   } finally {
     release();

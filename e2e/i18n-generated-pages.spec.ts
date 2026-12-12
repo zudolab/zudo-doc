@@ -96,7 +96,7 @@ test.describe("i18n generated pages: localized resource shell", () => {
 
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(breadcrumb.getByText("スキル", { exact: true })).toBeVisible();
-    await expect(page.locator("header [data-language-toggle]")).toHaveAttribute(
+    await expect(page.locator("[data-header-right] [data-language-toggle]")).toHaveAttribute(
       "aria-label",
       "言語",
     );
@@ -127,7 +127,7 @@ test.describe("i18n generated pages: localized resource shell", () => {
   test("offers EN and JA links on a fallback resource body", async ({ page }) => {
     await page.goto(GENERATED_SKILL_PATH, { waitUntil: "domcontentloaded" });
 
-    const switcher = page.locator("[data-language-switcher]");
+    const switcher = page.locator("[data-header-right] [data-language-switcher]");
     await expect(switcher).toBeVisible();
     await expect(switcher.locator('[aria-current="page"]')).toHaveAttribute(
       "lang",
@@ -172,7 +172,7 @@ test.describe("i18n generated pages: localized asset viewer", () => {
     for (const label of ["アセット", "詳細", "種類", "全体表示", "チェッカー"]) {
       await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
     }
-    const switcher = page.locator("header [data-language-switcher]");
+    const switcher = page.locator("[data-header-right] [data-language-switcher]");
     await expect(switcher).toBeVisible();
     await expect(switcher.locator('[aria-current="page"]')).toHaveAttribute(
       "lang",

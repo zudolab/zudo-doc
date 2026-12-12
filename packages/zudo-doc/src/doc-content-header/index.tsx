@@ -20,6 +20,7 @@ import { createDocTagsArea } from "../doc-tags-area/index.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
 import { deriveDateFormats } from "../chrome/derive.js";
 import { formatDate } from "../format-date/index.js";
+import type { DocUtilities } from "../doc-history-area/index.js";
 import { CopyMarkdown, type CopyMarkdownSource } from "../copy-markdown/index.js";
 
 export type { FrontmatterCellRenderer };
@@ -35,6 +36,7 @@ export interface DocContentHeaderDeps {
    */
   buildFrontmatterPreviewEntries: (
     data: Record<string, unknown> | null | undefined,
+    mode?: "article",
   ) => Array<[string, unknown]>;
   /**
    * Custom per-key renderers for frontmatter cells (from
@@ -86,6 +88,7 @@ interface DocContentHeaderProps {
    */
   version?: string;
   copyMarkdownSource?: CopyMarkdownSource;
+  utilities?: DocUtilities | null;
 }
 
 /**
@@ -132,7 +135,18 @@ export function createDocContentHeader<S extends Settings = Settings>(
     isFallback = false,
     version,
     copyMarkdownSource,
+    utilities,
   }: DocContentHeaderProps): JSX.Element {
+    const entries = buildFrontmatterPreviewEntries(entry.data as Record<string, unknown>);
+    // Only allow already public schema fields through the article preview. Custom
+    // fields (including those with redacting renderers) stay in the server table.
+    const publicKeys = ["title", "description", "sidebar_position"];
+    const frontmatter = copyMarkdownSource && ctx.settings.frontmatterPreview
+      ? buildFrontmatterPreviewEntries(entry.data as Record<string, unknown>, "article")
+          .filter(([key, value]) => publicKeys.includes(key) && (typeof value === "string" || typeof value === "number"))
+          .map(([key, value]) => key + ": " + value)
+          .join("\n")
+      : "";
     return (
       <>
         {/* Bottom border reads as the title's rule (#3025). Kept on the h1 —
@@ -206,9 +220,18 @@ export function createDocContentHeader<S extends Settings = Settings>(
           <Island when="load">
             <CopyMarkdown
               {...copyMarkdownSource}
+              {...(utilities?.history ? { history: utilities.history } : {})}
+              {...(utilities?.sourceUrl ? { sourceUrl: utilities.sourceUrl } : {})}
+              frontmatter={frontmatter}
               title={entry.data.title}
               {...(entry.data.description ? { description: entry.data.description } : {})}
               labels={{
+                copyLink: t("article.copyLink", locale),
+                manualLink: t("article.manualLink", locale),
+                more: t("article.more", locale),
+                history: t("article.history", locale),
+                source: t("doc.viewSource", locale),
+                frontmatter: t("article.frontmatter", locale),
                 copyMarkdown: t("copyMarkdown.label", locale),
                 copying: t("copyMarkdown.copying", locale),
                 copied: t("copyMarkdown.copied", locale),
@@ -225,13 +248,18 @@ export function createDocContentHeader<S extends Settings = Settings>(
           </Island>
         )}
 
+        {utilities?.history && utilities.fallback}
+        {utilities?.sourceUrl && (
+          <noscript><a href={utilities.sourceUrl} class="text-fg hover:text-accent focus-visible:text-accent hover:underline focus-visible:underline">{utilities.viewSourceLabel}</a></noscript>
+        )}
+
         {/* Frontmatter preview — non-system, custom keys only. Returns
             null when the entries array is empty, so pages without
             custom frontmatter emit nothing. Custom per-key renderers
             from frontmatter-preview-renderers.tsx produce styled cells
             (pills, badges, etc.) instead of plain text. */}
         <FrontmatterPreview
-          entries={buildFrontmatterPreviewEntries(entry.data as Record<string, unknown>)}
+          entries={entries}
           title={t("frontmatter.preview.title", locale)}
           keyColLabel={t("frontmatter.preview.keyCol", locale)}
           valueColLabel={t("frontmatter.preview.valueCol", locale)}

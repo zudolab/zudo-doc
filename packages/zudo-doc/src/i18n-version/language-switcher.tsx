@@ -1,28 +1,5 @@
 /** @jsxRuntime automatic */
-// JSX port of src/components/language-switcher.
-//
-// Pure presentational component: the host project pre-builds the
-// `LocaleLink[]` (using its own settings/i18n modules and the active
-// `Astro.url.pathname`) and passes them in. The v2 package itself stays
-// agnostic about how locales are configured.
-//
-// Astro → JSX deltas:
-//   * `<slot />` not used (no children).
-//   * `Astro.props` → typed `LanguageSwitcherProps`.
-//   * `class=` → `class=` (Preact accepts both `class` and `className` in
-//     compat mode; we follow the convention used by the rest of v2 and
-//     keep `class` to match adjacent files like breadcrumb.tsx).
-//   * The Astro template's top-level guard (`localeLinks.length > 1 &&`)
-//     becomes an early `return null`.
-//
-// SPA re-wire (#2551): the header is persisted across same-locale SPA
-// navigations (`data-zfb-transition-persist="header-${lang}"`), so the
-// SSR-baked switcher hrefs — which are *per-page* targets — would go stale
-// after a client-side navigation. Like VersionSwitcher / ThemeToggle /
-// Search / the header nav, the switcher now ships an init script
-// (`LANGUAGE_SWITCHER_INIT_SCRIPT`) that recomputes each anchor's href from
-// `window.location.pathname` on load and on `zfb:after-swap`.
-
+import { Close } from "../icons/index.js";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import type { LocaleLink } from "./types.js";
 
@@ -69,24 +46,19 @@ export interface LanguageSwitcherProps {
    * script knows which locale segment to strip. Only read when `config` is set.
    */
   currentLocale?: string;
-  /** Localized accessible name for the disclosure trigger. */
+  /** Localized accessible name for the dialog trigger. */
   accessibleLabel: string;
+  closeLabel?: string;
   /** Optional suffix used to keep trigger/menu ids unique on the page. */
   idSuffix?: string;
 }
 
-/**
- * Desktop locale disclosure rendered in the header.
- *
- * Returns `null` when there is one locale or fewer (matches the Astro
- * template's `localeLinks.length > 1 &&` guard so call-sites can mount
- * the component unconditionally).
- */
 export function LanguageSwitcher({
   links,
   config,
   currentLocale,
   accessibleLabel,
+  closeLabel = "Close",
   idSuffix = "",
 }: LanguageSwitcherProps): Child {
   if (links.length <= 1) return null;
@@ -108,60 +80,82 @@ export function LanguageSwitcher({
 
   return (
     <div
-      class="group relative flex items-center text-small"
+      class="relative flex items-center text-small"
       data-language-switcher
       {...rewireAttrs}
     >
       <button
         type="button"
         id={toggleId}
-        class="flex max-w-[16rem] cursor-pointer items-center gap-hsp-2xs whitespace-nowrap rounded border border-muted px-hsp-sm py-vsp-3xs text-small text-muted transition-colors duration-0 hover:border-accent hover:text-accent focus-visible:border-accent focus-visible:text-accent"
+        class="flex cursor-pointer items-center gap-hsp-xs whitespace-nowrap rounded text-small font-medium text-muted hover:text-fg focus-visible:text-fg focus-visible:outline-2 focus-visible:outline-accent"
         aria-label={accessibleLabel}
         aria-controls={menuId}
+        aria-haspopup="dialog"
         aria-expanded="false"
         data-language-toggle
       >
-        <span class="truncate font-medium">{activeLink?.label}</span>
+        <TranslationIcon />
+        <span>{activeLink?.code.toUpperCase()}</span>
         <ChevronDownIcon />
       </button>
 
-      {/*
-        W3C APG disclosure navigation: a `button[aria-expanded]` disclosing a
-        list of ordinary navigation links. The `<ul>` keeps its implicit `list`
-        role and borrows the trigger's `aria-label` as its accessible name —
-        deliberately NOT `role="menu"`/`role="listbox"`, which would oblige
-        `menuitem`/`option` children, a roving tabindex, and arrow-key
-        navigation this component does not implement (zudolab/zudo-doc#3927).
-      */}
-      <ul
+      <dialog
         id={menuId}
         aria-labelledby={toggleId}
-        class="absolute right-0 top-full z-dropdown mt-vsp-3xs hidden min-w-[8rem] max-w-[calc(100vw_-_var(--spacing-hsp-xl))] overflow-x-auto whitespace-nowrap rounded border border-muted bg-surface py-vsp-3xs shadow-lg group-hover:block group-focus-within:block"
+        class="rounded-lg border border-muted bg-surface text-small text-fg shadow-lg"
         data-language-menu
       >
-        {links.map((link) => (
-          <li key={link.code}>
-            {link.active ? (
-              <span
-                lang={link.code}
-                aria-current="page"
-                class="block px-hsp-md py-vsp-2xs text-small font-bold text-accent"
-              >
-                {link.label}
-              </span>
-            ) : (
-              <a
-                href={link.href}
-                lang={link.code}
-                class="block px-hsp-md py-vsp-2xs text-small text-fg hover:bg-accent/10 hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline"
-              >
-                {link.label}
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
+        <div class="flex items-center gap-hsp-md border-b border-muted px-hsp-lg py-vsp-xs">
+          <TranslationIcon />
+          <h2 class="flex-1 text-body font-semibold">{accessibleLabel}</h2>
+          <button
+            type="button"
+            class="flex cursor-pointer items-center justify-center rounded text-muted hover:bg-accent/10 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            data-language-close
+            aria-label={closeLabel}
+          >
+            <Close class="h-icon-md w-icon-md" />
+          </button>
+        </div>
+        <ul class="grid gap-vsp-3xs px-hsp-md py-vsp-2xs">
+          {links.map((link) => (
+            <li key={link.code}>
+              {link.active ? (
+                <button
+                  type="button"
+                  lang={link.code}
+                  aria-current={idSuffix === "drawer" ? "true" : "page"}
+                  tabindex={-1}
+                  class="flex w-full cursor-pointer items-center justify-between gap-hsp-xs rounded bg-accent/10 px-hsp-md text-left font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span>{link.label}</span>
+                  <svg class="h-icon-md w-icon-md shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" />
+                  </svg>
+                </button>
+              ) : (
+                <a
+                  href={link.href}
+                  lang={link.code}
+                  hreflang={link.code}
+                  class="flex items-center rounded px-hsp-md text-fg hover:bg-accent/10 hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {link.label}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </dialog>
     </div>
+  );
+}
+
+function TranslationIcon(): Child {
+  return (
+    <svg class="h-icon-md w-icon-md shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h11M8 3v2m4 0c-1 5-4 8-9 11m2-8 6 6m1 7 5-11 5 11m-8-4h6" />
+    </svg>
   );
 }
 

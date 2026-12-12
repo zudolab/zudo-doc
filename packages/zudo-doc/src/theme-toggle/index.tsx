@@ -1,6 +1,9 @@
 "use client";
 
 import { computed, getScope, Show, signal, type ReadonlySignal, type Ref } from "@takazudo/zfb/zudo-react";
+import { Close, ChevronLeft, ChevronRight } from "../icons/index.js";
+import { modalDialog } from "../use-modal-dialog/index.js";
+import { connectPackControls, type PackControls } from "../theme-pack-switcher/appearance-controls.js";
 import { hydrationPending } from "../hydration-pending.js";
 import { AFTER_NAVIGATE_EVENT } from "../transitions/index.js";
 import {
@@ -28,6 +31,13 @@ function PreferenceIcon({ preference }: { preference: ThemePreference }) {
 }
 
 export interface ThemeToggleLabels {
+  close?: string;
+  scheme?: string;
+  pack?: string;
+  browse?: string;
+  browseLabel?: string;
+  previous?: string;
+  next?: string;
   appearance: string;
   light: string;
   dark: string;
@@ -35,7 +45,14 @@ export interface ThemeToggleLabels {
   systemHelper: string;
 }
 
-const englishLabels: ThemeToggleLabels = {
+const englishLabels: Required<ThemeToggleLabels> = {
+  close: "Close",
+  scheme: "Color scheme",
+  pack: "Theme pack",
+  browse: "Browse all",
+  browseLabel: "Browse all theme packs",
+  previous: "Previous theme pack",
+  next: "Next theme pack",
   appearance: "Appearance",
   light: "Light",
   dark: "Dark",
@@ -51,152 +68,155 @@ export interface ThemeToggleProps {
   pendingUntilHydrated?: boolean;
 }
 
-interface AppearanceMenuProps {
+interface AppearanceDialogProps {
   id: string;
-  labels: ThemeToggleLabels;
+  labels: Required<ThemeToggleLabels>;
   preference: ReadonlySignal<ThemePreference>;
   deviceMode: ReadonlySignal<ColorSchemeMode>;
   activeIndex: ReadonlySignal<number>;
   triggerRef: Ref<HTMLButtonElement>;
-  rootRef: Ref<HTMLDivElement>;
+  open: ReadonlySignal<boolean>;
   close: (restoreFocus?: boolean) => void;
   select: (next: ThemePreference) => void;
   move: (index: number) => void;
 }
 
-const MENU_WIDTH_REM = 14.75;
-const VIEWPORT_GAP = 8;
+const iconButton = "flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded text-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-accent";
 
-function viewportSize() {
-  const root = document.documentElement;
-  // clientWidth/Height exclude classic scrollbars; innerWidth/Height include them.
-  return {
-    width: Math.min(window.innerWidth, root.clientWidth || window.innerWidth),
-    height: Math.min(window.innerHeight, root.clientHeight || window.innerHeight),
-  };
-}
-
-function AppearanceMenu({ id, labels, preference, deviceMode, activeIndex, triggerRef, rootRef, close, select, move }: AppearanceMenuProps) {
+function AppearanceDialog({ id, labels, preference, deviceMode, activeIndex, triggerRef, open, close, select, move }: AppearanceDialogProps) {
   const scope = getScope();
-  const menuRef: Ref<HTMLDivElement> = { current: null };
-  const itemRefs: Ref<HTMLButtonElement>[] = preferences.map(() => ({ current: null }));
-  const systemDescriptionId = `${id}-system-desc`;
-  const placement = signal({ visibility: "hidden", left: "0px", top: "0px", right: "auto", bottom: "auto", margin: "0", width: `${MENU_WIDTH_REM}rem`, "max-height": "none", overflow: "visible" });
-
-  // preventScroll keeps the document still, so reveal the row inside a last-resort scrolling menu by hand.
-  const focusItem = (index: number) => {
-    const item = itemRefs[index]?.current;
-    const menu = menuRef.current;
-    if (!item) return;
-    item.focus({ preventScroll: true });
-    if (!menu || menu.scrollHeight <= menu.clientHeight) return;
-    const bottom = item.offsetTop + item.offsetHeight;
-    if (item.offsetTop < menu.scrollTop) menu.scrollTop = item.offsetTop;
-    else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight;
-  };
-
+  const packs = signal<PackControls | null>(null);
+  const items: Ref<HTMLButtonElement>[] = preferences.map(() => ({ current: null }));
+  const description = `${id}-system-desc`;
+  const helper = computed(() => labels.systemHelper.replace("{mode}", labels[deviceMode.value]));
+  const { dialogRef, handleBackdropClick } = modalDialog(scope, {
+    isOpen: open,
+    onClose: () => close(true),
+    navigateEvent: AFTER_NAVIGATE_EVENT,
+    backdropClickClose: true,
+  });
+  const focusChoice = () => items[activeIndex.value]?.current?.focus({ preventScroll: true });
   scope.onActivate(() => {
-    const menu = menuRef.current;
-    if (!menu) return;
-    menu.showPopover?.();
-    const position = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const gap = VIEWPORT_GAP;
-      const viewport = viewportSize();
-      const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const width = Math.max(0, Math.min(MENU_WIDTH_REM * rootFontSize, viewport.width - gap * 2));
-      // Measure the natural border-box height at the final width before placing. Read it as
-      // content + chrome instead of lifting max-height, which would clamp a scrolled menu to 0.
-      menu.style.width = `${width}px`;
-      const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
-      const roomBelow = viewport.height - rect.bottom - gap * 2;
-      const roomAbove = rect.top - gap * 2;
-      const above = height > roomBelow && roomAbove > roomBelow;
-      const room = above ? roomAbove : roomBelow;
-      const fits = height <= viewport.height - gap * 2;
-      const shownHeight = fits ? height : viewport.height - gap * 2;
-      const preferredTop = above ? rect.top - gap - Math.min(height, room) : rect.bottom + gap;
-      const top = Math.max(gap, Math.min(preferredTop, viewport.height - gap - shownHeight));
-      const left = Math.max(gap, Math.min(rect.right - width, viewport.width - width - gap));
-      placement.value = {
-        visibility: "visible", left: `${left}px`, top: `${top}px`, right: "auto", bottom: "auto", margin: "0", width: `${width}px`,
-        // Scrolling is only a last resort when the natural menu is taller than the viewport.
-        "max-height": fits ? "none" : `${shownHeight}px`, overflow: fits ? "visible" : "auto",
-      };
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node) && !menu.contains(event.target as Node)) close();
-    };
-    const onNavigate = () => close();
-    const onScroll = (event: Event) => { if (event.target !== menu) position(); };
-    position();
-    // The placement signal commits visibility after this activation callback.
-    // Focus only after the visible popover has reached the browser layout.
-    const focusFrame = requestAnimationFrame(() => {
-      if (!scope.abortSignal.aborted) focusItem(activeIndex.value);
-    });
-    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => position());
-    resizeObserver?.observe(menu);
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("resize", position);
-    window.addEventListener("scroll", onScroll, true);
-    document.addEventListener(AFTER_NAVIGATE_EVENT, onNavigate);
-    return () => {
-      cancelAnimationFrame(focusFrame);
-      resizeObserver?.disconnect();
-      if (menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", onScroll, true);
-      document.removeEventListener(AFTER_NAVIGATE_EVENT, onNavigate);
-    };
+    const disconnect = connectPackControls((controls) => { packs.value = controls; });
+    const frame = requestAnimationFrame(focusChoice);
+    return () => { cancelAnimationFrame(frame); disconnect(); };
   });
 
-  const onMenuKeyDown = (event: Event) => {
+  const browse = () => {
+    const trigger = triggerRef.current;
+    if (!trigger || !packs.value) return;
+    const controls = packs.value;
+    dialogRef.current?.close();
+    close();
+    controls.browse(trigger);
+  };
+  const onKeyDown = (event: Event) => {
     const keyboard = event as KeyboardEvent;
     if (keyboard.isComposing) return;
     if (keyboard.key === "Escape") {
       keyboard.preventDefault();
       keyboard.stopPropagation();
       close(true);
-    } else if (keyboard.key === "Tab") {
-      window.setTimeout(() => close(), 0);
-    } else if (keyboard.key === "ArrowDown" || keyboard.key === "ArrowUp" || keyboard.key === "Home" || keyboard.key === "End") {
-      keyboard.preventDefault();
-      const next = keyboard.key === "Home" ? 0 : keyboard.key === "End" ? 2 : activeIndex.value + (keyboard.key === "ArrowDown" ? 1 : -1);
-      move(next);
-      focusItem((next + preferences.length) % preferences.length);
+      return;
     }
+    if (keyboard.key === "Tab") {
+      const buttons = dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled]):not([tabindex="-1"])');
+      if (!buttons?.length) return;
+      const first = buttons[0]!;
+      const last = buttons[buttons.length - 1]!;
+      if (keyboard.target === (keyboard.shiftKey ? first : last)) {
+        keyboard.preventDefault();
+        (keyboard.shiftKey ? last : first).focus();
+      }
+      return;
+    }
+    if (!(keyboard.target instanceof Element && keyboard.target.closest('[role="radio"]'))) return;
+    switch (keyboard.key) {
+      case "Home": move(0); break;
+      case "End": move(preferences.length - 1); break;
+      case "ArrowRight":
+      case "ArrowDown": move(activeIndex.value + 1); break;
+      case "ArrowLeft":
+      case "ArrowUp": move(activeIndex.value - 1); break;
+      default: return;
+    }
+    keyboard.preventDefault();
+    focusChoice();
+    select(preferences[activeIndex.value]!);
   };
-
-  return <div ref={menuRef} id={id} role="menu" aria-label={labels.appearance}
-    on:keydown={onMenuKeyDown}
-    class="fixed z-tooltip flex flex-col gap-hsp-2xs rounded-lg border border-muted bg-surface p-hsp-xs text-fg shadow-lg"
-    style={placement} popover="manual">
-    {preferences.map((option, index) => <button ref={itemRefs[index]} type="button"
-      role="menuitemradio" tabindex={-1} aria-checked={computed(() => preference.value === option)}
-      aria-describedby={option === "system" ? systemDescriptionId : undefined}
-      on:focus={() => move(index)} on:click={() => select(option)}
-      class={computed(() => `flex min-h-[44px] w-full items-center gap-hsp-sm rounded px-hsp-sm text-left text-small ${preference.value === option ? "bg-accent/10" : "hover:bg-accent/5"} focus-visible:outline-2 focus-visible:outline-accent`)}>
-      <PreferenceIcon preference={option} />
-      <span class="min-w-0 flex-1 break-words">{labels[option]}</span>
-      {option === "system"
-        ? <span aria-hidden="true" data-zd-device-mode="" class="shrink-0 text-caption text-muted">{computed(() => labels[deviceMode.value])}</span>
-        : null}
-      <span aria-hidden="true" class="w-[1.25rem] shrink-0 text-center text-accent">{computed(() => preference.value === option ? "✓" : "")}</span>
-    </button>)}
-    <span id={systemDescriptionId} hidden>
-      {computed(() => labels.systemHelper.replace("{mode}", labels[deviceMode.value]))}
-    </span>
-  </div>;
+  return (
+    <dialog ref={dialogRef} id={id} aria-label={labels.appearance} data-zd-appearance=""
+      on:click={handleBackdropClick} on:keydown={onKeyDown}
+      class="z-modal m-auto max-h-[calc(100dvh_-_2rem)] w-[26.5rem] max-w-[calc(100vw_-_2rem)] overscroll-contain rounded-lg border border-muted bg-surface p-0 text-small text-fg shadow-lg backdrop:z-modal-backdrop">
+      <div class="flex items-center gap-hsp-sm border-b border-muted px-hsp-lg py-vsp-xs">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2v3m7 0-2 2m5 5h-3M8 8a7 7 0 1 0 8 8 7 7 0 0 1-8-8Z" />
+        </svg>
+        <h2 class="flex-1 text-body font-semibold">{labels.appearance}</h2>
+        <button type="button" aria-label={labels.close} class={iconButton} on:click={() => close(true)}>
+          <Close class="h-icon-sm w-icon-sm" />
+        </button>
+      </div>
+      <div class="flex flex-col gap-vsp-sm p-hsp-lg">
+        <div role="radiogroup" aria-label={labels.scheme}
+          class="grid grid-cols-3 gap-hsp-2xs rounded-lg border border-muted bg-bg p-hsp-2xs">
+          {preferences.map((option, index) => (
+            <button type="button" ref={items[index]} role="radio"
+              tabindex={computed(() => activeIndex.value === index ? 0 : -1)}
+              aria-checked={computed(() => preference.value === option)}
+              aria-describedby={option === "system" ? description : undefined}
+              title={option === "system" ? helper : undefined}
+              on:focus={() => move(index)} on:click={() => { move(index); select(option); }}
+              class={computed(() => `flex min-h-[40px] min-w-0 items-center justify-center gap-hsp-xs rounded text-small focus-visible:outline-2 focus-visible:outline-accent ${preference.value === option ? "border border-muted bg-surface font-semibold text-accent" : "text-muted hover:text-fg"}`)}>
+              <PreferenceIcon preference={option} />
+              <span class="min-w-0 break-words">{labels[option]}</span>
+              {option === "system" ? <span hidden data-zd-device-mode="">{computed(() => labels[deviceMode.value])}</span> : null}
+            </button>
+          ))}
+          <span id={description} hidden>{helper}</span>
+        </div>
+        <Show when={computed(() => !!packs.value?.entry.value)}>{() => (
+          <section data-switcher-card="" aria-label={labels.pack}>
+            <div class="flex items-center justify-between gap-hsp-sm">
+              <span class="font-semibold">{labels.pack}</span>
+              <button type="button" aria-label={labels.browseLabel} on:click={browse}
+                class="flex min-h-[32px] items-center gap-hsp-xs text-caption text-accent hover:underline focus-visible:underline focus-visible:outline-accent">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+                </svg>
+                {labels.browse}
+              </button>
+            </div>
+            <div class="mt-vsp-2xs flex items-center rounded-lg border border-muted bg-bg p-hsp-2xs">
+              <button type="button" aria-label={labels.previous} class={iconButton}
+                disabled={computed(() => !packs.value?.canCycle)} on:click={() => packs.value?.cycle(-1)}>
+                <ChevronLeft class="h-icon-sm w-icon-sm" />
+              </button>
+              <button type="button" on:click={browse} title={labels.browseLabel}
+                class="flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-hsp-xs rounded hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent">
+                <span aria-hidden="true" class="zd-appearance-swatches">
+                  <span class="bg-bg" /><span class="bg-fg" /><span class="bg-accent" />
+                </span>
+                <span aria-live="polite" class="min-w-0 break-words">{computed(() => packs.value?.entry.value?.name)}</span>
+              </button>
+              <button type="button" aria-label={labels.next} class={iconButton}
+                disabled={computed(() => !packs.value?.canCycle)} on:click={() => packs.value?.cycle(1)}>
+                <ChevronRight class="h-icon-sm w-icon-sm" />
+              </button>
+            </div>
+            <p class="mt-vsp-xs break-words text-caption leading-relaxed text-muted">{computed(() => packs.value?.entry.value?.description)}</p>
+          </section>
+        )}</Show>
+      </div>
+    </dialog>
+  );
 }
 
 // Keep the named export: zfb's island scanner keys on the ThemeToggle name.
 export function ThemeToggle({ defaultMode = "dark", respectPrefersColorScheme = true, labels = englishLabels, pendingUntilHydrated = true }: ThemeToggleProps) {
   const scope = getScope();
   const pending = hydrationPending(scope, pendingUntilHydrated);
-  const rootRef: Ref<HTMLDivElement> = { current: null };
+  const translated = { ...englishLabels, ...labels };
   const triggerRef: Ref<HTMLButtonElement> = { current: null };
   const preference = signal<ThemePreference>(respectPrefersColorScheme ? "system" : defaultMode);
   const deviceMode = signal<ColorSchemeMode>(defaultMode);
@@ -213,7 +233,7 @@ export function ThemeToggle({ defaultMode = "dark", respectPrefersColorScheme = 
     const syncDevice = () => { deviceMode.value = deviceQuery?.matches ? "dark" : "light"; };
     if (deviceQuery) syncDevice();
     deviceQuery?.addEventListener?.("change", syncDevice);
-    const unsubscribePreference = subscribeThemePreferenceChanged(() => { sync(); open.value = false; });
+    const unsubscribePreference = subscribeThemePreferenceChanged(sync);
     const unsubscribeScheme = subscribeColorSchemeChanged(sync);
     return () => { unsubscribePreference(); unsubscribeScheme(); deviceQuery?.removeEventListener?.("change", syncDevice); };
   });
@@ -225,15 +245,14 @@ export function ThemeToggle({ defaultMode = "dark", respectPrefersColorScheme = 
     });
   };
   const select = (next: ThemePreference) => {
-    close(true);
     applyThemePreference(next);
     preference.value = next;
   };
   const move = (index: number) => { activeIndex.value = (index + preferences.length) % preferences.length; };
   const show = (index: number) => { ensureMenuId(); move(index); open.value = true; };
 
-  return <div ref={rootRef} class="relative inline-flex" data-zd-theme-menu="">
-    <button ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={open}
+  return <div class="relative inline-flex" data-zd-theme-menu="">
+    <button ref={triggerRef} type="button" aria-haspopup="dialog" aria-expanded={open}
       aria-controls={computed(() => open.value ? menuId : undefined)}
       aria-label={computed(() => `${labels.appearance}: ${labels[preference.value]}`)}
       aria-disabled={computed(() => pending.value ? "true" : undefined)}
@@ -254,7 +273,7 @@ export function ThemeToggle({ defaultMode = "dark", respectPrefersColorScheme = 
       <Show when={computed(() => preference.value === "dark")}>{() => <PreferenceIcon preference="dark" />}</Show>
       <Show when={computed(() => preference.value === "system")}>{() => <PreferenceIcon preference="system" />}</Show>
     </button>
-    <Show when={open}>{() => <AppearanceMenu id={menuId} labels={labels} preference={preference} deviceMode={deviceMode} activeIndex={activeIndex} triggerRef={triggerRef} rootRef={rootRef} close={close} select={select} move={move} />}</Show>
+    <Show when={open}>{() => <AppearanceDialog id={menuId} labels={translated} preference={preference} deviceMode={deviceMode} activeIndex={activeIndex} triggerRef={triggerRef} open={open} close={close} select={select} move={move} />}</Show>
   </div>;
 }
 ThemeToggle.displayName = "ThemeToggle";

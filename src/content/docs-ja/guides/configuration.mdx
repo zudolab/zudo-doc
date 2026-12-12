@@ -540,9 +540,9 @@ MDX 内のインラインマークダウンリンク（例 `[text](/docs/some-pa
 | `darkScheme` | `string` | ダークモードで使うスキーム |
 | `respectPrefersColorScheme` | `boolean` | 保存済み設定がない初回訪問で System を選ぶ |
 
-デフォルトの `respectPrefersColorScheme: true` では、保存済みの選択がない初回訪問時に **System** が選ばれ、デバイスのライト/ダーク設定に従います。コンパクトなヘッダーの外観メニューでは **Light**、**Dark**、**System** を選べます。アイコンは次に選ばれる設定ではなく、現在選択されている設定を表します（Light は太陽、Dark は月、System はモニター）。選択は `localStorage` の `zudo-doc-theme` に保存され、再読み込み後も維持されます。
+デフォルトの `respectPrefersColorScheme: true` では、保存済みの選択がない初回訪問時に **System** が選ばれ、デバイスのライト/ダーク設定に従います。コンパクトなヘッダーの外観ダイアログでは **Light**、**Dark**、**System** を選べます。アイコンは次に選ばれる設定ではなく、現在選択されている設定を表します（Light は太陽、Dark は月、System はモニター）。選択は `localStorage` の `zudo-doc-theme` に保存され、再読み込み後も維持されます。
 
-`defaultMode` は引き続きライト/ダークの2値フォールバックです。`respectPrefersColorScheme: false` にすると、保存済みの選択がない初回訪問時は `defaultMode` が使われます。利用者はメニューから System を明示的に選ぶこともでき、その場合は引き続きデバイス設定に従います。`colorMode: false` は単一の固定スキームを保ち、外観メニューは表示しません。
+`defaultMode` は引き続きライト/ダークの2値フォールバックです。`respectPrefersColorScheme: false` にすると、保存済みの選択がない初回訪問時は `defaultMode` が使われます。利用者はメニューから System を明示的に選ぶこともでき、その場合は引き続きデバイス設定に従います。`colorMode: false` は単一の固定スキームを保ち、外観ダイアログは表示しません。
 
 ```ts
 colorMode: false, // single fixed scheme (colorScheme only)
@@ -552,7 +552,7 @@ colorMode: false, // single fixed scheme (colorScheme only)
 
 ## テーマパック
 
-テーマパックは、上記のカラースキームシステムの**上に重なる**インストール可能なデザインバンドルです — すべてのパックがライト/ダーク両方の値を定義するため、外観メニューはどのパックでもそのまま機能します。スイッチャー UI、theme CLI、パックの作り方は[テーマパックリファレンス](../reference/theme-packs.mdx)を参照してください。
+テーマパックは、上記のカラースキームシステムの**上に重なる**インストール可能なデザインバンドルです — すべてのパックがライト/ダーク両方の値を定義するため、外観ダイアログはどのパックでもそのまま機能します。スイッチャー UI、theme CLI、パックの作り方は[テーマパックリファレンス](../reference/theme-packs.mdx)を参照してください。
 
 ### themePack
 
@@ -562,7 +562,7 @@ colorMode: false, // single fixed scheme (colorScheme only)
 
 ### themePackSwitcher
 
-右下のテーマパックスイッチャーフライアウト（と一覧ダイアログ）を全ページにマウントします。
+ヘッダーとモバイルナビゲーションの**外観**で、テーマパックの選択と**一覧を見る**を有効にします。外観ボタンがない場合は画面右下のボタンからパックを選べます。パックの切り替えを無効にしても、`colorMode` が有効なら配色を選べます。
 
 デフォルト: `false`
 
@@ -731,7 +731,7 @@ export default defineConfig(
 
 ### locales
 
-追加ロケール: コード → `{ label, dir, description?, introMarkdown?, sitemapHeading?, ogImage? }`。それぞれが `/<code>/docs/…` ルートツリーと `docs-<code>` コレクションになります。マップの順序が維持され、言語切り替えは設定したすべての `label` をその順序で表示するため、`JP` や `JA` に固定されません。
+追加ロケール: コード → `{ label, dir, description?, introMarkdown?, sitemapHeading?, ogImage? }`。それぞれが `/<code>/docs/…` ルートツリーと `docs-<code>` コレクションになります。マップの順序が維持され、言語ダイアログに反映されます。`label` が `JA` のような言語コードの場合は各言語の名前を表示し、独自のラベルはそのまま表示します。
 
 デフォルト: `{}`
 
@@ -1149,7 +1149,7 @@ headerNav: [
 
 | `type` | 追加フィールド | 説明 |
 |--------|--------------|-------------|
-| `"component"` | `component` — `"theme-toggle"`（Light / Dark / System の外観メニュー）, `"language-switcher"`, `"version-switcher"`, `"github-link"`, `"search"` | 組み込みヘッダーコンポーネント |
+| `"component"` | `component` — `"theme-toggle"`（Light / Dark / System の外観ダイアログ）, `"language-switcher"`, `"version-switcher"`, `"github-link"`, `"search"` | 組み込みヘッダーコンポーネント |
 | `"trigger"` | `trigger` — `"design-token-panel"`, `"ai-chat"` | パネルを開く（機能が必要） |
 | `"link"` | `href`, `label?`, `ariaLabel?`, `icon?` | カスタムリンク |
 | `"html"` | `html` | 生 HTML |

@@ -3,9 +3,9 @@ import { spaClick } from "./nav-helpers";
 import { waitForSidebarHydration } from "./sidebar-helpers";
 import { openMobileDrawer } from "./mobile-drawer-helpers";
 import {
-  appearanceMenu,
+  appearanceDialog,
   appearanceOption,
-  openAppearanceMenu,
+  openAppearanceDialog,
 } from "./theme-helpers";
 import { readDistFile } from "./smoke-dist-helper";
 
@@ -167,7 +167,7 @@ test("same-document navigation finishes, retains the sidebar filter, and keeps f
   await expect(priorRouteLink).toBeHidden();
 });
 
-test("appearance menu uses a focused manual popover positioned within a narrow viewport", async ({
+test("appearance opens a focused modal dialog positioned within a narrow viewport", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 560 });
@@ -175,18 +175,18 @@ test("appearance menu uses a focused manual popover positioned within a narrow v
 
   await openMobileDrawer(page);
   const trigger = page.locator(
-    '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="menu"]',
+    '[data-zd-mobile-sidebar] [data-zd-theme-menu] > button[aria-haspopup="dialog"]',
   );
   await expect(trigger).toBeVisible();
-  await openAppearanceMenu(page, trigger);
-  const menu = appearanceMenu(page);
+  await openAppearanceDialog(page, trigger);
+  const dialog = appearanceDialog(page);
   await expect(appearanceOption(page, "system")).toBeFocused();
 
-  const placement = await menu.evaluate((element) => {
+  const placement = await dialog.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     return {
-      popover: element.getAttribute("popover"),
-      open: element.matches(":popover-open"),
+      modal: element.matches(":modal"),
+      open: element.matches("dialog[open]"),
       visibility: getComputedStyle(element).visibility,
       left: rect.left,
       right: rect.right,
@@ -197,7 +197,7 @@ test("appearance menu uses a focused manual popover positioned within a narrow v
     };
   });
 
-  expect(placement.popover).toBe("manual");
+  expect(placement.modal).toBe(true);
   expect(placement.open).toBe(true);
   expect(placement.visibility).toBe("visible");
   expect(placement.left).toBeGreaterThanOrEqual(8);
@@ -206,7 +206,7 @@ test("appearance menu uses a focused manual popover positioned within a narrow v
   expect(placement.bottom).toBeLessThanOrEqual(placement.viewportHeight - 8);
 
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 });
 
@@ -316,7 +316,8 @@ test("DocHistory keeps the open revision panel current across two distinct compa
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(MIGRATION_PARITY_PAGE, { waitUntil: "load" });
 
-  const trigger = page.locator('[aria-label="View document history"]');
+  await page.getByRole("button", { name: "More page actions" }).click();
+  const trigger = page.getByRole("menuitem", { name: "Page history" });
   await trigger.waitFor({ state: "visible", timeout: 15_000 });
   await trigger.click();
 
