@@ -1,0 +1,23 @@
+---
+title: 17.0.0
+description: Release notes for 17.0.0.
+sidebar_position: 1169
+---
+
+Released: 2026-12-12
+
+### Breaking Changes
+
+- The optional `@takazudo/zudo-doc-history-server` peer floor is raised to `^17.0.0` for this major release.
+- The optional `@takazudo/zdtp` peer now requires `^0.11.0` (zdtp 0.11.0 is the first release whose own `@takazudo/zfb` peer accepts ZFB 9). Hosts that enable the design token panel must install `@takazudo/zdtp` 0.11.0 or later.
+- The `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` peers now require `^9.0.1`; ZFB 8.x is no longer supported. ZFB 9.0.0 was not fully published to npm, so 9.0.1 is the first usable 9.x release. ZFB 9's breaking change is in adapter-mode `zfb preview`: with `@takazudo/zfb-adapter-cloudflare` it no longer runs `wrangler dev`. It serves the packaged Cloudflare Build Output in `.cloudflare/output/v1/` through Workerd. That needs a `cloudflare.config.ts` (convert an old Wrangler config with `pnpm exec cf migrate`) and `zfb-adapter-cloudflare package --mode preview` after `zfb build`. The Wrangler minimum-version check and `ZFB_SKIP_WRANGLER_VERSION_CHECK` are gone. A static site without the adapter previews as before. 9.0.1 also makes `zfb dev` refresh pages when the root `mdx-components.tsx` map changes and pick up files newly created in watched directories. See the [read-only MCP server guide](../../guides/mcp-server.mdx) for the adapter preview setup.
+- The public `@takazudo/zudo-doc/routes-src/*` imports and physical `routes-src/` files are removed without a deprecation period (#4837). This affects consumers importing route TSX or helpers directly, for example `@takazudo/zudo-doc/routes-src/docs-slug.tsx`. Use the corresponding existing public route export when available, for example `@takazudo/zudo-doc/routes/docs-slug` (no `.tsx`); helpers without a declared export have no supported replacement. Do not import private `dist/` paths. Sites using normal package-owned route injection through `zudoDoc()` need no migration. User-defined routes still take priority. This requires a major release; versioning and publication are separate work.
+
+### Bug Fixes
+
+- `getDocPageStaticProps` accepts the `DocRouteProps` value a doc route's `paths()` returns, for both the entry and auto-index variants. An alias route can call `getDocPageStaticProps({ content, props: item.props }, settings)` with no cast. A zfb `StaticPropsContext` still typechecks. Entry preparation, TOC heading selection, and the empty auto-index props shape are unchanged. (#4875)
+- Optional peers `katex`, `diff`, and `@takazudo/zdtp` stay off the default bundle graph when the matching feature is off, including a consumer config that ends in `plugins: []` (#4877, #4882). The always-bundled graph imports disabled gates (`katex-loader-gate`, `diff-loader-gate`, `zdtp-loader-gate`). `zudoDoc()` registers the matching loader plugin only when the feature is on, and that plugin swaps the gate for the real loader. A host's own import of those packages is left alone. Clearing the plugin list while a feature is on keeps the disabled gate; keep that one loader plugin to opt in. `katex` is included because `MathBlock` is always on the MDX graph. If the feature stays on and the loader plugin is missing, a `MathBlock` page fails the build, Compare throws when opened, and a host-mounted panel throws on activation. Each message names the dropped plugin and `plugins: []`, including when the peer is already installed. The public `@takazudo/zudo-doc/math-block` entry still loads `katex` directly.
+
+### Search
+
+- The search widget accepts `disableBuiltInShortcut` and `@takazudo/zudo-doc/search-widget-script` exports `openSearch`, `closeSearch`, `refreshSearch`, and `SEARCH_COMMAND_EVENT` (`zudo-doc:search-command`). Hosts can own Cmd/Ctrl+K and show a runtime-regenerated index without reloading the page.

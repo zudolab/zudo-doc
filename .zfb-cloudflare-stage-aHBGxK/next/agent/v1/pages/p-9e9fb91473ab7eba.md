@@ -1,0 +1,4 @@
+- [packages/create-zudo-doc/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/packages/create-zudo-doc/)
+- [packages/doc-history-server/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/packages/doc-history-server/)
+- [packages/search-worker/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/packages/search-worker/)
+- [packages/zudo-doc/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/packages/zudo-doc/)

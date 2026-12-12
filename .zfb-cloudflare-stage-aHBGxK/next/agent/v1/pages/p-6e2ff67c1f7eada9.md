@@ -1,0 +1,44 @@
+Explore our guides to learn about zudo-doc features and customization.
+
+Setting up a public site? See [SEO & Social Cards](https://zudo-doc.zudolab.dev/docs/guides/seo/) for share cards, canonical URLs, and sitemaps.
+
+- [Configuration](https://zudo-doc.zudolab.dev/docs/guides/configuration/): The single zudoDoc() config reference — every field and its default.
+- [Custom Components](https://zudo-doc.zudolab.dev/docs/guides/custom-components/): Add presentational MDX components, overrides, and experimental interactive islands.
+- [Frontmatter](https://zudo-doc.zudolab.dev/docs/guides/frontmatter/): Complete reference for all available frontmatter fields in zudo-doc documents.
+- [Sidebar](https://zudo-doc.zudolab.dev/docs/guides/sidebar/): How the sidebar navigation is structured and configured.
+- [Note Trays](https://zudo-doc.zudolab.dev/docs/guides/note-tray/): Build flat, ordered categories for notes, journals, and other sequential writing.
+- [Editorial Navigation](https://zudo-doc.zudolab.dev/docs/guides/editorial-navigation/): Advanced recipe for grouping existing pages into a different sidebar hierarchy without changing their URLs.
+- [Maintaining Documentation Structure](https://zudo-doc.zudolab.dev/docs/guides/maintaining-documentation-structure/): Add pages without eroding the category map — when to just place a page, when to review the structure, and how people and AI agents share one editorial policy.
+- [Header Navigation](https://zudo-doc.zudolab.dev/docs/guides/header-navigation/): Configure header navigation tabs with optional nested dropdown menus
+- [Sidebar Filter](https://zudo-doc.zudolab.dev/docs/guides/sidebar-filter/): How the real-time sidebar filter works and how to configure it.
+- [Header Right Items](https://zudo-doc.zudolab.dev/docs/guides/header-right-items/): Configure the right-side cluster of the site header with a data-driven array of actions.
+- [Site Search](https://zudo-doc.zudolab.dev/docs/guides/search/): How search works in zudo-doc and how to configure it.
+- [Tags](https://zudo-doc.zudolab.dev/docs/guides/tags/): Cross-cutting navigation for documentation pages.
+- [Tag Governance](https://zudo-doc.zudolab.dev/docs/guides/tag-governance/): Scale tagging from a handful of pages to hundreds by curating a vocabulary and enforcing it at build time.
+- [Tag Audit](https://zudo-doc.zudolab.dev/docs/guides/tags-audit/): Inspect every frontmatter tag against the project vocabulary — unknowns, near-duplicates, and orphans.
+- [Tag Suggestions](https://zudo-doc.zudolab.dev/docs/guides/tags-suggest/): Opt-in local-LLM suggester that proposes up to three canonical tags for a doc from the project vocabulary.
+- [Footer Taglist](https://zudo-doc.zudolab.dev/docs/guides/footer-taglist/): Surface the tag vocabulary to readers via an opt-in column block in the site footer.
+- [Document History](https://zudo-doc.zudolab.dev/docs/guides/doc-history/): View git revision history and line-by-line diffs for each documentation page.
+- [Body Foot Util Area](https://zudo-doc.zudolab.dev/docs/guides/body-foot-util-area/): Configure the document history and source link for each article.
+- [Asset Viewer](https://zudo-doc.zudolab.dev/docs/guides/asset-viewer/): Turn files outside your docs into explainable, linkable viewer pages.
+- [Internationalization (i18n)](https://zudo-doc.zudolab.dev/docs/guides/i18n/): Add multi-language support to your documentation
+- [Document Sources](https://zudo-doc.zudolab.dev/docs/guides/doc-sources/): Publish files that live outside docsDir, such as Claude Code and Codex configuration or any Markdown tree, as generated documentation sections.
+- [llms.txt](https://zudo-doc.zudolab.dev/docs/guides/llms-txt/): Auto-generate llms.txt and llms-full.txt files for AI-consumable documentation
+- [SEO & Social Cards](https://zudo-doc.zudolab.dev/docs/guides/seo/): Set up Open Graph / Twitter share cards, canonical URLs, and a sitemap so your docs surface well in search and on social.
+- [Avoid Robots Indexing](https://zudo-doc.zudolab.dev/docs/guides/avoid-robots-indexing/): Keep search engine crawlers off your documentation site using the noindex setting.
+- [Documentation Skill Symlinker](https://zudo-doc.zudolab.dev/docs/guides/doc-skill-symlinker/): Turn your zudo-doc documentation into a Claude Code or Codex knowledge base via a symlinked skill.
+- [Versioning](https://zudo-doc.zudolab.dev/docs/guides/versioning/): Maintain multiple versions of documentation with version-prefixed URLs and a version switcher
+- [Dynamic Page Transition](https://zudo-doc.zudolab.dev/docs/guides/dynamic-page-transitions/): SPA-style soft navigation with animated content, stationary navigation regions, and loading feedback.
+- [Claude Skills](https://zudo-doc.zudolab.dev/docs/guides/claude-skills/): Ship curated zudo-doc-* Claude Code skills with your generated project.
+- [Color Scheme Preview](https://zudo-doc.zudolab.dev/docs/guides/color-scheme-preview/): How to preview and tweak zudo-doc's color ramps using the Design Token Panel's Palette tab.
+- [Footer](https://zudo-doc.zudolab.dev/docs/guides/footer/): How to configure the site footer with link columns, items, and copyright text.
+- [Changelog](https://zudo-doc.zudolab.dev/docs/guides/changelog/): How to maintain a changelog section in your documentation site.
+- [AI Assistant](https://zudo-doc.zudolab.dev/docs/guides/ai-assistant/): Built-in chat assistant that answers questions about your documentation.
+- [Browser Embedding](https://zudo-doc.zudolab.dev/docs/guides/browser-embedding/): Render zudo-doc chrome in a browser bundle without running a zfb site build.
+- [Development Workflow](https://zudo-doc.zudolab.dev/docs/guides/development-workflow/): Development commands, build tools, and component development patterns for zudo-doc.
+- [Deployment](https://zudo-doc.zudolab.dev/docs/guides/deployment/): Deploy zudo-doc sites to Cloudflare Workers with GitHub Actions CI/CD.
+- [Agent-readable export](https://zudo-doc.zudolab.dev/docs/guides/agent-export/): Publish a versioned, read-only Markdown corpus for documentation clients.
+- [Read-only MCP server](https://zudo-doc.zudolab.dev/docs/guides/mcp-server/): Connect documentation clients to search and fetch on your own Cloudflare deployment.
+- [Migrating from zudo-doc 3](https://zudo-doc.zudolab.dev/docs/guides/migrating-from-zudo-doc-3/): Reconcile a customized 3.x site with the current scaffold while preserving its content and behavior.
+- [Migrating to zudo-doc 6](https://zudo-doc.zudolab.dev/docs/guides/migrating-to-zudo-doc-6/): Upgrade a 5.x consumer to the zudo-react and Wind major release.
+- [Layout Pattern Demos](https://zudo-doc.zudolab.dev/docs/guides/layout-demos/): Live demonstrations of layout frontmatter options.

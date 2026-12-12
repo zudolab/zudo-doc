@@ -1,6 +1,6 @@
 {
   "name": "@takazudo/zudo-doc",
-  "version": "16.0.1",
+  "version": "17.0.0",
   "type": "module",
   "description": "zudo-doc framework primitives layer that sits on top of zfb's engine — sidebar, theme, TOC, breadcrumb, layouts, head injection, View Transitions, SSR-skip wrappers (per ADR-003).",
   "license": "MIT",
@@ -797,7 +797,7 @@
     "@takazudo/zfb": "^9.0.1",
     "@takazudo/zfb-md-wasm": "^9.0.1",
     "@takazudo/zfb-runtime": "^9.0.1",
-    "@takazudo/zudo-doc-history-server": "^16.0.0",
+    "@takazudo/zudo-doc-history-server": "^17.0.0",
     "diff": "^8.0.0 || ^9.0.0",
     "katex": "^0.18.2 || ^0.19.0",
     "zod": "^4.3.6"

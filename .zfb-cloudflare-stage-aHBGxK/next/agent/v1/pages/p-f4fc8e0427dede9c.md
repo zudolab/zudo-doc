@@ -1,0 +1,1 @@
+- [packages](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/theme/packages/)

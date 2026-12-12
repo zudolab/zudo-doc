@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [17.0.0] - 2026-12-12
+
 ### Breaking Changes
 
 - The MCP preset follows ZFB 9's Cloudflare preview. It generates `cloudflare.config.ts` instead of `wrangler.jsonc` and pins the Cloudflare CLI `cf` 1.1.0 instead of Wrangler. `pnpm preview` runs `zfb-adapter-cloudflare package --mode preview && zfb preview`, which serves the packaged `.cloudflare/output/v1/` with Workerd. The `preview:worker` script is removed. `deploy` runs the build, `zfb-adapter-cloudflare package --mode production` and `cf deploy --prebuilt --mode production`; authenticate with `cf auth login` instead of `wrangler login`. Generated `.gitignore` files list `.cloudflare/` instead of `.wrangler/`.

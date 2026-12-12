@@ -1,0 +1,4 @@
+- [e2e/fixtures/sidebar/packages/create-zudo-doc/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/sidebar/packages/create-zudo-doc/)
+- [e2e/fixtures/sidebar/packages/doc-history-server/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/sidebar/packages/doc-history-server/)
+- [e2e/fixtures/sidebar/packages/search-worker/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/sidebar/packages/search-worker/)
+- [e2e/fixtures/sidebar/packages/zudo-doc/CLAUDE.md](https://zudo-doc.zudolab.dev/docs/claude/instructions/e2e/fixtures/sidebar/packages/zudo-doc/)

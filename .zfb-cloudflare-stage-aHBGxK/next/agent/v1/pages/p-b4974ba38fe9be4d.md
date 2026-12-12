@@ -1,0 +1,6 @@
+- [Instructions](https://zudo-doc.zudolab.dev/docs/codex/instructions/)
+- [Config](https://zudo-doc.zudolab.dev/docs/codex/config/): config.toml and profiles
+- [Agents](https://zudo-doc.zudolab.dev/docs/codex/agents/): Custom subagents
+- [Hooks](https://zudo-doc.zudolab.dev/docs/codex/hooks/): Lifecycle hooks
+- [Rules](https://zudo-doc.zudolab.dev/docs/codex/rules/): Command approval rules
+- [Skills](https://zudo-doc.zudolab.dev/docs/codex/skills/): Skill packages
