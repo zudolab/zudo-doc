@@ -599,8 +599,8 @@ export async function scaffold(choices: UserChoices): Promise<void> {
     "yarn-debug.log*",
     "pnpm-debug.log*",
     "",
-    "# Cloudflare Wrangler",
-    ".wrangler/",
+    "# Cloudflare Build Output and local state (zfb-adapter-cloudflare / cf)",
+    ".cloudflare/",
     "",
   ];
 
@@ -745,8 +745,12 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 8.3.0 package
-    // family. 8.3.0 reports the prepared representation on the dev
+    // @takazudo/zfb-<platform>); pinned to the exact stable 9.0.1 package
+    // family (9.0.0 never fully reached npm). 9.0.0 previews Cloudflare
+    // adapter projects from the packaged Build Output through Workerd
+    // instead of `wrangler dev` (see the mcp block below); a static scaffold
+    // has no adapter and is unaffected. 9.0.1 fixes dev refreshes for the
+    // root mdx-components map and newly created watched files. 8.3.0 reports the prepared representation on the dev
     // server's content-prepare line, carries a failed dev tick's page
     // selection and entry-runner work into the next tick, and points CLI,
     // package README, and scaffold template links at zfb.zudolab.dev.
@@ -766,7 +770,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^8.3.0. Linux
+    // watchDirectories on addVirtualModule. Peers are ^9.0.1. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -1065,9 +1069,15 @@ function generatePackageJson(
     // zfb-md-wasm, and zfb-adapter-cloudflare have no package-specific
     // changes. The four published md-wasm WASM hashes changed; their byte
     // lengths stayed the same. No scaffold config migration.
-    "@takazudo/zfb": "8.3.0",
-    "@takazudo/zfb-runtime": "8.3.0",
-    "@takazudo/zfb-md-wasm": "8.3.0",
+    // 9.0.0/9.0.1: adapter-mode `zfb preview` serves the packaged
+    // .cloudflare/output/v1/ (cloudflare.config.ts +
+    // `zfb-adapter-cloudflare package --mode preview`) instead of handing off
+    // to `wrangler dev`, and the Wrangler minimum-version check is gone. The
+    // MCP preset migrates to cloudflare.config.ts and the `cf` CLI; static
+    // scaffolds need no config migration.
+    "@takazudo/zfb": "9.0.1",
+    "@takazudo/zfb-runtime": "9.0.1",
+    "@takazudo/zfb-md-wasm": "9.0.1",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1133,7 +1143,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "8.3.0";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "9.0.1";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.2";
@@ -1151,11 +1161,14 @@ function generatePackageJson(
 
   if (choices.features.includes("mcp")) {
     // MCP scaffold only — not a pin for every Cloudflare project. Matches the
-    // root workspace devDependency. Wrangler is never installed or invoked by
-    // scaffolding itself; preview and deployment remain owner-controlled.
+    // root workspace devDependency. The Cloudflare CLI (`cf`) provides the
+    // `cf/config` module the generated cloudflare.config.ts imports and the
+    // prebuilt deploy; zfb 9 no longer uses Wrangler for adapter preview, so a
+    // generated MCP project carries no Wrangler dependency. Scaffolding never
+    // runs `cf`; preview and deployment remain owner-controlled.
     // `@cloudflare/workers-types` stays a workspace devDependency and is not
-    // written here. Adapter-mode `zfb preview` treats 4.85.0 as a minimum.
-    devDeps["wrangler"] = "4.172.1";
+    // written here.
+    devDeps["cf"] = "1.1.0";
   }
 
   // search ships as @takazudo/zudo-doc's own self-contained generated
@@ -1184,7 +1197,7 @@ function generatePackageJson(
     // zdtp 0.9.0 renders with its own bundled zudo-react runtime and depends on
     // no Preact at all (0.8.6-0.8.7 owned it as a dependency; through 0.8.5 it
     // was a peer), so a generated project never declares Preact.
-    deps["@takazudo/zdtp"] = "0.10.5";
+    deps["@takazudo/zdtp"] = "0.11.0";
   }
 
   if (
@@ -1318,9 +1331,14 @@ function generatePackageJson(
   const pm = choices.packageManager;
 
   if (choices.features.includes("mcp")) {
-    scripts["preview:worker"] = "wrangler dev";
+    // zfb 9 previews and deploys the packaged Cloudflare Build Output under
+    // .cloudflare/output/v1/, produced from the completed dist/ by the
+    // adapter's `package` subcommand (modes select cloudflare.config.ts
+    // values).
     scripts.build += " && node scripts/stage-cloudflare-base.mjs";
-    scripts.deploy = `${pmRunCommand(pm, "build")} && wrangler deploy`;
+    scripts.preview =
+      "zfb-adapter-cloudflare package --mode preview && zfb preview";
+    scripts.deploy = `${pmRunCommand(pm, "build")} && zfb-adapter-cloudflare package --mode production && cf deploy --prebuilt --mode production`;
   }
 
   // claudeSkills ships the zudo-doc-version-bump skill, whose release workflow

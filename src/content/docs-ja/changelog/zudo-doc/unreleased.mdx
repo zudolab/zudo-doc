@@ -6,6 +6,8 @@ sidebar_position: 1169
 
 ### 破壊的変更
 
+- 任意の `@takazudo/zdtp` peer が `^0.11.0` を要求するようになりました（zdtp 0.11.0 は自身の `@takazudo/zfb` peer が ZFB 9 を受け入れる最初のリリースです）。デザイントークンパネルを有効にするホストは `@takazudo/zdtp` 0.11.0 以降を入れてください。
+- ピアの `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` は `^9.0.1` が必要になり、ZFB 8.x はサポート対象外になります。ZFB 9.0.0 は npm への公開が完了しなかったため、9.x で最初に使えるのは 9.0.1 です。ZFB 9 の破壊的変更はアダプターモードの `zfb preview` にあります。`@takazudo/zfb-adapter-cloudflare` を使う場合、`wrangler dev` は実行されず、`.cloudflare/output/v1/` にパッケージ化された Cloudflare Build Output を Workerd で配信します。そのため `cloudflare.config.ts`（古い Wrangler 設定は `pnpm exec cf migrate` で変換）と、`zfb build` の後の `zfb-adapter-cloudflare package --mode preview` が必要です。Wrangler の最小バージョン確認と `ZFB_SKIP_WRANGLER_VERSION_CHECK` は削除されました。アダプターを使わない静的サイトのプレビューは変わりません。9.0.1 では、ルートの `mdx-components.tsx` マップの変更時に `zfb dev` がページを更新し、監視対象ディレクトリに新しく作られたファイルも検出します。アダプターのプレビュー設定は[読み取り専用 MCP サーバーのガイド](../../guides/mcp-server.mdx)を参照してください。
 - 公開 import `@takazudo/zudo-doc/routes-src/*` と物理ファイル `routes-src/` を、非推奨期間を設けず削除します（#4837）。`@takazudo/zudo-doc/routes-src/docs-slug.tsx` など、ルート TSX やヘルパーを直接 import する利用者が対象です。対応する既存の公開ルート export がある場合は、たとえば `@takazudo/zudo-doc/routes/docs-slug`（`.tsx` なし）へ移行してください。公開 export がないヘルパーにはサポート対象の代替はありません。非公開の `dist/` パスは import しないでください。`zudoDoc()` による通常のパッケージ所有ルート注入を使うサイトには移行作業は不要で、ユーザー定義ルートの優先順位も維持します。major リリースが必要な変更です。バージョン変更と公開は別作業です。
 
 ### バグ修正

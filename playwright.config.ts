@@ -56,18 +56,15 @@ export default defineConfig({
   },
   webServer: activeFixtures.map((name) => {
     const i = fixtureIndex(name);
-    // Fixture servers launch concurrently. The workerd inspector-port bind race
-    // (zudolab/zudo-doc#2084) is handled by the fixture wrangler.toml:
-    // `zfb preview` hands off to `wrangler dev` (Workers mode, zfb >= next.74),
-    // and every workerd instance opens a devtools inspector socket. Booting all
-    // six simultaneously used to make several instances race the same inspector
-    // port — losers died with "Address already in use (127.0.0.1:92xx)" and the
-    // webServer wait timed out. The primary fix now lives in the fixture
-    // wrangler.toml (`[dev] inspector_port = 0` → a random free port per
-    // instance, emitted by setup-fixtures.sh), so no startup stagger is needed.
+    // Fixture servers launch concurrently. zfb 9's adapter-mode `zfb preview`
+    // serves each fixture's packaged .cloudflare/output/v1/ (written by
+    // setup-fixtures.sh) through the adapter's Workerd preview, which disables
+    // the devtools inspector socket. The old `wrangler dev` inspector-port bind
+    // race (zudolab/zudo-doc#2084) therefore cannot recur, so no startup
+    // stagger is needed.
     return {
-      // `setup-fixtures.sh` already ran `zfb build` per fixture; this only
-      // launches the static preview server. The fixture's `node_modules`
+      // `setup-fixtures.sh` already ran `zfb build` and the Cloudflare
+      // preview packaging per fixture; this only launches the preview server. The fixture's `node_modules`
       // is a symlink back to the repo root, so the binary path is shared.
       command: `cd e2e/fixtures/${name} && ./node_modules/.bin/zfb preview --port ${BASE_PORT + i}`,
       url: `http://localhost:${BASE_PORT + i}/`,

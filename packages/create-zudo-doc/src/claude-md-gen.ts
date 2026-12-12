@@ -120,14 +120,15 @@ export function generateCLAUDEFile(
   }
   lines.push(`- \`${pmRunCommand(pm, "build")}\` — static HTML export to \`dist/\``);
   lines.push(`- \`${pmRunCommand(pm, "check")}\` — TypeScript type checking`);
-  lines.push(`- \`${pmRunCommand(pm, "preview")}\` — serve the built \`dist/\``);
   if (choices.features.includes("mcp")) {
     lines.push(
-      `- \`${pmRunCommand(pm, "preview:worker")}\` — run the built site and MCP endpoint in Wrangler's local Worker runtime`,
+      `- \`${pmRunCommand(pm, "preview")}\` — package the build as Cloudflare Build Output and run the site and MCP endpoint in the local Workerd runtime`,
     );
     lines.push(
-      `- \`${pmRunCommand(pm, "deploy")}\` — build and explicitly deploy this project to the Cloudflare account selected by Wrangler`,
+      `- \`${pmRunCommand(pm, "deploy")}\` — build, package, and explicitly deploy this project with \`cf deploy --prebuilt\` to the Cloudflare account selected by the Cloudflare CLI`,
     );
+  } else {
+    lines.push(`- \`${pmRunCommand(pm, "preview")}\` — serve the built \`dist/\``);
   }
   lines.push(``);
 

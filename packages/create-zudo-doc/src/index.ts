@@ -19,6 +19,7 @@ import {
   initGitRepo,
   installDependencies,
   normalizeDestination,
+  pmExecCommand,
   pmRunCommand,
   resolveTargetDir,
 } from "./utils.js";
@@ -289,9 +290,9 @@ async function main() {
     const pm = choices.packageManager;
     console.log(`  ${pm} install`);
     console.log(`  ${pmRunCommand(pm, "build")}`);
-    console.log(`  ${pmRunCommand(pm, "preview:worker")}  # verify locally`);
+    console.log(`  ${pmRunCommand(pm, "preview")}  # verify locally`);
     console.log(
-      `  Set siteUrl in zfb.config.ts, then run "wrangler login" and "${pmRunCommand(pm, "deploy")}" to deploy to your Cloudflare account.`,
+      `  Set siteUrl in zfb.config.ts, then run "${pmExecCommand(pm, "cf auth login")}" and "${pmRunCommand(pm, "deploy")}" to deploy to your Cloudflare account.`,
     );
     console.log(
       `  Connect your MCP client to <siteUrl><base>/mcp (for example, https://docs.example.com/mcp).`,

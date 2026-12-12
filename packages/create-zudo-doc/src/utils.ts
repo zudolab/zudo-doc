@@ -281,6 +281,20 @@ export function pmRunCommand(
 }
 
 /**
+ * Build the package-manager-correct command that runs a locally installed
+ * binary (e.g. `pnpm exec cf`, `npx cf`, `yarn cf`, `bunx cf`).
+ */
+export function pmExecCommand(
+  pm: "pnpm" | "npm" | "yarn" | "bun",
+  bin: string,
+): string {
+  if (pm === "pnpm") return `pnpm exec ${bin}`;
+  if (pm === "npm") return `npx ${bin}`;
+  if (pm === "bun") return `bunx ${bin}`;
+  return `yarn ${bin}`;
+}
+
+/**
  * Determine the first additional locale code for legacy callers.
  *
  * @deprecated Internal emitters now consume the complete LocalePlan. Keep

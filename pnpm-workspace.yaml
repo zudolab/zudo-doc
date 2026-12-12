@@ -10,11 +10,11 @@ autoInstallPeers: true
 trustPolicy: no-downgrade
 # pnpm 12 rejects these optional Darwin carriers as a trust downgrade.
 # The tarball integrity matches the registry; the exclusion is the exact
-# 8.3.0 release so a later version is reviewed again. Without it, resolution
+# 9.0.1 release so a later version is reviewed again. Without it, resolution
 # omits both carriers from the lockfile.
 trustPolicyExclude:
-  - "@takazudo/zfb-darwin-arm64@8.3.0"
-  - "@takazudo/zfb-darwin-x64@8.3.0"
+  - "@takazudo/zfb-darwin-arm64@9.0.1"
+  - "@takazudo/zfb-darwin-x64@9.0.1"
 
 # zfb-adapter-cloudflare's emitted bundle resolves miniflare by walking from
 # the bundle path and the workspace root. Hoist it so that lookup succeeds
@@ -40,22 +40,22 @@ overrides:
   "fast-uri@3": ">=3.1.9 <4"
   "hono@4": ">=4.13.7 <5"
   "nanoid@3": ">=3.3.18 <4"
-# zfb 8.3.0, zdtp 0.10.5, and Wrangler 4.172.1 were published inside
+# zfb 9.0.1, zdtp 0.11.0, and Wrangler 4.172.1 were published inside
 # pnpm's default release-age window, along with the workers-utils and
 # miniflare releases this tree still installs. These exact versions are
 # the ones this tree installs.
 minimumReleaseAgeExclude:
-  - "@takazudo/zfb-adapter-cloudflare@8.3.0"
-  - "@takazudo/zfb-darwin-arm64@8.3.0"
-  - "@takazudo/zfb-darwin-x64@8.3.0"
-  - "@takazudo/zfb-linux-arm64-gnu@8.3.0"
-  - "@takazudo/zfb-linux-x64-gnu@8.3.0"
-  - "@takazudo/zfb-md-wasm@8.3.0"
-  - "@takazudo/zfb-runtime@8.3.0"
-  - "@takazudo/zfb-slugify@8.3.0"
-  - "@takazudo/zfb-win32-x64-msvc@8.3.0"
-  - "@takazudo/zfb@8.3.0"
-  - "@takazudo/zdtp@0.10.5"
+  - "@takazudo/zfb-adapter-cloudflare@9.0.1"
+  - "@takazudo/zfb-darwin-arm64@9.0.1"
+  - "@takazudo/zfb-darwin-x64@9.0.1"
+  - "@takazudo/zfb-linux-arm64-gnu@9.0.1"
+  - "@takazudo/zfb-linux-x64-gnu@9.0.1"
+  - "@takazudo/zfb-md-wasm@9.0.1"
+  - "@takazudo/zfb-runtime@9.0.1"
+  - "@takazudo/zfb-slugify@9.0.1"
+  - "@takazudo/zfb-win32-x64-msvc@9.0.1"
+  - "@takazudo/zfb@9.0.1"
+  - "@takazudo/zdtp@0.11.0"
   - "@cloudflare/workers-utils@0.62.0 || 0.63.0"
   - miniflare@5.20261203.0-beta || 5.20261207.1
   - wrangler@4.172.1

@@ -1256,7 +1256,7 @@ describe("scaffold — every-feature manifest is exactly base + the documented p
       "src/styles/global.css",
       "tsconfig.json",
       "zfb.config.ts",
-      "wrangler.jsonc",
+      "cloudflare.config.ts",
     ].sort();
     expect(files).toEqual(expected);
     const config = await fs.readFile(
@@ -1466,7 +1466,7 @@ describe("scaffold — .gitignore docSources output", () => {
 });
 
 describe("scaffold — .gitignore base blocks", () => {
-  it("always ignores node_modules, dist, .zfb, .zfb-build/, .env*, and .wrangler/", async () => {
+  it("always ignores node_modules, dist, .zfb, .zfb-build/, .env*, and .cloudflare/", async () => {
     await scaffold(baseChoices);
     const gitignore = await fs.readFile(projectPath("test-doc", ".gitignore"), "utf-8");
     for (const line of [
@@ -1475,7 +1475,7 @@ describe("scaffold — .gitignore base blocks", () => {
       ".zfb",
       ".zfb-build/",
       ".env",
-      ".wrangler/",
+      ".cloudflare/",
     ]) {
       expect(gitignore).toContain(line);
     }
@@ -2014,6 +2014,7 @@ describe("scaffold — generated package.json", () => {
     expect(pkg.dependencies["@takazudo/zfb-adapter-cloudflare"]).toBeUndefined();
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBeUndefined();
     expect(pkg.devDependencies.wrangler).toBeUndefined();
+    expect(pkg.devDependencies.cf).toBeUndefined();
     const workspace = await fs.readFile(projectPath("test-doc", "pnpm-workspace.yaml"), "utf8");
     expect(workspace).not.toContain("onlyBuiltDependencies");
     expect(workspace).toContain("allowBuilds:\n  esbuild: true\n");
@@ -2051,9 +2052,10 @@ describe("scaffold — generated package.json", () => {
     expect(pkg.dependencies["@takazudo/zfb-adapter-cloudflare"]).toBeUndefined();
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBeUndefined();
     expect(pkg.devDependencies.wrangler).toBeUndefined();
-    expect(pkg.scripts["preview:worker"]).toBeUndefined();
+    expect(pkg.devDependencies.cf).toBeUndefined();
+    expect(pkg.scripts.preview).toBe("zfb preview");
     expect(pkg.scripts.deploy).toBeUndefined();
-    expect(files).not.toContain("wrangler.jsonc");
+    expect(files).not.toContain("cloudflare.config.ts");
     // README.md is part of every scaffold now; only MCP appends a deployment section.
     expect(
       await fs.readFile(path.join(project, "README.md"), "utf-8"),
@@ -2077,8 +2079,9 @@ describe("scaffold — generated package.json", () => {
       projectPath("test-mcp-base", "package.json"),
     );
     const config = await fs.readFile(path.join(project, "zfb.config.ts"), "utf-8");
-    const wrangler = JSON.parse(
-      await fs.readFile(path.join(project, "wrangler.jsonc"), "utf-8"),
+    const cloudflareConfig = await fs.readFile(
+      path.join(project, "cloudflare.config.ts"),
+      "utf-8",
     );
     const readme = await fs.readFile(
       path.join(project, "README.md"),
@@ -2104,13 +2107,19 @@ describe("scaffold — generated package.json", () => {
       ROOT_ZFB_PINS["@takazudo/zfb-adapter-cloudflare"],
     );
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBe("1.32.2");
-    expect(pkg.devDependencies.wrangler).toBe("4.172.1");
+    expect(pkg.devDependencies.cf).toBe("1.1.0");
+    expect(pkg.devDependencies.wrangler).toBeUndefined();
     const workspace = await fs.readFile(path.join(project, "pnpm-workspace.yaml"), "utf8");
     expect(workspace).not.toContain("onlyBuiltDependencies");
     expect(workspace).toContain("allowBuilds:\n  esbuild: true\n  workerd: true\n  sharp: true\n");
-    expect(pkg.scripts["preview:worker"]).toBe("wrangler dev");
+    expect(pkg.scripts.preview).toBe(
+      "zfb-adapter-cloudflare package --mode preview && zfb preview",
+    );
+    expect(pkg.scripts["preview:worker"]).toBeUndefined();
     expect(pkg.scripts.build).toBe("zfb build && node scripts/stage-cloudflare-base.mjs");
-    expect(pkg.scripts.deploy).toBe("pnpm build && wrangler deploy");
+    expect(pkg.scripts.deploy).toBe(
+      "pnpm build && zfb-adapter-cloudflare package --mode production && cf deploy --prebuilt --mode production",
+    );
     expect(
       Object.keys(pkg.dependencies)
         .filter((name) => basePkg.dependencies[name] === undefined)
@@ -2123,31 +2132,37 @@ describe("scaffold — generated package.json", () => {
       Object.keys(pkg.devDependencies)
         .filter((name) => basePkg.devDependencies[name] === undefined)
         .sort(),
-    ).toEqual(["wrangler"]);
+    ).toEqual(["cf"]);
     expect(
       Object.keys(pkg.scripts)
         .filter((name) => basePkg.scripts[name] === undefined)
         .sort(),
-    ).toEqual(["deploy", "preview:worker"]);
-    expect(files.filter((file) => !baseFiles.includes(file))).toEqual([
+    ).toEqual(["deploy"]);
+    expect(files.filter((file) => !baseFiles.includes(file)).sort()).toEqual([
+      "cloudflare.config.ts",
       "scripts/stage-cloudflare-base.mjs",
-      "wrangler.jsonc",
     ]);
-    expect(wrangler).toEqual({
-      $schema: "./node_modules/wrangler/config-schema.json",
-      name: "test-mcp-cloudflare",
-      main: "./dist/_worker.js",
-      compatibility_date: "2024-12-01",
-      compatibility_flags: ["nodejs_compat"],
-      assets: {
-        directory: "./dist",
-        binding: "ASSETS",
-        not_found_handling: "404-page",
-        run_worker_first: false,
-      },
-    });
-    expect(gitignore).toContain(".wrangler/");
-    expect(claude).toContain("preview:worker");
+    expect(cloudflareConfig).toBe(
+      [
+        'import { bindings, defineConfig } from "cf/config";',
+        'import * as entrypoint from "./dist/_worker.js" with { type: "cf-worker" };',
+        "",
+        "export default defineConfig({",
+        "  worker: {",
+        '    name: "test-mcp-cloudflare",',
+        "    entrypoint,",
+        '    compatibilityDate: "2024-12-01",',
+        '    compatibilityFlags: ["nodejs_compat"],',
+        "    env: { ASSETS: bindings.assets() },",
+        '    assets: { notFoundHandling: "404-page", runWorkerFirst: false },',
+        "  },",
+        "});",
+        "",
+      ].join("\n"),
+    );
+    expect(gitignore).toContain(".cloudflare/");
+    expect(claude).toContain("cf deploy --prebuilt");
+    expect(claude).not.toMatch(/wrangler/i);
     expect(claude).toContain("deploy");
     expect(readme).toContain("siteUrl: \"https://docs.example.com\"");
     expect(readme).toContain("<siteUrl><base>/mcp");
@@ -2163,8 +2178,8 @@ describe("scaffold — generated package.json", () => {
     const workflowOrder = [
       mcpSection.indexOf("pnpm install"),
       mcpSection.indexOf("pnpm build"),
-      mcpSection.indexOf("pnpm preview:worker"),
-      mcpSection.indexOf("wrangler login"),
+      mcpSection.indexOf("pnpm preview"),
+      mcpSection.indexOf("pnpm exec cf auth login"),
       mcpSection.indexOf("pnpm deploy"),
       mcpSection.indexOf("### Connect an MCP client"),
     ];
@@ -2203,7 +2218,7 @@ describe("scaffold — generated package.json", () => {
     }
   });
 
-  it("derives Wrangler names that satisfy Cloudflare Worker name limits", async () => {
+  it("derives Worker names that satisfy Cloudflare Worker name limits", async () => {
     await scaffold({
       ...baseChoices,
       projectName: "some_project.docs",
@@ -2216,18 +2231,15 @@ describe("scaffold — generated package.json", () => {
       features: ["mcp"],
       mcpDeploy: "cloudflare",
     });
-    const ordinary = JSON.parse(
-      await fs.readFile(
-        projectPath("some_project.docs", "wrangler.jsonc"),
+    const workerName = async (projectName: string): Promise<string> => {
+      const config = await fs.readFile(
+        projectPath(projectName, "cloudflare.config.ts"),
         "utf-8",
-      ),
-    );
-    const long = JSON.parse(
-      await fs.readFile(
-        projectPath("a" + "b".repeat(69), "wrangler.jsonc"),
-        "utf-8",
-      ),
-    );
+      );
+      return JSON.parse(/^ {4}name: (".*"),$/m.exec(config)?.[1] ?? "null");
+    };
+    const ordinary = { name: await workerName("some_project.docs") };
+    const long = { name: await workerName("a" + "b".repeat(69)) };
 
     expect(ordinary.name).toBe("some-project-docs");
     expect(long.name).toHaveLength(63);
@@ -2284,7 +2296,7 @@ describe("scaffold — generated package.json", () => {
       features: ["designTokenPanel"],
     });
     const pkg = await fs.readJson(projectPath("test-doc-dtp", "package.json"));
-    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.10.5");
+    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.11.0");
     // zdtp 0.9.0 has no Preact dependency, and the project does not declare one.
     expect(pkg.dependencies["preact"]).toBeUndefined();
   });
