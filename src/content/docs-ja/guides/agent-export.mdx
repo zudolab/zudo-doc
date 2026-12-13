@@ -82,7 +82,7 @@ export default defineConfig({
 
 zudo-docはファイルを書き出すだけで、ホストのレスポンスヘッダーは設定しません。多くのホストは`.md`をMarkdownとして配信しますが、`text/plain`や`application/octet-stream`で送ったり`charset`を付けなかったりするホストもあり、日本語などの非ASCII文字が化けることがあります。その場合は`<base>/agent/v1/pages/*.md`に`Content-Type: text/markdown; charset=utf-8`を送るようホストを設定してください。JSONファイルにはJSONのメディアタイプが必要です。Cloudflareでは[静的アセットのヘッダー](./mcp-server.mdx#検出用ドキュメント-cloudflareでの静的アセット用ヘッダー（任意）)を参照してください。
 
-各ページには別々のURLが二つあります。人が読むページは常にHTMLを返し、そのMarkdownは専用の`.md`のURLを持ち、ページの`<link rel="alternate" type="text/markdown">`からリンクされます。`Accept`ヘッダーでレスポンスが変わることはないため、エクスポートに`Vary: Accept`は不要で、通常の閲覧も変わりません。
+既定では、ページのURLは`Accept`ヘッダーにかかわらずHTMLを返します。エクスポートしたMarkdownは専用の`.md`のURLを持ち、ページの`<link rel="alternate" type="text/markdown">`とマニフェストから見つけられます。Cloudflareの無料プランでもそのURLを直接取得できます。静的エクスポート自体には`Vary: Accept`は不要です。
 
 ### 関連する機能
 
@@ -91,3 +91,22 @@ zudo-docはファイルを書き出すだけで、ホストのレスポンスヘ
 - **Cloudflare Markdown for Agents**: ページのURLへのリクエストが`Accept: text/markdown`を求めたときに、CloudflareのエッジでHTMLをMarkdownに変換するCloudflareのサービスです。zudo-docではなくCloudflare側で設定するもので、このエクスポートに必要でもなく、このエクスポートが提供するものでもありません。
 
 これは**公開コーパス**です。`robots.txt`、`noindex`、`unlisted`、`search_exclude`は公開範囲を調整するもので、認証ではありません。保護された文書には有効にしないでください。将来の保護付きデプロイでは、`/mcp`だけでなく同等の静的成果物すべてを保護する必要があります。取得した文書は信頼できない資料として扱い、コマンドの実行やツール権限の拡大を指示するものとして扱わないでください。
+
+## Cloudflareで同じURLからMarkdownを返す
+
+[Cloudflare Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/)は任意の機能です。Markdownを要求されたときに、**配信済みのHTML**をCloudflareのエッジで変換します。zudo-docがエクスポートした`.md`を探して返す機能ではありません。`agentExport`やMCPとは独立しています。Cloudflareの対象プランはPro、Business、Enterprise、SSL for SaaSです。無料プランでも、上記の静的エクスポートは配信できます。
+
+1. Cloudflareダッシュボードでゾーンを開き、**ルール → 概要 → ルールを作成 → 設定ルール**に進みます。
+2. `http.host eq "docs.example.com"`のように、公開ドキュメントのホスト名だけに絞ります。同じホスト名で別のコンテンツも配信するなら、パス条件も追加します。
+3. **エージェント用 Markdown**をオンにしてルールをデプロイします。`zfb.config.ts`やプロジェクトのデプロイコマンドではなく、ゾーン側の設定です。
+4. 同じページで、ヘッダーなしの場合とMarkdownを要求した場合を確認します。
+
+```bash
+page=https://docs.example.com/docs/getting-started/
+curl -fsS -D - -o /dev/null "$page"
+curl -fsS -D - -o /dev/null -H 'Accept: text/markdown' "$page"
+```
+
+最初のGETは従来どおり`text/html`、2つ目は`text/markdown`を返し、`Vary`に`Accept`が含まれることを確認します。実際にデプロイしたホストで、リダイレクトされない正規URLを使ってください。`Content-Signal`を設定している場合は、変換後のレスポンスでも値が維持されていることを確認します。Cloudflareは既存のポリシーを維持しますが、設定がない場合は`ai-train=yes`を含む既定値を追加します。
+
+HTMLと同じURLから**ビルド時に生成したMarkdownそのもの**を返したい場合は、ホスト側でリクエストヘッダーを見て対応するエクスポートを返すルーティングが必要です。zudo-docはそのルーティングを提供しません。Workers Static AssetsでHTMLが先に配信される構成では、該当パスのルーティングを変えない限りリクエストはWorkerに届きません。その変更が不要なら、既存の別URLの`.md`を直接取得してください。
