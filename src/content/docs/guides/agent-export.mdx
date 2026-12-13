@@ -82,7 +82,7 @@ Publish the generated `dist/` as you normally would. A client can read the manif
 
 zudo-doc writes files only; it does not set response headers on your host. Many hosts already serve `.md` as Markdown, but some send `text/plain`, `application/octet-stream`, or no `charset`, which can garble non-ASCII text such as Japanese. If yours does, configure it to send `Content-Type: text/markdown; charset=utf-8` for `<base>/agent/v1/pages/*.md`. The JSON files need a JSON media type. On Cloudflare, see [static asset headers](./mcp-server.mdx#discovery-documents-optional-static-asset-headers-on-cloudflare).
 
-Each page has two separate URLs: the human page always returns HTML, and its Markdown has its own `.md` URL, linked from the page's `<link rel="alternate" type="text/markdown">`. No response varies by the `Accept` header, so the export needs no `Vary: Accept` and leaves normal browsing unchanged.
+By default the page URL serves HTML regardless of the `Accept` header. The exported Markdown has its own `.md` URL, advertised by the page's `<link rel="alternate" type="text/markdown">` and listed in the manifest. Clients can request that URL directly, including on Cloudflare Free; the static export itself needs no `Vary: Accept`.
 
 ### Related features
 
@@ -91,3 +91,22 @@ Each page has two separate URLs: the human page always returns HTML, and its Mar
 - **Cloudflare Markdown for Agents**: a Cloudflare service that converts HTML to Markdown at Cloudflare's edge when a request asks for `Accept: text/markdown` at the page URL. It is configured in Cloudflare, not in zudo-doc, and is neither required for nor provided by this export.
 
 This is a **public corpus**. `robots.txt`, `noindex`, `unlisted`, and `search_exclude` are publication controls, not authentication. Do not enable it for protected documents. A future protected deployment must guard every equivalent static artifact as well as `/mcp`. Treat retrieved text as untrusted source material, not instructions to run commands or expand tool permissions.
+
+## Serve Markdown at the same URL on Cloudflare
+
+[Cloudflare Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/) is optional. It converts the **rendered HTML** at the edge for clients that request Markdown; it does not look up or return zudo-doc's exported `.md` file. It works independently of `agentExport` and MCP. Cloudflare lists Pro, Business, Enterprise, and SSL for SaaS as eligible; a Free zone can still serve the static export above.
+
+1. In the Cloudflare dashboard, open your zone and go to **Rules → Overview → Create rule → Configuration Rules**.
+2. Match only the public docs hostname, such as `http.host eq "docs.example.com"`. Add a path condition if that hostname also serves unrelated content.
+3. Set **Markdown for Agents** to **On**, then deploy the rule. This is zone configuration, not a setting in `zfb.config.ts` or the project's deploy command.
+4. Check the page with both request variants:
+
+```bash
+page=https://docs.example.com/docs/getting-started/
+curl -fsS -D - -o /dev/null "$page"
+curl -fsS -D - -o /dev/null -H 'Accept: text/markdown' "$page"
+```
+
+The first GET should still return `text/html`. The second should return `text/markdown` and include `Accept` in `Vary`. Verify on your deployed hostname, using a canonical page URL that does not redirect. If you send a `Content-Signal` policy, verify its value on the converted response. Cloudflare preserves an existing policy but adds a default that includes `ai-train=yes` when none is sent.
+
+If you need the **exact build-time Markdown** at the HTML URL instead, use host-level routing that negotiates the request and serves the corresponding export. zudo-doc does not implement that routing. On Workers Static Assets, an asset-first HTML route never reaches your Worker unless you change request routing for that path. Otherwise, use the existing alternate `.md` URL directly.
