@@ -7,3 +7,9 @@ sidebar_position: 1170
 ### 修正
 
 - `zudo-doc eject` は、コメント、文字列、JSX 内のインポート例をそのまま残します。静的インポートや再エクスポートの途中にコメントがあっても、参照先を書き換えます。`.zudo-doc.json` を読み取れない場合や形式が不正な場合は、ファイルのコピーや編集を始める前に停止します。ファイルを修復してから再実行してください。
+
+### 変更
+
+- ワークスペースは `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、`@takazudo/zfb-adapter-cloudflare` を 9.0.3 にピン留めします。`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` のピア下限は、その正確なピンのキャレットである `^9.0.3` です。`@takazudo/zfb-runtime@9.0.3` は `@takazudo/zfb` 9.0.3 を厳密に要求します。`@takazudo/zdtp` は 0.11.0 のままで、任意ピアも `^0.11.0` のままです。
+- ZFB 9.0.2 では、`getCloudflareContext()` が Cloudflare Worker のリクエスト外（`zfb dev` とビルド時の描画を含む）で例外を投げます。受信リクエストはページの `ctx.request` から読みます。AI カタログと MCP サーバーカードのルートはそうします。MCP ルートとホストの AI チャットルートは、Worker のバインディング（`env`、`waitUntil`）のために `getCloudflareContext()` を呼び続けます。チャットのデモ応答は `ctx.request` を使い、デモモードの間は `getCloudflareContext()` を呼びません。
+- ZFB 9.0.3 では、Cloudflare Build Output のパッケージ化が、シンボリックリンク経由で到達したプロジェクトルートを受け付けます。`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` に、これ以外のパッケージ固有の API 変更はありません。公開された md-wasm の WASM 成果物マニフェストは、リリース契約のテストが確認します。

@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@takazudo/zfb-adapter-cloudflare";
+import type { PageContext } from "@takazudo/zfb/content";
 import {
   AI_CATALOG_MEDIA_TYPE,
   AI_CATALOG_WELL_KNOWN_PATH,
@@ -11,8 +11,10 @@ import { settings } from "./_context.js";
 export const frontmatter = { title: "AI Catalog" };
 export const prerender = false;
 
-export default async function AiCatalogRoute(): Promise<Response> {
-  const { request } = getCloudflareContext();
+export default async function AiCatalogRoute(
+  _props: unknown,
+  { request }: PageContext,
+): Promise<Response> {
   // Keep the RFC 8615 path exact even if the router admits a variant of the injected URL.
   if (new URL(request.url).pathname !== AI_CATALOG_WELL_KNOWN_PATH) {
     return new Response("Not Found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
