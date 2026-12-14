@@ -4,4 +4,6 @@ description: Changes planned for the next release.
 sidebar_position: 1170
 ---
 
-No unreleased changes yet.
+### Fixed
+
+- `zudo-doc eject` now preserves import examples in comments, strings and JSX. It recognizes static imports and re-exports even with intervening comments. If `.zudo-doc.json` is unreadable or invalid, the CLI stops before copying or editing files. Repair the file and retry.

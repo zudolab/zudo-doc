@@ -84,6 +84,11 @@ integrations, `*-with-defaults` host-wiring shells, type-only subpaths, `.css` a
   eject <component>` call. A freshly scaffolded project therefore has NO
   `.zudo-doc.json` until the user ejects something.
 
+Existing provenance must be a readable regular JSON file with a nonempty
+`packageVersion` string and an `ejected` object mapping names to nonempty
+path strings. Repair invalid files before retrying. Eject preserves extra
+metadata and previous entries and replaces the file by same-directory rename.
+
 ### 4. Import-rewiring strategy
 
 Three import classes inside an ejected component:
@@ -102,10 +107,20 @@ Three import classes inside an ejected component:
    component, e.g. `import { ThemeToggle } from "@takazudo/zudo-doc/theme-toggle"` in
    `src/components/*.tsx` / `pages/lib/_*.tsx`) — **rewrite the specifier** from
    `@takazudo/zudo-doc/<component>` to a project-relative path to the local destination
-   dir. C1 rewrites the specifier in any host file that imports the ejected subpath
-   (scan + replace), or — minimum viable — documents/prints the rewrite for the user to
-   apply. Exact scope (auto-rewrite all call sites vs. print instructions) is C1's call,
-   but the local destination path in decision 2 is fixed.
+   dir. Hosts include earlier ejections under `src/` and files under `pages/`.
+   Eject plans edits before copying, so the new tree never counts as a host.
+
+The CLI edits only the contents of static import and re-export specifiers,
+including type imports. It preserves quotes, comments, examples, JSX and
+line endings. Dynamic imports and CommonJS calls remain untouched. A syntax
+error in a candidate file stops ejection before copying. Only changed host
+files count toward wiring guidance.
+
+Parent files such as `../settings.js` map to their public subpaths.
+`chrome/island-data` and `mdx-components/vocabulary` keep their browser-safe
+leaf paths. A standalone sidebar notification uses the local
+`sidebar-scroll-preserve.js`. Combined and namespace references use the
+local `public.js` barrel so the tree and the helper share one controller.
 
 **Idempotency:** re-ejecting an already-ejected component is a **safe no-op** — keyed
 on the `.zudo-doc.json` `ejected[<component>]` entry. If present, the CLI prints
@@ -132,9 +147,8 @@ The bin is declared in `packages/zudo-doc/package.json`:
 }
 ```
 
-`bin/zudo-doc.mjs` (tsx-runner pattern, mirrors `bin/tags-audit.mjs`) spawns
-`bin/zudo-doc-cli-runner.ts` via `tsx`. The runner imports `eject` and `EJECTABLE` from
-`@takazudo/zudo-doc/eject` and parses `zudo-doc eject <component>` with `minimist`.
+`bin/zudo-doc.mjs` imports `eject` and `EJECTABLE` directly from
+`../dist/eject/index.js` and dispatches `zudo-doc eject <component>`.
 A separate bin keeps the scaffold entry (`create-zudo-doc`) single-purpose — the
 framework-name CLI owns ongoing project ops; `create-*` owns first-run scaffolding only.
 

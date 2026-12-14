@@ -843,6 +843,7 @@
     }
   },
   "dependencies": {
+    "@babel/parser": "^7.29.19",
     "@inquirer/prompts": "^8.8.1",
     "esbuild": "^0.28.2",
     "fs-extra": "^11.4.1",
