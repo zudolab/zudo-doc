@@ -933,3 +933,49 @@ describe("eject() — unknown component", () => {
     expect(exitCode).toBe(1);
   });
 });
+
+it("type-checks the shipped eject registry and the 17.0.0 sidebar migration", async () => {
+  const scope = path.join(tempDir, "node_modules/@takazudo");
+  await fs.ensureDir(scope);
+  await fs.symlink(REAL_PACKAGE_ROOT, path.join(scope, "zudo-doc"), "junction");
+  await fs.symlink(path.join(REAL_PACKAGE_ROOT, "node_modules/@takazudo/zfb"), path.join(scope, "zfb"), "junction");
+  await fs.copy(
+    path.resolve(REAL_PACKAGE_ROOT, "../create-zudo-doc/templates/base/tsconfig.json"),
+    path.join(tempDir, "tsconfig.json"),
+  );
+  await fs.writeJson(path.join(tempDir, "package.json"), { type: "module" });
+  const names = Object.keys(EJECTABLE);
+  expect(names).toHaveLength(19);
+  for (const [order, components] of [
+    ["forward", names],
+    ["reverse", [...names].reverse()],
+    ["separate", names],
+  ] as const) {
+    for (const name of components) {
+      const cwd = path.join(tempDir, "src", order, order === "separate" ? name : "");
+      await fs.ensureDir(cwd);
+      await eject(name, { cwd });
+    }
+  }
+
+  const cwd = path.join(tempDir, "src/reverse");
+  const root = path.join(cwd, "src/components/zudo-doc");
+  expect(await fs.readFile(path.join(root, "sidebar/client-data.ts"), "utf8"))
+    .toContain('from "@takazudo/zudo-doc/chrome/island-data"');
+  expect(await fs.readFile(path.join(root, "content-admonition/index.tsx"), "utf8"))
+    .toContain('from "@takazudo/zudo-doc/mdx-components/vocabulary"');
+  const tree = path.join(root, "sidebar-tree-island/index.tsx");
+  const toggle = await fs.readFile(path.join(root, "sidebar-toggle-island/index.tsx"), "utf8");
+  expect(toggle).toContain('from "../sidebar-tree-island"');
+  const source = await fs.readFile(tree, "utf8");
+  expect(source).toContain("export { notifySidebarScrollReady };");
+  const edited = source.replace("export { notifySidebarScrollReady };", "// consumer edit");
+  await fs.writeFile(tree, edited);
+  await eject("sidebar-tree-island", { cwd });
+  expect(await fs.readFile(tree, "utf8")).toBe(edited);
+  await fs.appendFile(tree, "\nexport { notifySidebarScrollReady };\n");
+
+  await execFileAsync(path.join(REAL_PACKAGE_ROOT, "node_modules/.bin/tsc"), ["--noEmit", "--pretty", "false"], {
+    cwd: tempDir,
+  });
+}, 30_000);

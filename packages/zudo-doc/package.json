@@ -239,6 +239,26 @@
       "types": "./dist/route-context/index.d.ts",
       "default": "./dist/route-context/index.js"
     },
+    "./theme-pack-switcher": {
+      "types": "./dist/theme-pack-switcher/appearance-controls.d.ts",
+      "default": "./dist/theme-pack-switcher/appearance-controls.js"
+    },
+    "./diff-loader-diagnostics": {
+      "types": "./dist/diff-loader-diagnostics.d.ts",
+      "default": "./dist/diff-loader-diagnostics.js"
+    },
+    "./section-cue": {
+      "types": "./dist/section-cue/index.d.ts",
+      "default": "./dist/section-cue/index.js"
+    },
+    "./chrome/island-data": {
+      "types": "./dist/chrome/island-data.d.ts",
+      "default": "./dist/chrome/island-data.js"
+    },
+    "./mdx-components/vocabulary": {
+      "types": "./dist/mdx-components/vocabulary.d.ts",
+      "default": "./dist/mdx-components/vocabulary.js"
+    },
     "./chrome": {
       "types": "./dist/chrome/index.d.ts",
       "default": "./dist/chrome/index.js"

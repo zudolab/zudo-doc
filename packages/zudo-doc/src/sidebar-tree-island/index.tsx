@@ -1201,3 +1201,5 @@ function LeafNode({ node, currentSlug, depth, isLast, sectionCueIdPrefix }: RowP
     </Show>
   );
 }
+
+export { notifySidebarScrollReady };

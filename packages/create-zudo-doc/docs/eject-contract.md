@@ -152,3 +152,23 @@ framework-name CLI owns ongoing project ops; `create-*` owns first-run scaffoldi
   what was forked and from which version (so a later migration skill / version-bump can
   reason about drift), and gates re-eject so a second `eject` never silently overwrites a
   user's customizations.
+
+## Upgrading components ejected with 17.0.0
+
+After installing a package containing the export fixes, run `pnpm check`.
+The package supplies the missing exports for package imports. Ejecting again
+skips an existing copy to preserve your edits.
+
+If TypeScript reports TS2459 for `notifySidebarScrollReady` imported from
+`../sidebar-tree-island` in the local toggle, open
+`src/components/zudo-doc/sidebar-tree-island/index.tsx`. If it still imports
+that function from `./sidebar-scroll-preserve.js` and does not export it,
+add this line at module scope, keeping the existing import and local edits.
+
+```ts
+export { notifySidebarScrollReady };
+```
+
+If you renamed the function, export your local binding under that name.
+Keep the tree and toggle on the same scroll controller. Run `pnpm check`
+and `pnpm build` again.

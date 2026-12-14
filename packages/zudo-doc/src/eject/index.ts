@@ -273,7 +273,7 @@ export interface ZudoDocJson {
 //
 // Implementation: single deterministic regex over each copied file's text.
 // All verified parent-relatives go exactly one level up to a sibling top-level
-// dir — the mapping is `../<seg>/<rest>` → `@takazudo/zudo-doc/<seg>`.
+// dir — the default mapping is `../<seg>/<rest>` → `@takazudo/zudo-doc/<seg>`.
 //
 // Parent-relative FILE imports (`../<name>.js`, no directory segment) map the
 // same way, to `@takazudo/zudo-doc/<name>`. `sidebar-tree-island` and the three
@@ -282,28 +282,22 @@ export interface ZudoDocJson {
 // the specifier survived the copy verbatim and every ejected copy of those
 // components failed to resolve it.
 //
-// Transitions barrel note (C0-flagged ambiguity, resolved):
-//   `../transitions/page-events.js` rewrites to `@takazudo/zudo-doc/transitions`.
-//   The `transitions` barrel (packages/zudo-doc/src/transitions/index.ts) DOES
-//   re-export all page-events symbols (BEFORE_NAVIGATE_EVENT, AFTER_NAVIGATE_EVENT,
-//   onBeforeNavigate, onAfterNavigate), so the rewrite is safe — callers importing
-//   only those symbols from `@takazudo/zudo-doc/transitions` will find them.
-//   The same obligation now covers `ensureNestedIslandPropsRefresh`, which
-//   `sidebar-toggle-island` imports from `../transitions/index.js`
-//   (zudolab/zudo-doc#3530): anything an ejectable component reaches for under
-//   `../transitions/` must be re-exported by that barrel, whatever file it
-//   actually lives in — the rewrite collapses every `../transitions/<rest>`
-//   specifier to `@takazudo/zudo-doc/transitions`.
+// Keep leaf imports out of the full chrome and MDX renderer graphs.
+// Existing 17.0.0 copies still need these names on the parent barrels.
+const leafSubpaths = new Map([
+  ["chrome/island-data.js", "chrome/island-data"],
+  ["mdx-components/vocabulary.js", "mdx-components/vocabulary"],
+]);
 
 /**
  * Rewrite parent-relative cross-component imports (`../<seg>/<rest>` and the
- * bare-file `../<seg>.js`) to `@takazudo/zudo-doc/<seg>` in-place across all
+ * bare-file `../<seg>.js`) to a leaf or its public barrel across all
  * `.ts`/`.tsx` files in `dir`.
  */
 async function rewireImports(dir: string): Promise<void> {
   // Match: from "../<seg>/<rest>.js" or from "../<seg>.js", where the quote is
-  // either kind. Capture group 2 = quote char, group 3 = seg.
-  const re = /(from\s+)(["'])\.\.\/([\w-]+)(?:\/[^"']+|\.[cm]?[jt]sx?)\2/g;
+  // either kind. Capture group 2 = quote char, group 3 = path, group 4 = seg.
+  const re = /(from\s+)(["'])\.\.\/(([\w-]+)(?:\/[^"']+|\.[cm]?[jt]sx?))\2/g;
 
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
@@ -313,8 +307,8 @@ async function rewireImports(dir: string): Promise<void> {
     const filePath = path.join(dir, entry.name);
     const original = await fs.readFile(filePath, "utf8");
 
-    const rewritten = original.replace(re, (_, from, quote, seg) => {
-      return `${from}${quote}@takazudo/zudo-doc/${seg}${quote}`;
+    const rewritten = original.replace(re, (_, from, quote, source, seg) => {
+      return `${from}${quote}@takazudo/zudo-doc/${leafSubpaths.get(source) ?? seg}${quote}`;
     });
 
     if (rewritten !== original) {
