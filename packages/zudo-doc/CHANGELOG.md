@@ -10,6 +10,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 - `zudo-doc eject` now preserves import examples in comments, strings and JSX. It recognizes static imports and re-exports even with intervening comments. If `.zudo-doc.json` is unreadable or invalid, the CLI stops before copying or editing files. Repair the file and retry.
 
+### Changed
+
+- The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 9.0.3. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^9.0.3`, the caret of that exact pin. `@takazudo/zfb-runtime@9.0.3` requires `@takazudo/zfb` 9.0.3 exactly. `@takazudo/zdtp` stays 0.11.0, and its optional peer stays `^0.11.0`.
+- ZFB 9.0.2 makes `getCloudflareContext()` throw outside a Cloudflare Worker request, including `zfb dev` and build-time rendering. Read the incoming request from the page's `ctx.request`. The AI catalog and MCP server card routes do that. The MCP route and the host AI chat route still call `getCloudflareContext()` for Worker bindings (`env`, `waitUntil`). The chat demo reply uses `ctx.request` and does not call `getCloudflareContext()` while demo mode is on.
+- ZFB 9.0.3 makes Cloudflare Build Output packaging accept a project root reached through a symlink. `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` have no other package-specific API changes. The published md-wasm WASM artifact manifest is checked by the release-contract suite.
+
 ## [17.0.0] - 2026-12-12
 
 ### Breaking Changes

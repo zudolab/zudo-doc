@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Other Changes
+
+- New projects pin the ZFB family to 9.0.3: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected. Static projects need no configuration change. 9.0.2 and 9.0.3 do not change the generated scaffold shape.
 
 ## [17.0.0] - 2026-12-12
 

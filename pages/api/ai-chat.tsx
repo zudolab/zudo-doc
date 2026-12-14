@@ -282,8 +282,14 @@ async function validateChatRequest(request: Request): Promise<ChatRequestValidat
 // SSR handler — default export (called per-request by the zfb engine)
 // ---------------------------------------------------------------------------
 
-export default async function AiChatHandler(): Promise<Response> {
-  const { env, ctx, request } = getCloudflareContext<AiChatEnv>();
+export default async function AiChatHandler(
+  _props?: unknown,
+  pageCtx?: { request?: Request },
+): Promise<Response> {
+  // Ordinary request data comes from the page context, which exists under
+  // `zfb dev` and in the Worker. `getCloudflareContext()` throws outside a
+  // Worker request (9.0.2), so the demo reply must not call it.
+  const request = pageCtx?.request ?? getCloudflareContext<AiChatEnv>().request;
 
   // Resolve CORS allow-origin once — used by every response in this handler.
   // Must happen before OPTIONS so preflight returns the correct header.
@@ -312,6 +318,8 @@ export default async function AiChatHandler(): Promise<Response> {
   if (settings.aiChatDemoMode) {
     return reply({ response: DEMO_MODE_MESSAGE }, 200);
   }
+
+  const { env, ctx } = getCloudflareContext<AiChatEnv>();
 
   try {
     // Parse and screen first, but defer all audit KV writes until after the
