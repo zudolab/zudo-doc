@@ -387,3 +387,5 @@ export function createMdxComponents(
     ...(extras ?? {}),
   };
 }
+
+export { admonitionComponentName, type AdmonitionVariant } from "./vocabulary.js";

@@ -17,6 +17,7 @@
 export {
   BEFORE_NAVIGATE_EVENT,
   AFTER_NAVIGATE_EVENT,
+  NAVIGATION_ABORTED_EVENT,
   onBeforeNavigate,
   onAfterNavigate,
 } from "./page-events.js";
