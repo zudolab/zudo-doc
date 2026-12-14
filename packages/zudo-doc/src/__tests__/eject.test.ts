@@ -796,6 +796,7 @@ describe("eject() — idempotency", () => {
       provenancePath,
       {
         packageVersion: "0.2.22",
+        metadata: { retained: true },
         ejected: { footer: "src/components/zudo-doc/footer" },
       },
       { spaces: 2 },
@@ -808,6 +809,7 @@ describe("eject() — idempotency", () => {
     });
 
     const afterProvenance = await fs.readJson(provenancePath) as ZudoDocJson;
+    expect(afterProvenance).toMatchObject({ metadata: { retained: true } });
     // Both entries must exist
     expect(afterProvenance.ejected["footer"]).toBe("src/components/zudo-doc/footer");
     expect(afterProvenance.ejected["breadcrumb"]).toBe(
@@ -981,3 +983,106 @@ it("type-checks the shipped eject registry and the 17.0.0 sidebar migration", as
     cwd: tempDir,
   });
 }, 30_000);
+
+describe("syntax-aware eject", () => {
+  const spec = "@takazudo/zudo-doc/header";
+  const examples = [
+    `// import { Header } from "${spec}";`,
+    `/* export * from '${spec}' */`,
+    `/** from "${spec}" */`,
+    `const a = 'from "${spec}"';`,
+    `const b = "from '${spec}'";`,
+    'const c = `from "' + spec + '"`;',
+    `const d = <p title='from "${spec}"'>from "${spec}"</p>;`,
+    `export * from "${spec}-other";`,
+  ].join("\r\n") + "\r\n";
+
+  it("preserves examples in both trees and counts only real references", async () => {
+    const copied = examples.replaceAll(spec, "../icons/index.js");
+    const pkg = await buildFixturePackage(tempDir, "header", {
+      "index.tsx": copied + 'export * from /* keep */ "../icons/index.js";',
+    });
+    const log = vi.spyOn(console, "log");
+    const host = path.join(tempDir, "pages/view.tsx");
+    const prior = path.join(tempDir, EJECTABLE.footer!.localDir, "index.ts");
+    const imports = (target: string) =>
+      `import type {\r\n Header as H } from /* keep */ '${target}';\r\nexport { Header } from "${target}";`;
+    await fs.outputFile(host, examples + imports(spec));
+    await fs.outputFile(prior, imports(spec));
+    await fs.outputFile(path.join(tempDir, "src/example.tsx"), examples);
+    await eject("header", { cwd: tempDir, resolvePackageRoot: makeResolver(pkg) });
+    expect(await fs.readFile(host, "utf8")).toBe(examples + imports("../src/components/zudo-doc/header"));
+    expect(await fs.readFile(prior, "utf8")).toBe(imports("../header"));
+    expect(await fs.readFile(path.join(tempDir, EJECTABLE.header!.localDir, "index.tsx"), "utf8"))
+      .toBe(copied.replace("../icons/index.js-other", "@takazudo/zudo-doc/icons") + 'export * from /* keep */ "@takazudo/zudo-doc/icons";');
+    expect(capturedOutput(log)).toContain("Rewrote 2 host file");
+  });
+
+  it("still warns for example-only hosts", async () => {
+    const pkg = await buildFixturePackage(tempDir, "header");
+    const warn = vi.spyOn(console, "warn");
+    await fs.outputFile(path.join(tempDir, "src/example.tsx"), examples);
+    await eject("header", { cwd: tempDir, resolvePackageRoot: makeResolver(pkg) });
+    expect(capturedOutput(warn)).toContain("not wired");
+  });
+
+  it("routes an aliased notification to the shared controller", async () => {
+    const pkg = await buildFixturePackage(tempDir, "sidebar-tree-island");
+    const host = path.join(tempDir, "src/sidebar.ts");
+    const prefix = "import { notifySidebarScrollReady as ready } from /* keep */ ";
+    await fs.outputFile(host, prefix + '"@takazudo/zudo-doc/sidebar-tree-island"');
+    await eject("sidebar-tree-island", { cwd: tempDir, resolvePackageRoot: makeResolver(pkg) });
+    expect(await fs.readFile(host, "utf8")).toBe(prefix + '"./components/zudo-doc/sidebar-tree-island/sidebar-scroll-preserve.js"');
+  });
+
+  it("uses the non-client barrel for combined and namespace references", async () => {
+    const host = path.join(tempDir, "src/sidebar.ts");
+    const source = (name: string) => [
+      `import * as tree from "${name}";`,
+      `export * from "${name}";`,
+      `import { SidebarTree, notifySidebarScrollReady } from "${name}";`,
+    ].join("\n");
+    await fs.outputFile(host, source("@takazudo/zudo-doc/sidebar-tree-island"));
+    await eject("sidebar-tree-island", { cwd: tempDir, resolvePackageRoot: () => REAL_PACKAGE_ROOT });
+    expect(await fs.readFile(host, "utf8")).toBe(source("./components/zudo-doc/sidebar-tree-island/public.js"));
+  });
+
+  it("rejects an invalid candidate host before copying", async () => {
+    const host = path.join(tempDir, "src/broken.ts");
+    const source = `export * from "${spec}"; const =`;
+    await fs.outputFile(host, source);
+    await expect(eject("header", { cwd: tempDir, resolvePackageRoot: () => REAL_PACKAGE_ROOT })).rejects.toThrow("broken.ts");
+    expect(await fs.readFile(host, "utf8")).toBe(source);
+    expect(await fs.pathExists(path.join(tempDir, EJECTABLE.header!.localDir))).toBe(false);
+  });
+
+  it("preserves declaration syntax and the UTF-8 BOM", async () => {
+    const host = path.join(tempDir, "src/types.d.ts");
+    const source = `\uFEFFexport const count: number;\r\nexport * from "${spec}";`;
+    await fs.outputFile(host, source);
+    await eject("header", { cwd: tempDir, resolvePackageRoot: () => REAL_PACKAGE_ROOT });
+    expect(await fs.readFile(host, "utf8")).toBe(source.replace(spec, "./components/zudo-doc/header"));
+  });
+
+  it("refuses a non-file provenance path before copying", async () => {
+    const file = path.join(tempDir, ".zudo-doc.json");
+    await fs.mkdir(file);
+    await expect(eject("header", { cwd: tempDir, resolvePackageRoot: () => REAL_PACKAGE_ROOT })).rejects.toThrow(".zudo-doc.json");
+    expect((await fs.stat(file)).isDirectory()).toBe(true);
+    expect(await fs.pathExists(path.join(tempDir, EJECTABLE.header!.localDir))).toBe(false);
+  });
+
+  it.each(["{", "null", "{}", '{"packageVersion":"1","ejected":[]}', '{"packageVersion":"1","ejected":{"footer":0}}'])
+  ("rejects invalid provenance %s before writing", async (raw) => {
+    const pkg = await buildFixturePackage(tempDir, "header");
+    const file = path.join(tempDir, ".zudo-doc.json");
+    const host = path.join(tempDir, "src/view.ts");
+    const source = `export * from "${spec}";`;
+    await fs.outputFile(host, source);
+    await fs.writeFile(file, raw);
+    await expect(eject("header", { cwd: tempDir, resolvePackageRoot: makeResolver(pkg) })).rejects.toThrow(".zudo-doc.json");
+    expect(await fs.readFile(file, "utf8")).toBe(raw);
+    expect(await fs.readFile(host, "utf8")).toBe(source);
+    expect(await fs.pathExists(path.join(tempDir, EJECTABLE.header!.localDir))).toBe(false);
+  });
+});

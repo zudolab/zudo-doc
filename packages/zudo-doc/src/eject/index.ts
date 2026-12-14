@@ -1,3 +1,5 @@
+import { parse, type ParserPlugin } from "@babel/parser";
+import { randomUUID } from "node:crypto";
 import fs from "fs-extra";
 import path from "path";
 import pc from "picocolors";
@@ -271,140 +273,131 @@ export interface ZudoDocJson {
 //   - Parent-relative cross-component (../<seg>/...) → rewritten to
 //     @takazudo/zudo-doc/<seg>.
 //
-// Implementation: single deterministic regex over each copied file's text.
-// All verified parent-relatives go exactly one level up to a sibling top-level
-// dir — the default mapping is `../<seg>/<rest>` → `@takazudo/zudo-doc/<seg>`.
-//
-// Parent-relative FILE imports (`../<name>.js`, no directory segment) map the
-// same way, to `@takazudo/zudo-doc/<name>`. `sidebar-tree-island` and the three
-// other dated islands reach `../settings.js` for the `ResolvedDateFormats` prop
-// type (#4075), and `./settings` is a real package subpath. Without this half
-// the specifier survived the copy verbatim and every ejected copy of those
-// components failed to resolve it.
-//
-// Keep leaf imports out of the full chrome and MDX renderer graphs.
-// Existing 17.0.0 copies still need these names on the parent barrels.
 const leafSubpaths = new Map([
   ["chrome/island-data.js", "chrome/island-data"],
   ["mdx-components/vocabulary.js", "mdx-components/vocabulary"],
 ]);
 
-/**
- * Rewrite parent-relative cross-component imports (`../<seg>/<rest>` and the
- * bare-file `../<seg>.js`) to a leaf or its public barrel across all
- * `.ts`/`.tsx` files in `dir`.
- */
-async function rewireImports(dir: string): Promise<void> {
-  // Match: from "../<seg>/<rest>.js" or from "../<seg>.js", where the quote is
-  // either kind. Capture group 2 = quote char, group 3 = path, group 4 = seg.
-  const re = /(from\s+)(["'])\.\.\/(([\w-]+)(?:\/[^"']+|\.[cm]?[jt]sx?))\2/g;
-
-  const entries = await fs.readdir(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.isDirectory()) continue;
-    if (!/\.[cm]?[jt]sx?$/.test(entry.name)) continue;
-
-    const filePath = path.join(dir, entry.name);
-    const original = await fs.readFile(filePath, "utf8");
-
-    const rewritten = original.replace(re, (_, from, quote, source, seg) => {
-      return `${from}${quote}@takazudo/zudo-doc/${leafSubpaths.get(source) ?? seg}${quote}`;
-    });
-
-    if (rewritten !== original) {
-      await fs.writeFile(filePath, rewritten, "utf8");
-    }
+async function readText(file: string): Promise<string> {
+  const bytes = await fs.readFile(file);
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Error(`Invalid UTF-8 in ${file}. Convert the file before ejecting.`);
   }
 }
 
-// ── Host call site rewiring ───────────────────────────────────────────────────
+type Edit = { file: string; content: string };
 
-/**
- * Scan `src/**` and `pages/**` under `projectRoot` for imports of the ejected
- * package subpath and rewrite them to a project-relative path to `localDir`.
- *
- * Returns the number of files rewritten.
- */
-async function rewireHostCallSites(
-  projectRoot: string,
-  component: string,
-  localDir: string,
-): Promise<number> {
-  const packageSubpath = EJECTABLE[component]!.packageSubpath;
-  const destinationDir = path.resolve(projectRoot, localDir);
-  // Escape the subpath for use in a RegExp literal
-  const escapedSubpath = packageSubpath.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
-  const re = new RegExp(`(from\\s+)(["'])${escapedSubpath}\\2`, "g");
-
-  // An ejected tree owns its scroll controller. Keep the helper off its
-  // "use client" entry, where ZFB treats callable exports as island markers.
-  const scrollImport = component === "sidebar-tree-island"
-    ? /(import\s*\{\s*notifySidebarScrollReady\s*\}\s*from\s*)(["'])@takazudo\/zudo-doc\/sidebar-tree-island\2/g
-    : undefined;
-
-  const searchDirs = [
-    path.join(projectRoot, "src"),
-    path.join(projectRoot, "pages"),
-  ];
-
-  let rewroteCount = 0;
-
-  for (const searchDir of searchDirs) {
-    if (!(await fs.pathExists(searchDir))) continue;
-
-    const rewriteDir = async (dir: string, relFromProject: string): Promise<void> => {
-      const entries = await fs.readdir(dir, { withFileTypes: true });
-      for (const entry of entries) {
-        const abs = path.join(dir, entry.name);
-        const resolvedAbs = path.resolve(abs);
-        // The freshly copied eject tree lives under src/**, but it is not a
-        // host call site. In particular, public-entry comments can contain a
-        // literal package import example that matches the rewrite regexp. If
-        // we scan the destination, that example is rewritten and falsely
-        // suppresses the required unwired primary/nested warning.
-        if (
-          resolvedAbs === destinationDir ||
-          resolvedAbs.startsWith(`${destinationDir}${path.sep}`)
-        ) {
-          continue;
-        }
-        if (entry.isDirectory()) {
-          await rewriteDir(abs, path.join(relFromProject, entry.name));
-          continue;
-        }
-        if (!/\.[cm]?[jt]sx?$/.test(entry.name)) continue;
-
-        const original = await fs.readFile(abs, "utf8");
-        if (!original.includes(packageSubpath)) continue;
-
-        // Compute the relative path from this file to the local dest dir
-        const fileDir = path.join(projectRoot, relFromProject);
-        let rel = path
-          .relative(fileDir, destinationDir)
-          .split(path.sep)
-          .join("/");
-        if (!rel.startsWith(".")) rel = `./${rel}`;
-
-        const imports = scrollImport
-          ? original.replace(scrollImport, (_, prefix, quote) =>
-              `${prefix}${quote}${rel}/sidebar-scroll-preserve.js${quote}`)
-          : original;
-        const rewritten = imports.replace(re, (_, from, quote) => {
-          return `${from}${quote}${rel}${quote}`;
-        });
-
-        if (rewritten !== original) {
-          await fs.writeFile(abs, rewritten, "utf8");
-          rewroteCount++;
-        }
-      }
-    };
-
-    const relBase = path.relative(projectRoot, searchDir);
-    await rewriteDir(searchDir, relBase);
+function rewriteModules(
+  file: string,
+  source: string,
+  resolve: (name: string, bindings: string[]) => string | undefined,
+): string {
+  const plugins: ParserPlugin[] = ["decorators"];
+  if (/\.[cm]?tsx?$/.test(file)) plugins.push(["typescript", { dts: /\.d\.[cm]?ts$/.test(file) }]);
+  if (file.endsWith("x")) plugins.push("jsx");
+  let program;
+  try {
+    program = parse(source, {
+      sourceType: "module",
+      plugins,
+    }).program;
+  } catch (error) {
+    throw new Error(`Cannot parse ${file}. Fix the syntax before ejecting. ${error}`);
   }
 
-  return rewroteCount;
+  let content = source;
+  for (const node of program.body.reverse()) {
+    if (node.type !== "ImportDeclaration" && node.type !== "ExportNamedDeclaration" &&
+        node.type !== "ExportAllDeclaration") continue;
+    const literal = node.source;
+    if (!literal) continue;
+    const bindings = node.type === "ExportAllDeclaration" ? ["*"] : node.specifiers.map((specifier) => {
+      const name = specifier.type === "ImportSpecifier" ? specifier.imported :
+        specifier.type === "ExportSpecifier" ? specifier.local : undefined;
+      return name?.type === "Identifier" ? name.name : name?.value ?? "*";
+    });
+    const target = resolve(literal.value, bindings);
+    if (target === undefined) continue;
+    content = content.slice(0, literal.start! + 1) + target + content.slice(literal.end! - 1);
+  }
+  return content;
+}
+
+async function planCopies(src: string, dest: string): Promise<Edit[]> {
+  const edits: Edit[] = [];
+  for (const entry of await fs.readdir(src, { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.[cm]?[jt]sx?$/.test(entry.name)) continue;
+    const file = path.join(src, entry.name);
+    const original = await readText(file);
+    const content = rewriteModules(file, original, (name) => {
+      const match = /^\.\.\/([\w-]+)(?:\/.+|\.[cm]?[jt]sx?)$/.exec(name);
+      if (match) return `@takazudo/zudo-doc/${leafSubpaths.get(name.slice(3)) ?? match[1]}`;
+    });
+    if (content !== original) edits.push({ file: path.join(dest, entry.name), content });
+  }
+  return edits;
+}
+
+async function planHosts(root: string, component: string, destination: string): Promise<Edit[]> {
+  const { packageSubpath } = EJECTABLE[component]!;
+  const edits: Edit[] = [];
+  async function visit(dir: string): Promise<void> {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await visit(file);
+        continue;
+      }
+      if (!entry.isFile() || !/\.[cm]?[jt]sx?$/.test(file)) continue;
+      const original = await readText(file);
+      if (!original.includes(packageSubpath)) continue;
+      const relative = path.relative(dir, destination).split(path.sep).join("/");
+      const local = relative.startsWith(".") ? relative : `./${relative}`;
+      const content = rewriteModules(file, original, (name, bindings) => {
+        if (name !== packageSubpath) return;
+        // ZFB treats callable exports on the tree's client entry as island markers.
+        if (component === "sidebar-tree-island") {
+          const helper = bindings.includes("notifySidebarScrollReady");
+          if (helper && bindings.length === 1) return `${local}/sidebar-scroll-preserve.js`;
+          if (helper || bindings.includes("*")) return `${local}/public.js`;
+        }
+        return local;
+      });
+      if (content !== original) edits.push({ file, content });
+    }
+  }
+  for (const name of ["src", "pages"]) {
+    const dir = path.join(root, name);
+    if (await fs.pathExists(dir)) await visit(dir);
+  }
+  return edits;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+async function readProvenance(file: string): Promise<ZudoDocJson> {
+  const stat = await fs.lstat(file).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (!stat) return { packageVersion: "unknown", ejected: {} };
+  try {
+    if (!stat.isFile()) throw new Error("Expected a regular file");
+    const data: unknown = JSON.parse((await readText(file)).replace(/^\uFEFF/, ""));
+    if (!isRecord(data) || typeof data.packageVersion !== "string" || !data.packageVersion.trim() ||
+        !isRecord(data.ejected) || !Object.values(data.ejected).every(
+          (value) => typeof value === "string" && value.trim(),
+        )) {
+      throw new Error("Expected a packageVersion string and an ejected map of component paths");
+    }
+    return data as unknown as ZudoDocJson;
+  } catch (error) {
+    throw new Error(`Cannot read ${file}. Repair the provenance file before ejecting. ${error}`);
+  }
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -472,15 +465,7 @@ export async function eject(
 
   // 2. Read .zudo-doc.json
   const provenancePath = path.join(cwd, ".zudo-doc.json");
-  let provenance: ZudoDocJson = { packageVersion: "unknown", ejected: {} };
-  if (await fs.pathExists(provenancePath)) {
-    try {
-      provenance = await fs.readJson(provenancePath) as ZudoDocJson;
-    } catch {
-      // Corrupt file — treat as empty
-      provenance = { packageVersion: "unknown", ejected: {} };
-    }
-  }
+  const provenance = await readProvenance(provenancePath);
 
   // 3. Idempotency check
   if (Object.prototype.hasOwnProperty.call(provenance.ejected, component)) {
@@ -537,17 +522,27 @@ export async function eject(
     installedVersion = pkgJson.version ?? installedVersion;
   } catch { /* use existing */ }
 
-  // 7. Copy the source tree
-  await fs.ensureDir(destAbs);
-  await fs.copy(ejectSrcDir, destAbs);
+  // Plan before copying so the new tree cannot count as a host.
+  const copies = await planCopies(ejectSrcDir, destAbs);
+  const hosts = await planHosts(cwd, component, destAbs);
+  provenance.packageVersion = installedVersion;
+  provenance.ejected[component] = localDir;
+  const temporary = `${provenancePath}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeJson(temporary, provenance, { spaces: 2, flag: "wx" });
+    await fs.ensureDir(path.dirname(destAbs));
+    await fs.mkdir(destAbs);
+    await fs.copy(ejectSrcDir, destAbs);
+    for (const { file, content } of [...copies, ...hosts]) {
+      await fs.writeFile(file, content, "utf8");
+    }
+    await fs.rename(temporary, provenancePath);
+  } finally {
+    await fs.remove(temporary);
+  }
   console.log(pc.green(`Copied ${component} source → ${localDir}`));
-
-  // 8. Rewrite parent-relative cross-component imports
-  await rewireImports(destAbs);
   console.log(pc.dim(`  Rewired cross-component imports in ${localDir}`));
-
-  // 9. Rewrite host call sites
-  const rewroteCount = await rewireHostCallSites(cwd, component, localDir);
+  const rewroteCount = hosts.length;
   let unwiredChrome = false;
   if (rewroteCount > 0) {
     console.log(
@@ -557,10 +552,6 @@ export async function eject(
     unwiredChrome = printNoCallSiteGuidance(entry, component);
   }
 
-  // 10. Update .zudo-doc.json provenance
-  provenance.packageVersion = installedVersion;
-  provenance.ejected[component] = localDir;
-  await fs.writeJson(provenancePath, provenance, { spaces: 2 });
   console.log(pc.green(`Updated .zudo-doc.json`));
 
   const status = unwiredChrome
