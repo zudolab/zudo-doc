@@ -370,8 +370,8 @@
       "default": "./dist/tree-nav-shared/index.js"
     },
     "./sidebar-tree-island": {
-      "types": "./dist/sidebar-tree-island/index.d.ts",
-      "default": "./dist/sidebar-tree-island/index.js"
+      "types": "./dist/sidebar-tree-island/public.d.ts",
+      "default": "./dist/sidebar-tree-island/public.js"
     },
     "./sidebar-toggle-island": {
       "types": "./dist/sidebar-toggle-island/index.d.ts",

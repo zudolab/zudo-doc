@@ -964,16 +964,18 @@ it("type-checks the shipped eject registry and the 17.0.0 sidebar migration", as
     .toContain('from "@takazudo/zudo-doc/chrome/island-data"');
   expect(await fs.readFile(path.join(root, "content-admonition/index.tsx"), "utf8"))
     .toContain('from "@takazudo/zudo-doc/mdx-components/vocabulary"');
-  const tree = path.join(root, "sidebar-tree-island/index.tsx");
-  const toggle = await fs.readFile(path.join(root, "sidebar-toggle-island/index.tsx"), "utf8");
-  expect(toggle).toContain('from "../sidebar-tree-island"');
-  const source = await fs.readFile(tree, "utf8");
-  expect(source).toContain("export { notifySidebarScrollReady };");
-  const edited = source.replace("export { notifySidebarScrollReady };", "// consumer edit");
-  await fs.writeFile(tree, edited);
-  await eject("sidebar-tree-island", { cwd });
-  expect(await fs.readFile(tree, "utf8")).toBe(edited);
-  await fs.appendFile(tree, "\nexport { notifySidebarScrollReady };\n");
+  const toggle = path.join(root, "sidebar-toggle-island/index.tsx");
+  const source = await fs.readFile(toggle, "utf8");
+  const helper = 'from "../sidebar-tree-island/sidebar-scroll-preserve.js"';
+  expect(source).toContain(helper);
+  const edited = source.replace(helper, 'from "../sidebar-tree-island"') + "\n// consumer edit\n";
+  await fs.writeFile(toggle, edited);
+  await eject("sidebar-toggle-island", { cwd });
+  expect(await fs.readFile(toggle, "utf8")).toBe(edited);
+  await fs.writeFile(toggle, edited.replace(
+    'notifySidebarScrollReady } from "../sidebar-tree-island"',
+    'notifySidebarScrollReady } ' + helper,
+  ));
 
   await execFileAsync(path.join(REAL_PACKAGE_ROOT, "node_modules/.bin/tsc"), ["--noEmit", "--pretty", "false"], {
     cwd: tempDir,

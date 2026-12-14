@@ -336,6 +336,12 @@ async function rewireHostCallSites(
   const escapedSubpath = packageSubpath.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
   const re = new RegExp(`(from\\s+)(["'])${escapedSubpath}\\2`, "g");
 
+  // An ejected tree owns its scroll controller. Keep the helper off its
+  // "use client" entry, where ZFB treats callable exports as island markers.
+  const scrollImport = component === "sidebar-tree-island"
+    ? /(import\s*\{\s*notifySidebarScrollReady\s*\}\s*from\s*)(["'])@takazudo\/zudo-doc\/sidebar-tree-island\2/g
+    : undefined;
+
   const searchDirs = [
     path.join(projectRoot, "src"),
     path.join(projectRoot, "pages"),
@@ -379,7 +385,11 @@ async function rewireHostCallSites(
           .join("/");
         if (!rel.startsWith(".")) rel = `./${rel}`;
 
-        const rewritten = original.replace(re, (_, from, quote) => {
+        const imports = scrollImport
+          ? original.replace(scrollImport, (_, prefix, quote) =>
+              `${prefix}${quote}${rel}/sidebar-scroll-preserve.js${quote}`)
+          : original;
+        const rewritten = imports.replace(re, (_, from, quote) => {
           return `${from}${quote}${rel}${quote}`;
         });
 

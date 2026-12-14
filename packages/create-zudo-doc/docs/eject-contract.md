@@ -160,15 +160,14 @@ The package supplies the missing exports for package imports. Ejecting again
 skips an existing copy to preserve your edits.
 
 If TypeScript reports TS2459 for `notifySidebarScrollReady` imported from
-`../sidebar-tree-island` in the local toggle, open
-`src/components/zudo-doc/sidebar-tree-island/index.tsx`. If it still imports
-that function from `./sidebar-scroll-preserve.js` and does not export it,
-add this line at module scope, keeping the existing import and local edits.
+`../sidebar-tree-island` in the local toggle, change only that helper import
+in `src/components/zudo-doc/sidebar-toggle-island/index.tsx` to the following.
 
 ```ts
-export { notifySidebarScrollReady };
+import { notifySidebarScrollReady } from "../sidebar-tree-island/sidebar-scroll-preserve.js";
 ```
 
-If you renamed the function, export your local binding under that name.
-Keep the tree and toggle on the same scroll controller. Run `pnpm check`
-and `pnpm build` again.
+Keep `SidebarTree` imported from `../sidebar-tree-island`. Both now use the
+same local controller. If you customized the controller, point the helper
+import at that implementation. Keep the helper off the tree's client entry
+so it cannot register as an island. Run `pnpm check` and `pnpm build` again.
