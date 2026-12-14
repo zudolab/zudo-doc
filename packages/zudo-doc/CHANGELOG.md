@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Fixed
+
+- `zudo-doc eject` now preserves import examples in comments, strings and JSX. It recognizes static imports and re-exports even with intervening comments. If `.zudo-doc.json` is unreadable or invalid, the CLI stops before copying or editing files. Repair the file and retry.
 
 ## [17.0.0] - 2026-12-12
 
