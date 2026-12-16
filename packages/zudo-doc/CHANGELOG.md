@@ -6,7 +6,11 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Other Changes
+
+- The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 9.1.0. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^9.1.0`, the caret of that exact pin. `@takazudo/zfb-runtime@9.1.0` requires `@takazudo/zfb` 9.1.0 exactly. `@takazudo/zdtp` stays at 0.11.1. Its optional peer stays `^0.11.0`.
+- ZFB 9.1.0 adds zudo-wind utilities: gradient masks, language revision 15, rings, animation, gradients, filters, responsive containers, and theme tokens for animations, blurs, drop shadows, and keyframes. Conflicting wind defaults are rejected. `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` have no package-specific API changes. The published md-wasm WASM artifact manifest is checked by the release-contract suite.
+- Node.js 26.15.0 is the minimum. `engines.node` is `>=26.15.0`. CI verifies Node.js 26.15.0.
 
 ## [17.0.1] - 2026-12-14
 
