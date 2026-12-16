@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [17.0.2] - 2026-12-16
+
 ### Other Changes
 
 - The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 9.1.0. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^9.1.0`, the caret of that exact pin. `@takazudo/zfb-runtime@9.1.0` requires `@takazudo/zfb` 9.1.0 exactly.
