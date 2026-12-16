@@ -343,6 +343,22 @@
     --zw-z-tooltip: var(--z-index-tooltip);
   }
 }
+@property --zw-elevation {
+  syntax: "*";
+  inherits: false;
+}
+@property --zw-inset-ring-layer {
+  syntax: "*";
+  inherits: false;
+}
+@property --zw-ring-layer {
+  syntax: "*";
+  inherits: false;
+}
+@property --zw-ring-offset-layer {
+  syntax: "*";
+  inherits: false;
+}
 @property --zw-translate-x {
   syntax: "<length-percentage>";
   inherits: false;
@@ -2974,6 +2990,27 @@ html:has([data-language-menu][open]) {
 .row-start-2 {
   grid-row-start: 2;
 }
+.container {
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .container {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .container {
+    max-width: 1024px;
+  }
+}
+@media (min-width: 1280px) {
+  .container {
+    max-width: 1280px;
+  }
+}
+.place-items-center {
+  place-items: center;
+}
 .items-baseline {
   align-items: baseline;
 }
@@ -2997,9 +3034,6 @@ html:has([data-language-menu][open]) {
 }
 .justify-start {
   justify-content: flex-start;
-}
-.place-items-center {
-  place-items: center;
 }
 .self-start {
   align-self: flex-start;
@@ -4069,6 +4103,8 @@ html:has([data-language-menu][open]) {
 }
 .shadow-lg {
   box-shadow: var(--zw-shadow-lg);
+  --zw-elevation: var(--zw-shadow-lg);
+  box-shadow: var(--zw-inset-ring-layer, 0 0 #0000), var(--zw-ring-offset-layer, 0 0 #0000), var(--zw-ring-layer, 0 0 #0000), var(--zw-elevation, 0 0 #0000);
 }
 .opacity-50 {
   opacity: 0.5;

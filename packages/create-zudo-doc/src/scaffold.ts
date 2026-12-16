@@ -162,7 +162,7 @@ sidebar_position: 2
 
 ## Requirements
 
-- **Node.js 26.13.1** or later
+- **Node.js 26.15.0** or later
 - pnpm (recommended), npm, yarn, or bun
 
 ## Create a New Project
@@ -191,7 +191,7 @@ sidebar_position: 2
 
 ## 動作要件
 
-- **Node.js 26.13.1** 以降
+- **Node.js 26.15.0** 以降
 - pnpm（推奨）、npm、yarn、または bun
 
 ## 新しいプロジェクトを作成する
@@ -745,7 +745,7 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 9.0.3 package
+    // @takazudo/zfb-<platform>); pinned to the exact stable 9.1.0 package
     // family (9.0.0 never fully reached npm). 9.0.0 previews Cloudflare
     // adapter projects from the packaged Build Output through Workerd
     // instead of `wrangler dev` (see the mcp block below); a static scaffold
@@ -770,7 +770,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^9.0.3. Linux
+    // watchDirectories on addVirtualModule. Peers are ^9.1.0. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -1077,11 +1077,16 @@ function generatePackageJson(
     // scaffolds need no config migration.
     // 9.0.2: getCloudflareContext() throws outside a Worker request. 9.0.3
     // accepts a symlinked project root when packaging Build Output.
-    // zfb-runtime's peer is the exact 9.0.3 zfb pin, so the family moves
+    // 9.1.0 adds zudo-wind utilities (gradient masks, language revision 15,
+    // rings, animation, gradients, filters, responsive containers, and theme
+    // tokens for animations, blurs, drop shadows and keyframes) and rejects
+    // conflicting wind defaults. zfb-runtime, zfb-md-wasm, and
+    // zfb-adapter-cloudflare have no package-specific changes.
+    // zfb-runtime's peer is the exact 9.1.0 zfb pin, so the family moves
     // together. Static scaffolds need no config migration.
-    "@takazudo/zfb": "9.0.3",
-    "@takazudo/zfb-runtime": "9.0.3",
-    "@takazudo/zfb-md-wasm": "9.0.3",
+    "@takazudo/zfb": "9.1.0",
+    "@takazudo/zfb-runtime": "9.1.0",
+    "@takazudo/zfb-md-wasm": "9.1.0",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1147,7 +1152,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "9.0.3";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "9.1.0";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.2";
@@ -1358,9 +1363,9 @@ function generatePackageJson(
     version: "0.0.1",
     private: true,
     type: "module",
-    // Node.js 26.13.1 is the floor. No upper cap, so a newer Node line installs
+    // Node.js 26.15.0 is the floor. No upper cap, so a newer Node line installs
     // without an engines refusal.
-    engines: { node: ">=26.13.1" },
+    engines: { node: ">=26.15.0" },
     scripts,
     dependencies: deps,
     devDependencies: devDeps,

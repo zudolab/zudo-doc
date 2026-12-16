@@ -1942,13 +1942,13 @@ describe("scaffold — generated package.json", () => {
     });
   });
 
-  it("emits the Node 26.13.1 engine floor without an upper bound", async () => {
+  it("emits the Node 26.15.0 engine floor without an upper bound", async () => {
     await scaffold(baseChoices);
     const pkg = await fs.readJson(projectPath("test-doc", "package.json"));
-    expect(pkg.engines).toEqual({ node: ">=26.13.1" });
+    expect(pkg.engines).toEqual({ node: ">=26.15.0" });
   });
 
-  it("seeds the installation doc with the Node 26.13.1 floor, both locales", async () => {
+  it("seeds the installation doc with the Node 26.15.0 floor, both locales", async () => {
     await scaffold({
       ...baseChoices,
       projectName: "test-node-floor",
@@ -1961,7 +1961,7 @@ describe("scaffold — generated package.json", () => {
       ),
       "utf-8",
     );
-    expect(en).toContain("**Node.js 26.13.1** or later");
+    expect(en).toContain("**Node.js 26.15.0** or later");
     expect(en).not.toContain("Node.js 18");
     const ja = await fs.readFile(
       projectPath(
@@ -1970,7 +1970,7 @@ describe("scaffold — generated package.json", () => {
       ),
       "utf-8",
     );
-    expect(ja).toContain("**Node.js 26.13.1** 以降");
+    expect(ja).toContain("**Node.js 26.15.0** 以降");
     expect(ja).not.toContain("Node.js 18");
   });
 

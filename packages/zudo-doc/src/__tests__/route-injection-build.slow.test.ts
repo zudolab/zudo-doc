@@ -1653,6 +1653,15 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // back reproduces the checked-in reference hashes. Raw HTML references
   // islands-575cc724.js; styles-e9ccc35e.css is unchanged. Evidence:
   // docs/findings/release-17.0.1-a2-causal-review.md.
+  // 2026-12-16 re-baseline (ZFB 9.0.3 -> 9.1.0, PR #4911): PR Checks run
+  // 49763990195 attempt 1, artifact 16982685741, checkout ddb5e54de.
+  // Raw lengths stay 57252, 69019 and 80328. The sole normalized change is
+  // data-zfb-build 5797919f9a982068 -> c669c5f4cc076d33 (1/3/5); swapping it
+  // back reproduces the checked-in reference hashes. Raw HTML references
+  // islands-4a620c0a.js and styles-cd577930.css (wind 9.1.0 compiled.css;
+  // the normalizer strips both filenames). The same describe's content
+  // assertions passed. Evidence:
+  // docs/findings/zfb-9.1.0-a2-causal-review.md.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
