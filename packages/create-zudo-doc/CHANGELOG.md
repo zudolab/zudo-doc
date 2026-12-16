@@ -10,6 +10,7 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 - New projects pin the ZFB family to 9.1.0: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected. Static projects need no configuration change. 9.1.0 does not change the generated scaffold shape.
 - The initializer and generated projects require Node.js 26.15.0 or later. Generated `package.json` files declare `engines.node` as `>=26.15.0`. Generated installation docs state that floor.
+- New projects that enable the design token panel pin `@takazudo/zdtp` 0.11.2. The panel package API is unchanged.
 
 ## [17.0.1] - 2026-12-14
 
