@@ -2666,6 +2666,7 @@ describe("scaffold — settings-drift guard: generator-known fields must cover e
       trailingSlash: "no CLI/prompt surface yet — hand-edit post-scaffold",
       home: "no CLI/prompt surface — hand-edit post-scaffold for wide layout, introMarkdown and sitemapHeading (locale overrides live in locales)",
       siteTreeNavIgnore: "no CLI/prompt surface yet — hand-edit post-scaffold to hide top-level categories from the home grid / <SiteTreeNav />",
+      categoryIcons: "no CLI choice — hand-edit after scaffolding to assign canonical category slugs",
       siteTreeNavInitiallyCollapsed: "no CLI/prompt surface yet — hand-edit post-scaffold to start selected SiteTreeNav categories collapsed",
       siteTreeNavSecondary: "no CLI/prompt surface yet — hand-edit post-scaffold to move top-level categories from the home grid into the secondary link row",
       docsDir: "no CLI/prompt surface yet — generator always uses the default",

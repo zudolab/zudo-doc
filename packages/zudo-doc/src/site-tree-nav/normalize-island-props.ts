@@ -1,7 +1,9 @@
+import { projectCategoryIcons, type CategoryIconLookup } from "../category-icons/index.js";
 import type { ResolvedDateFormats } from "../settings.js";
 import type { SidebarNavNode } from "../sidebar/types.js";
 
 export interface SiteTreeNavIslandProps {
+  categoryIcons?: CategoryIconLookup;
   tree: SidebarNavNode[];
   variant?: "default" | "described";
   countLabels?: { one: string; other: string };
@@ -29,6 +31,9 @@ export function normalizeSiteTreeNavProps(
     locale: requireString(input.locale, "locale"),
     dateFormats: normalizeDateFormats(input.dateFormats),
   };
+
+  const icons = projectCategoryIcons(input.categoryIcons, tree);
+  if (icons) normalized.categoryIcons = icons;
 
   if (input.categoryIgnore !== undefined) {
     normalized.categoryIgnore = normalizeStringArray(

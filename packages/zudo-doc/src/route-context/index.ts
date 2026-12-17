@@ -1,3 +1,4 @@
+import { normalizeCategoryIcons, resolveCategoryIcons } from "../category-icons/index.js";
 // route-context — public `createRouteContext(payload, corpus)` builder (epic
 // Collapse Wiring Shells #2420, CTX #2423; promoted from `routes/_context.ts`).
 //
@@ -100,6 +101,7 @@ export function createRouteContext<S extends Settings = Settings>(
 ): RouteContext<S> {
   const assetManifest = payload.assetManifest ?? null;
   const settings = payload.settings;
+  const categoryIcons = normalizeCategoryIcons(payload.categoryIcons, settings.categoryIcons);
   const translations = payload.translations;
   // Normal payload builders merge project translations over the package table;
   // retain the package table as a final compatibility fallback for direct/raw
@@ -234,6 +236,10 @@ export function createRouteContext<S extends Settings = Settings>(
     themePackRegistry,
     assetManifest,
     homeIntros: payload.homeIntros ?? {},
+    ...(categoryIcons ? {
+      resolveCategoryIcons: (...args: Parameters<typeof buildNavTree>) =>
+        resolveCategoryIcons(categoryIcons, args[0], buildNavTree(...args)),
+    } : {}),
     i18n,
     defaultLocale,
     locales,

@@ -1,3 +1,4 @@
+import { normalizeCategoryIcons } from "../category-icons/index.js";
 // route-context-payload — browser-safe plain data → RouteContextPayload builder.
 //
 // This module is intentionally independent of route-context itself. The latter
@@ -92,6 +93,7 @@ export interface CreateRouteContextPayloadInput {
   themePackRegistry?: ThemePackRegistry | null;
   /** Author-facing asset index replacement. `null` forces the feature inert. */
   assetManifest?: AssetManifest | null;
+  categoryIcons?: import("../category-icons/index.js").PreparedCategoryIcons;
   /** Trusted output of the async server home-intro/prepare helper. */
   homeIntros?: import("../home-intro/types.js").PreparedHomeIntros;
 }
@@ -141,6 +143,11 @@ export function createRouteContextPayload(
     // a browser payload never carries it.
     docSources: [],
   };
+  const categoryIcons = normalizeCategoryIcons(input.categoryIcons, input.settings?.categoryIcons);
+  // Selection stays out of serializable settings. Keep the explicit disabled
+  // default unless a prepared bank carries the active configuration.
+  if (categoryIcons) delete settings.categoryIcons;
+  else settings.categoryIcons = false;
   settings.themePack = resolveConfiguredThemePack({
     themePack: settings.themePack,
     colorMode: settings.colorMode,
@@ -174,6 +181,7 @@ export function createRouteContextPayload(
     themePackRegistry,
     assetManifest: input.assetManifest ?? null,
     homeIntros: input.homeIntros ?? {},
+    ...(categoryIcons ? { categoryIcons } : {}),
   };
 }
 

@@ -997,3 +997,32 @@ describe("compiled route entrypoints (#4838)", () => {
     expect(readdirSync(projectRoot)).not.toContain(".zudo-doc");
   });
 });
+
+describe("category icon preparation", () => {
+  async function load(categoryIcons: unknown) {
+    const { ctx, virtualModules } = makeCtx(makeProjectRoot(), { categoryIcons }, { packageOwnedRoutes: false });
+    await routesPlugin.setup!(ctx as never);
+    const source = await virtualModules.get("virtual:zudo-doc-route-context")!();
+    return JSON.parse(source.slice("export const routeContext = ".length).trim().replace(/;$/, ""));
+  }
+
+  it("omits the entire bank for disabled and empty configurations", async () => {
+    for (const config of [undefined, false, { style: "solid", bySlug: {} }]) {
+      const payload = await load(config);
+      expect(payload).not.toHaveProperty("categoryIcons");
+      expect(payload.settings).not.toHaveProperty("categoryIcons");
+    }
+  });
+
+  it.each(["fine-line", "rounded", "chisel", "solid", "duotone", "folded", "pixel", "reverse", "copper", "prism"])(
+    "resolves only unique selected %s vectors", async style => {
+      const bySlug = { guides: "book-open", start: "rocket", again: "rocket" };
+      const payload = await load({ style, bySlug });
+      expect(payload.settings).not.toHaveProperty("categoryIcons");
+      expect(payload.categoryIcons).toMatchObject({ style, bySlug, leaves: [
+        { family: style, id: "book-open", viewBox: [0, 0, 24, 24] },
+        { family: style, id: "rocket", viewBox: [0, 0, 24, 24] },
+      ] });
+    },
+  );
+});

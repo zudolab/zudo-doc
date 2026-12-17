@@ -179,6 +179,10 @@ export interface RouteContext<S = Settings>
   assetManifest: AssetManifest | null;
   /** Prepared, serializable homepage introductions. */
   homeIntros: import("../home-intro/types.js").PreparedHomeIntros;
+  /** Resolve native roots before grouping or replacing buildNavTree. */
+  resolveCategoryIcons?(
+    ...args: Parameters<RouteContext<S>["buildNavTree"]>
+  ): import("../category-icons/index.js").PreparedCategoryIcons | undefined;
   /** The reconstructed i18n surface. */
   i18n: FactoryI18n;
   /** Default locale code (un-prefixed `/docs/...`). */

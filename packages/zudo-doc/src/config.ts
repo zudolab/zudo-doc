@@ -1,3 +1,4 @@
+import { assertCategoryIcons } from "./config-assertions/category-icons.js";
 /**
  * `@takazudo/zudo-doc/config` — the single-entry config API (epic
  * zudolab/zudo-doc#2651, Wave 4 #2657).
@@ -287,6 +288,13 @@ export interface ZudoDocConfig {
    * @default []
    */
   siteTreeNavInitiallyCollapsed?: string[];
+
+  /**
+   * One icon family and explicit canonical top-level category slugs.
+   * Unassigned categories retain the double chevron.
+   * @default false
+   */
+  categoryIcons?: import("./category-icons/index.js").CategoryIcons;
   /**
    * Top-level category slugs moved OUT of the package-owned home-page category
    * grid on `/` and locale homes and rendered instead as one row of small
@@ -815,6 +823,7 @@ export interface ZudoDocConfig {
  *   `defineConfig`.
  */
 export function zudoDoc(user: ZudoDocConfig = {}): ZfbConfig {
+  assertCategoryIcons(user);
   if ("headingIdStrategy" in user) {
     throw new TypeError(
       "headingIdStrategy is no longer supported; heading IDs are always hierarchical",

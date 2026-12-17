@@ -525,6 +525,10 @@
       "types": "./dist/tag-pages/index.d.ts",
       "default": "./dist/tag-pages/index.js"
     },
+    "./category-icons": {
+      "types": "./dist/category-icons/index.d.ts",
+      "default": "./dist/category-icons/index.js"
+    },
     "./category-nav": {
       "types": "./dist/category-nav/index.d.ts",
       "default": "./dist/category-nav/index.js"
@@ -845,6 +849,7 @@
   "dependencies": {
     "@babel/parser": "^7.29.19",
     "@inquirer/prompts": "^8.8.1",
+    "@takazudo/zudo-icons": "0.1.0",
     "esbuild": "^0.28.2",
     "fs-extra": "^11.4.1",
     "minimist": "^1.2.8",

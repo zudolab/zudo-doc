@@ -1,3 +1,4 @@
+import { assertCategoryIcons } from "./config-assertions/category-icons.js";
 /**
  * `@takazudo/zudo-doc/preset` — the package-first config preset.
  *
@@ -108,6 +109,7 @@ export interface PresetHeaderNavItem {
  * only consumes these fields.
  */
 export interface PresetSettings {
+  categoryIcons?: import("./category-icons/index.js").CategoryIcons;
   docsDir: string;
   /** Default locale code (the unprefixed docs directory). */
   defaultLocale?: string;
@@ -412,6 +414,7 @@ export function zudoDocPreset({
   tagVocabulary,
   colorSchemes,
 }: ZudoDocPresetArgs): ZudoDocPresetResult {
+  assertCategoryIcons(inputSettings);
   // Reject a malformed vocabulary (invalid/duplicate IDs, blank labels, bad
   // locale overrides) at config resolution, before any route is generated.
   assertValidTagVocabulary(tagVocabulary ?? []);
@@ -744,6 +747,7 @@ function buildPlugins(
     // FIRST so an injected route is registered before the other plugins'
     // preBuild work runs (ordering is cosmetic — injection happens in `setup`).
     ...(effectivePackageOwnedRoutes || assetViewer || homeIntro || settings.mcp === true
+      || (settings.categoryIcons && Object.keys(settings.categoryIcons.bySlug).length > 0)
       ? [
           {
             name: "@takazudo/zudo-doc/plugins/routes",

@@ -28,6 +28,7 @@ export const loadPage = createChromeLoader(
     themePackRegistry: resolved.themePackRegistry ?? null,
     assetManifest: resolved.assetManifest ?? null,
     homeIntros: resolved.homeIntros ?? {},
+    ...(resolved.categoryIcons ? { categoryIcons: resolved.categoryIcons } : {}),
   },
   chromeBindings,
 );
