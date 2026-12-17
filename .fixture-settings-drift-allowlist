@@ -258,3 +258,6 @@ i18n:siteTreeNavSecondary
 theme:siteTreeNavSecondary
 versioning:siteTreeNavSecondary
 hostpanel:siteTreeNavSecondary
+
+# reason: smoke covers legacy sites that omit categoryIcons and retain double chevrons.
+smoke:categoryIcons

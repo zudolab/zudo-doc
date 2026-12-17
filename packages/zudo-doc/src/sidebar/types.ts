@@ -1,3 +1,4 @@
+import type { CategoryIconLookup } from "../category-icons/index.js";
 import type { SectionCue } from "../section-cue/types.js";
 
 /**
@@ -83,6 +84,7 @@ export interface SidebarLocaleLink {
  * (or to nothing, when the host renders its own tree as `children`).
  */
 export interface SidebarTreeIslandProps {
+  categoryIcons?: CategoryIconLookup;
   nodes: SidebarNavNode[];
   navigation?: SidebarNavigationContext;
   currentSlug?: string;

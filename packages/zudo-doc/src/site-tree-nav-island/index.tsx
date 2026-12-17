@@ -1,5 +1,6 @@
 "use client";
 
+import { categoryAssetList, type CategoryIconLookup } from "../category-icons/index.js";
 import {
   computed,
   For,
@@ -9,7 +10,7 @@ import {
 } from "@takazudo/zfb/zudo-react";
 import type { SidebarNavNode } from "../sidebar/types.js";
 import type { ResolvedDateFormats } from "../settings.js";
-import { CategoryLinkIcon } from "../tree-nav-shared/index.js";
+import { renderCategoryMarker } from "../tree-nav-shared/index.js";
 import { ChevronRight } from "../icons/index.js";
 import {
   formatDate,
@@ -65,6 +66,7 @@ function formatCount(count: number, locale: string, labels: SiteTreeNavCountLabe
 }
 
 export interface SiteTreeNavProps {
+  categoryIcons?: CategoryIconLookup;
   tree: SidebarNavNode[];
   ariaLabel?: string;
   categoryOrder?: string[];
@@ -99,6 +101,7 @@ export interface SiteTreeNavProps {
 }
 
 interface TreeContext {
+  categoryIcons?: CategoryIconLookup;
   initiallyCollapsed: ReadonlySet<string>;
   idPrefix: string;
   described: boolean;
@@ -108,6 +111,7 @@ interface TreeContext {
 }
 
 export function SiteTreeNav({
+  categoryIcons,
   tree,
   ariaLabel = "Site index",
   categoryOrder,
@@ -130,6 +134,7 @@ export function SiteTreeNav({
     (node) => node.shape !== "note-tray" || getNoteTrayItems(node).length > 0,
   ).length;
   const context: TreeContext = {
+    categoryIcons,
     initiallyCollapsed: new Set(initiallyCollapsedCategorySlugs),
     idPrefix,
     described,
@@ -142,6 +147,7 @@ export function SiteTreeNav({
     <nav
       aria-label={ariaLabel}
       data-site-nav
+      data-zd-category-assets={categoryAssetList(categoryIcons)}
       data-variant={described ? "described" : "default"}
       class="zd-site-tree grid gap-vsp-md"
       style={{ "grid-template-columns": GRID_COLUMNS[described ? "described" : "default"] }}
@@ -232,7 +238,7 @@ function RootCard({
   const labelContent = (
     <>
       <span class="zd-site-tree-marker flex shrink-0 items-center justify-center" aria-hidden="true">
-        <CategoryLinkIcon class="w-[18px]" />
+        {renderCategoryMarker(context.categoryIcons, node.value.slug, 18)}
       </span>
       <span class="min-w-0">{label}</span>
     </>

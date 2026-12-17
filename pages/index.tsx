@@ -35,12 +35,13 @@ export default async function IndexPage(
   } = await loadPage(content);
   const locale = routeCtx.defaultLocale;
 
-  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
+  const { tree, categoryIcons, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
 
   return (
     <HomePageView
       locale={locale}
       tree={tree}
+      {...(categoryIcons ? { categoryIcons } : {})}
       categoryOrder={categoryOrder}
       initiallyCollapsedCategorySlugs={["changelog"]}
       tagCount={tagCount}

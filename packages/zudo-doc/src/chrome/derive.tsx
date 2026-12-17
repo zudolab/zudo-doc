@@ -19,6 +19,7 @@
 // This module is NOT in the preset eval graph (preset.ts never imports it), so
 // its host/runtime dependency graph never touches the node-free config surface.
 
+import { categoryIconLookup } from "../category-icons/index.js";
 import { Island } from "@takazudo/zfb";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
@@ -321,15 +322,29 @@ export function deriveNavDataPrep(ctx: ChromeContext) {
 
   const sidebarsConfig = ctx.hostBindings.sidebarsConfig ?? {};
 
+  function sidebarIcons(
+    lang: string,
+    currentVersion?: string,
+    source?: ReturnType<typeof ctx.loadNavSourceDocs>,
+  ) {
+    if (!ctx.resolveCategoryIcons) return;
+    const { navDocs, categoryMeta } = source ?? ctx.loadNavSourceDocs(lang, currentVersion);
+    return categoryIconLookup(ctx.resolveCategoryIcons(
+      navDocs, lang, categoryMeta, (slug, loc) => ctx.docsUrl(slug, loc),
+    ), ctx.settings.base);
+  }
+
   function buildSidebarContext(
     lang: string,
     navSection: string | undefined,
     currentVersion: string | undefined,
     emptyWhenUnsectioned = true,
   ) {
-    if (navSection === undefined && emptyWhenUnsectioned) return { nodes: [], navigation: undefined };
-    const { navDocs, categoryMeta } = ctx.loadNavSourceDocs(lang, currentVersion);
+    if (navSection === undefined && emptyWhenUnsectioned) return { nodes: [], navigation: undefined, categoryIcons: undefined };
+    const source = ctx.loadNavSourceDocs(lang, currentVersion);
+    const { navDocs, categoryMeta } = source;
     const explicitPrefixes = ctx.getCategoryOrder().filter((cm) => cm !== "!");
+    const categoryIcons = sidebarIcons(lang, currentVersion, source);
     const result = buildSidebarNavigation(
       navDocs,
       lang,
@@ -360,6 +375,7 @@ export function deriveNavDataPrep(ctx: ChromeContext) {
     const roots = withSectionCues(remap(result.navigation.roots), cueForSlug);
     return normalizeIslandData({
       nodes,
+      ...(categoryIcons ? { categoryIcons } : {}),
       navigation: { ...result.navigation, id: `${currentVersion ?? "current"}:${result.navigation.id}`, roots },
     });
   }
@@ -373,7 +389,7 @@ export function deriveNavDataPrep(ctx: ChromeContext) {
     return getThemeDefaultModeBase(ctx.settings.colorMode);
   }
 
-  return { buildRootMenuItems, buildLocaleLinksForNav, buildSidebarNodes, buildSidebarContext, getThemeDefaultMode };
+  return { buildRootMenuItems, buildLocaleLinksForNav, buildSidebarNodes, buildSidebarContext, sidebarIcons, getThemeDefaultMode };
 }
 
 // ---------------------------------------------------------------------------
@@ -737,6 +753,10 @@ export function deriveMdxComponents(ctx: ChromeContext) {
   const SiteTreeNavWrapper =
     ctx.components.SiteTreeNav ??
     (createSiteTreeNavWrapper({
+      resolveCategoryIcons: (docs, locale, meta) => categoryIconLookup(
+        ctx.resolveCategoryIcons?.(docs as never[], locale, meta as Map<string, CategoryMeta>,
+          (slug, loc) => ctx.docsUrl(slug, loc)), ctx.settings.base),
+
       defaultLocale: ctx.defaultLocale,
       resolveNavSource: ctx.resolveNavSource as never,
       buildNavTree: ((docs: unknown[], locale: string, categoryMeta: Map<string, unknown>) =>

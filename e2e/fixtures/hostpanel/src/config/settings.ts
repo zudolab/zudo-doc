@@ -16,6 +16,7 @@ export const settings = {
   home: { wide: false, introMarkdown: "", sitemapHeading: "" },
   colorScheme: "Default Dark",
   colorMode: false as ColorModeConfig | false,
+  categoryIcons: false,
   siteName: "Host Panel Test",
   siteDescription: "Test fixture for the host-mounted design token panel" as string,
   logo: "auto" as string | false,

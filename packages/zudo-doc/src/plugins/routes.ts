@@ -1,3 +1,6 @@
+import { emitCategoryAssets, serveCategoryAssets } from "./category-assets.js";
+import { assertCategoryIcons } from "../config-assertions/category-icons.js";
+import { prepareCategoryIcons } from "./category-icons.js";
 // zfb plugin module: routes — package-owned route injection (epic Package-First
 // Finale #2356). Authoritative seam spec: `docs/adr/route-injection-seam.md`
 // (pinned by A0 #2357).
@@ -113,6 +116,7 @@ interface RoutesVersionConfig {
  * are inspected here.
  */
 interface RoutesSettings {
+  categoryIcons?: import("../category-icons/index.js").CategoryIcons;
   locales?: Record<string, RoutesLocaleConfig>;
   versions?: RoutesVersionConfig[] | false;
   base?: string;
@@ -548,6 +552,8 @@ function resolveHostModuleOverride(
 }
 
 const plugin = definePlugin({
+  postBuild: emitCategoryAssets,
+  devMiddleware: serveCategoryAssets,
   name: "@takazudo/zudo-doc/plugins/routes",
 
   async setup(ctx: ZfbSetupContext) {
@@ -555,7 +561,8 @@ const plugin = definePlugin({
     // `docSources` is private build-time filesystem configuration (it can
     // name home-directory paths). It never enters the serialized route
     // context, even when a caller bypasses the preset's own projection.
-    const { docSources: _privateDocSources, ...settings } = options.settings ?? {};
+    assertCategoryIcons(options.settings ?? {});
+    const { docSources: _privateDocSources, categoryIcons, ...settings } = options.settings ?? {};
     const translations = options.translations ?? {};
     const tagVocabulary = options.tagVocabulary ?? [];
     const colorSchemes = options.colorSchemes ?? null;
@@ -703,6 +710,7 @@ const plugin = definePlugin({
       async () => {
         beginLoader("context");
         if (assetViewer && !highlightCodeReady) await assetBodiesLoader(false);
+        const prepared = await prepareCategoryIcons(categoryIcons);
         const homeIntros = await prepareHomeIntros(settings as unknown as HomeIntroSettings);
         const assetManifest = assetViewer ? (await getSnapshot()).manifest : null;
         return (
@@ -714,6 +722,7 @@ const plugin = definePlugin({
             themePackRegistry,
             assetManifest,
             homeIntros,
+            ...(prepared ? { categoryIcons: prepared } : {}),
           })};\n`
         );
       },

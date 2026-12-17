@@ -1,3 +1,4 @@
+import { projectCategoryIcons, type CategoryIconLookup } from "../category-icons/index.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 import type { SidebarNavNode, SidebarNavigationContext } from "./types.js";
 
@@ -42,8 +43,11 @@ const nodeFields = {
 export function toSidebarClientData(
   nodes: SidebarNavNode[],
   navigation?: SidebarNavigationContext,
-): { nodes: SidebarClientNode[]; navigation?: SidebarClientNavigation } {
-  const source = normalizeIslandData({ nodes, navigation });
+  categoryIcons?: CategoryIconLookup,
+): { nodes: SidebarClientNode[]; navigation?: SidebarClientNavigation; categoryIcons?: CategoryIconLookup } {
+  const source = normalizeIslandData({ nodes, navigation, categoryIcons });
+  const icons = projectCategoryIcons(source.categoryIcons,
+    [...source.nodes, ...(source.navigation?.roots ?? [])], true);
   function project(node: SidebarNavNode): SidebarClientNode {
     const result: Record<string, unknown> = {};
     for (const key of Object.keys(nodeFields) as Array<keyof SidebarNavNode>) {
@@ -55,6 +59,7 @@ export function toSidebarClientData(
     return result as SidebarClientNode;
   }
   return {
+    ...(icons ? { categoryIcons: icons } : {}),
     nodes: source.nodes.map(project),
     ...(source.navigation ? {
       navigation: {

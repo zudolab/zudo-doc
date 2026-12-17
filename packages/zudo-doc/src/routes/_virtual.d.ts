@@ -25,6 +25,7 @@ declare module "virtual:zudo-doc-route-context" {
      *  did not thread one. */
     themePackRegistry: Array<Record<string, unknown>> | null;
     assetManifest: import("../route-context-payload/types.js").AssetManifest | null;
+    categoryIcons?: import("../category-icons/index.js").PreparedCategoryIcons;
     homeIntros: import("../home-intro/types.js").PreparedHomeIntros;
   };
 }

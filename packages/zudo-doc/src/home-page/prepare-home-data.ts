@@ -20,6 +20,7 @@
 // server-side-only entry (route/page rendering), and `loadCategoryMeta`
 // degrades gracefully under zfb's SSG runtime `node:fs` stub.
 
+import { categoryIconLookup } from "../category-icons/index.js";
 import type { RouteContext } from "../factory-context/index.js";
 import type { NavSourceOptions } from "../nav-source-docs/index.js";
 import type { DocNavNode, DocPageEntry } from "../doc-page-props/index.js";
@@ -53,6 +54,7 @@ export interface PrepareHomeDataOptions {
 }
 
 export interface HomeData {
+  categoryIcons?: import("../category-icons/index.js").CategoryIconLookup;
   /** GROUPED tree — the post-`groupSatelliteNodes` output (spreads onto
    *  `HomePageViewProps.tree`). */
   tree: DocNavNode[];
@@ -115,6 +117,9 @@ export function prepareHomeData(
     categoryMeta = loadCategoryMeta(options?.categoryMetaDir ?? cfg.dir);
   }
 
+  const categoryIcons = categoryIconLookup(ctx.resolveCategoryIcons?.(
+    navDocs, locale, categoryMeta, (slug, loc) => ctx.docsUrl(slug, loc),
+  ), ctx.settings?.base);
   const tree = ctx.buildNavTree(navDocs, locale, categoryMeta, (slug, loc) => ctx.docsUrl(slug, loc));
   const categoryOrder = ctx.getCategoryOrder();
   const grouped = ctx.groupSatelliteNodes(tree, categoryOrder);
@@ -131,5 +136,5 @@ export function prepareHomeData(
     .map((info) => ({ ...ctx.tagView(info.id, locale), count: info.count }))
     .sort(compareTagViews(locale));
 
-  return { tree: grouped, categoryOrder, tagCount: tagMap.size, tags };
+  return { ...(categoryIcons ? { categoryIcons } : {}), tree: grouped, categoryOrder, tagCount: tagMap.size, tags };
 }

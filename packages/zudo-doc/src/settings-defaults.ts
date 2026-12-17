@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   home: { wide: false, introMarkdown: "", sitemapHeading: "" },
   siteTreeNavIgnore: [],
   siteTreeNavInitiallyCollapsed: [],
+  categoryIcons: false,
   siteTreeNavSecondary: [],
   minifyHtml: true,
   docsDir: "src/content/docs",

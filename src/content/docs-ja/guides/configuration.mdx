@@ -254,6 +254,33 @@ HTTP/HTTPS のリンクと画像に対応し、リンクは `mailto:` と `tel:`
 
 詳細ページの見出しと異なり、コンパクトな見出しは枠線、グラデーション、ハッシュ装飾のない太字です。Markdown の H1 は H2 に変換してページの H1 を1つに保ち、紹介文の見出しはドキュメント TOC に入りません。H2 はサイトマップ見出しやタグ見出しと同じホーム用セクション見出しスタイル（既定で `text-title` の 1.4rem、行送り 1.25。テーマパックの H2 罫線・番号・バー装飾は除去）を共有し、H3 は 1.125rem、H4 は 1rem、H5/H6 は 0.9375rem、本文は 1rem/1.75 です。通常の要素間隔は 1rem、見出しに隣接する間隔は 0.5rem、セクション間隔は H2 が 1.75rem、H3 が 1.5rem、それより下は 1.25rem です。最初の子要素の上側には間隔を設けません。
 
+### categoryIcons
+
+トップレベルのカテゴリごとに二重山括弧のマーカーを変更するには、生成した設定ファイルに `categoryIcons` を追加します。ホームの一覧、MDX の `<SiteTreeNav />`、デスクトップとモバイルのサイドバーの最上位リンクで同じスタイルを使います。
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    categoryIcons: {
+      style: "rounded",
+      bySlug: {
+        "getting-started": "rocket",
+        guides: "book-open",
+        components: "components",
+      },
+    },
+  }),
+);
+```
+
+キーにはサイドバーでグループ化する前のカテゴリのスラッグを指定します。たとえば、ラベルを翻訳したり Learn の下に配置したりしても、スラッグが `guides` なら設定は有効です。翻訳先のスラッグが異なる場合は、そのキーも追加してください。`guides/install` のような階層を含むパスは指定できません。単独の文書や、絞り込みで一時的に最上位に表示された子項目にはアイコンが付きません。
+
+スタイルは `fine-line`、`rounded`、`chisel`、`solid`、`duotone`、`folded`、`pixel`、`reverse`、`copper`、`prism` から 1 つ選びます。スタイルを切り替えても [アイコン ID](https://www.npmjs.com/package/@takazudo/zudo-icons) はそのまま使えます。未知の ID やスタイルは設定の検証時にエラーになります。現在のバージョンや言語に存在しないスラッグは無視されます。
+
+既定値は `false` です。設定を省略するか、`false` または空のマップを指定すると、従来のマーカーが残り、カテゴリ用の SVG は出力されません。未指定のカテゴリと補助リンクも従来の表示を保ちます。ビルドでは必要なアイコンごとに 1 つの SVG を出力し、複数のツリーで共有します。アイコンはリンクの色に従い、開閉ボタンは独立して操作できます。
+
+独自のホストでは、元のナビゲーションデータを使って `routeCtx.resolveCategoryIcons?.(navDocs, locale, categoryMeta, buildHref)` を呼び出します。その結果とサイトのベースパスを `@takazudo/zudo-doc/category-icons` の `categoryIconLookup` に渡します。ツリーでは表示するルートに `projectCategoryIcons` を適用し、サイドバーでは対応表を `toSidebarClientData` の第 3 引数に渡します。返された `categoryIcons` をアイランドに渡してください。アセット生成にはルートプラグインを使います。
+
 ### siteTreeNavIgnore
 
 `/` や `/ja` のようなロケール接頭辞付きホームページにあるパッケージ所有のカテゴリグリッド、および `<SiteTreeNav />` / `<SiteTreeNavDemo />` MDX タグから非表示にするトップレベルカテゴリのスラッグです。ヘッダーナビ、サイドバー、検索、サイトマップには影響しません。

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { islandRoot } from "@takazudo/zfb/zudo-react/server";
 import { renderSsr } from "../../__tests__/helpers/zudo-react.js";
-import { CategoryLinkIcon, ConnectorLines, connectorLeft } from "../index.js";
+import { CategoryLinkIcon, ConnectorLines, connectorLeft, renderCategoryMarker } from "../index.js";
 
 describe("tree navigation shared primitives", () => {
   it("computes the depth offset and emits an accessible decorative icon", () => {
@@ -8,6 +9,15 @@ describe("tree navigation shared primitives", () => {
     const html = renderSsr(<CategoryLinkIcon class="w-icon-sm" />);
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('class="shrink-0 w-icon-sm"');
+  });
+
+  it.each([14, 18] as const)("keeps the original %ipx chevron hydration boundary for missing assignments", (size) => {
+    const options = { identity: { component: "CategoryLinkIcon", build: "test" } };
+    const expected = renderSsr(islandRoot(<CategoryLinkIcon class={size === 18 ? "w-[18px]" : "w-[14px]"} />, options));
+    const unmapped = { style: "rounded", bySlug: { other: "rocket" } } as const;
+    for (const icons of [undefined, unmapped]) {
+      expect(renderSsr(islandRoot(renderCategoryMarker(icons, "guides", size), options))).toBe(expected);
+    }
   });
 
   it("renders no connector at root and clips the last vertical line", () => {

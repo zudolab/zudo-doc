@@ -376,6 +376,9 @@ importers:
       '@takazudo/zdtp':
         specifier: ^0.11.0
         version: 0.11.2(@takazudo/zfb@9.1.0)
+      '@takazudo/zudo-icons':
+        specifier: 0.1.0
+        version: 0.1.0
       diff:
         specifier: ^8.0.0 || ^9.0.0
         version: 9.0.0
@@ -1503,6 +1506,9 @@ packages:
     resolution: {integrity: sha512-DCRqAtOlIe1xcZ/Pz4mP4VQwAj0/+tWC7jST/QKw1Qomo7E+YZJKtPYbYOOnWCtXFJWLvPsqhFfBSm4EOEKMgQ==}
     engines: {node: '>=18'}
     hasBin: true
+
+  '@takazudo/zudo-icons@0.1.0':
+    resolution: {integrity: sha512-qp8d68ek5A6cq5JNiNtwh+X/nGq6C06jgFeNPGaujZoDN4T1ShTmFfWl6PBrg9Vpe8XWq/sP6ZRmOg0Wx3uk4g==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -3925,6 +3931,8 @@ snapshots:
     dependencies:
       chalk: 5.6.2
       glob: 13.0.7
+
+  '@takazudo/zudo-icons@0.1.0': {}
 
   '@types/chai@5.2.3':
     dependencies:

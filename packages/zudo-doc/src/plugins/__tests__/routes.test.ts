@@ -997,3 +997,57 @@ describe("compiled route entrypoints (#4838)", () => {
     expect(readdirSync(projectRoot)).not.toContain(".zudo-doc");
   });
 });
+
+describe("category icon preparation", () => {
+  async function load(categoryIcons: unknown) {
+    const { ctx, virtualModules } = makeCtx(makeProjectRoot(), { categoryIcons }, { packageOwnedRoutes: false });
+    await routesPlugin.setup!(ctx as never);
+    const source = await virtualModules.get("virtual:zudo-doc-route-context")!();
+    return JSON.parse(source.slice("export const routeContext = ".length).trim().replace(/;$/, ""));
+  }
+
+  it("omits the entire bank for disabled and empty configurations", async () => {
+    for (const config of [undefined, false, { style: "solid", bySlug: {} }]) {
+      const payload = await load(config);
+      expect(payload).not.toHaveProperty("categoryIcons");
+      expect(payload.settings).not.toHaveProperty("categoryIcons");
+    }
+  });
+
+  it.each(["fine-line", "rounded", "chisel", "solid", "duotone", "folded", "pixel", "reverse", "copper", "prism"])(
+    "resolves only unique selected %s vectors", async style => {
+      const bySlug = { guides: "book-open", start: "rocket", again: "rocket" };
+      const payload = await load({ style, bySlug });
+      expect(payload.settings).not.toHaveProperty("categoryIcons");
+      expect(payload.categoryIcons).toMatchObject({ style, bySlug, leaves: [
+        { family: style, id: "book-open", viewBox: [0, 0, 24, 24] },
+        { family: style, id: "rocket", viewBox: [0, 0, 24, 24] },
+      ] });
+    },
+  );
+});
+
+it("emits one shared asset per referenced category and ignores stale IDs and prose", async () => {
+  const outDir = makeProjectRoot();
+  const settings = { categoryIcons: { style: "rounded", bySlug: {
+    start: "rocket", alias: "rocket", guides: "book-open", stale: "components",
+  } } };
+  writeFileSync(join(outDir, "index.html"), [
+    "<nav data-zd-category-assets=rounded/rocket.svg></nav>",
+    "<nav data-zd-category-assets='rounded/book-open.svg rounded/rocket.svg'></nav>",
+    "<code>&lt;nav data-zd-category-assets=rounded/components.svg&gt;</code>",
+    "<!-- <nav data-zd-category-assets=rounded/components.svg> -->",
+    "<nav data-zd-category-assets='pixel/rocket.svg ../../unsafe'></nav>",
+  ].join(""));
+  const ctx = { outDir, options: { settings } };
+  await routesPlugin.postBuild!({ ...ctx, options: { settings: { categoryIcons: false } } } as never);
+  const dir = join(outDir, "_zd/category-icons");
+  expect(existsSync(dir)).toBe(false);
+  await routesPlugin.postBuild!(ctx as never);
+  expect(readdirSync(dir)).toEqual(["rounded"]);
+  expect(readdirSync(join(dir, "rounded")).sort()).toEqual(["book-open.svg", "rocket.svg"]);
+  const rocket = readFileSync(join(dir, "rounded/rocket.svg"), "utf8");
+  expect(rocket).toContain('id="glyph"');
+  expect(rocket).toContain("currentColor");
+  expect(rocket).toContain('transform="rotate(45 12 12)"');
+});

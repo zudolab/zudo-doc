@@ -1,6 +1,7 @@
 "use client";
 
 /** @jsxRuntime automatic */
+import type { CategoryIconLookup } from "../category-icons/index.js";
 import { computed, getScope, signal, type Ref } from "@takazudo/zfb/zudo-react";
 // `ensureNestedIslandPropsRefresh` is imported through the barrel (not the
 // deep `./nested-island-props-refresh.js` path) on purpose: eject rewrites
@@ -45,6 +46,7 @@ const HIDDEN_ICON_STYLE = "display:none";
 // wave 13.5.
 
 export interface SidebarToggleProps {
+  categoryIcons?: CategoryIconLookup;
   nodes: SidebarNavNode[];
   navigation?: SidebarNavigationContext;
   currentSlug?: string;
@@ -70,6 +72,7 @@ export interface SidebarToggleProps {
 export function SidebarToggle({
   nodes,
   navigation,
+  categoryIcons,
   currentSlug,
   rootMenuItems,
   backToMenuLabel,
@@ -271,6 +274,7 @@ export function SidebarToggle({
         <div class="flex-1 overflow-y-auto">
           <SidebarTree
             nodes={nodes}
+            {...(categoryIcons ? { categoryIcons } : {})}
             navigation={navigation}
             currentSlug={currentSlug}
             rootMenuItems={rootMenuItems}

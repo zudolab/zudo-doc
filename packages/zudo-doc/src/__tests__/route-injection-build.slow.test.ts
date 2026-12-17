@@ -1670,6 +1670,19 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // islands-6cfd8c21.js; styles-cd577930.css is unchanged. The same
   // describe's content assertions passed. Evidence:
   // docs/findings/release-17.0.2-a2-causal-review.md.
+  // 2026-12-17 re-baseline (zudolab/zudo-doc#4916, PR #4918, category icons).
+  // Job 154384211307 exposed a 31-byte extra fallback component boundary
+  // on both docs pages. Commit 224721a restores the original chevron leaf.
+  // Clean captures against a005fa7 retain these raw sizes and identity counts:
+  //   404.html                             57,252 bytes, 1 data-zfb-build
+  //   docs/getting-started/index.html      69,019 bytes, 3 data-zfb-build
+  //   docs/getting-started/coverage/index.html 80,328 bytes, 5 data-zfb-build
+  // Replacing only the native linked-package identity with a9e9c66c906aef38
+  // restores each normalized page byte for byte, including hydration comments
+  // and serialized props. All 17 content checks passed. The causal helper's
+  // component lists omit SectionCueTooltip on both docs pages and reject
+  // even the baseline compared with itself, so we compared the captures
+  // directly. The strict normalizer and component lists remain unchanged.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);

@@ -38,12 +38,13 @@ export default async function LocaleIndexPage(
   const locale = params.locale;
   const { routeCtx, chrome } = await loadPage(content);
 
-  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
+  const { tree, categoryIcons, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
 
   return (
     <chrome.HomePageView
       locale={locale}
       tree={tree}
+      {...(categoryIcons ? { categoryIcons } : {})}
       categoryOrder={categoryOrder}
       tagCount={tagCount}
       tags={tags}

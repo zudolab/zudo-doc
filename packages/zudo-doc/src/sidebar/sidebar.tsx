@@ -25,6 +25,7 @@ export function Sidebar(props: SidebarProps): Child {
     children,
     nodes,
     navigation,
+    categoryIcons,
     currentSlug,
     rootMenuItems,
     backToMenuLabel,
@@ -38,6 +39,7 @@ export function Sidebar(props: SidebarProps): Child {
     return (
       <TreeComponent
         nodes={nodes}
+        {...(categoryIcons ? { categoryIcons } : {})}
         navigation={navigation}
         currentSlug={currentSlug}
         rootMenuItems={rootMenuItems}

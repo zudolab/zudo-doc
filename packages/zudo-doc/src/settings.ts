@@ -531,6 +531,13 @@ export interface Settings {
   siteTreeNavIgnore?: string[];
   /** Exact full category slugs to start collapsed at any depth in home and MDX SiteTreeNav. Defaults to `[]`. */
   siteTreeNavInitiallyCollapsed?: string[];
+
+  /**
+   * One icon family and explicit canonical top-level category slugs.
+   * Unassigned categories retain the double chevron.
+   * @default false
+   */
+  categoryIcons?: import("./category-icons/index.js").CategoryIcons;
   /** Top-level category slugs moved from the package home-page grid into the secondary link row under it. Nothing moved when omitted. */
   siteTreeNavSecondary?: string[];
   /** Minify production HTML output from `zfb build`. Defaults to `true` when omitted. */
