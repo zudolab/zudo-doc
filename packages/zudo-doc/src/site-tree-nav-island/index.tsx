@@ -10,7 +10,7 @@ import {
 } from "@takazudo/zfb/zudo-react";
 import type { SidebarNavNode } from "../sidebar/types.js";
 import type { ResolvedDateFormats } from "../settings.js";
-import { CategoryMarker } from "../tree-nav-shared/index.js";
+import { renderCategoryMarker } from "../tree-nav-shared/index.js";
 import { ChevronRight } from "../icons/index.js";
 import {
   formatDate,
@@ -238,7 +238,7 @@ function RootCard({
   const labelContent = (
     <>
       <span class="zd-site-tree-marker flex shrink-0 items-center justify-center" aria-hidden="true">
-        <CategoryMarker icons={context.categoryIcons} slug={node.value.slug} size={18} />
+        {renderCategoryMarker(context.categoryIcons, node.value.slug, 18)}
       </span>
       <span class="min-w-0">{label}</span>
     </>

@@ -25,7 +25,7 @@ import {
   connectorLeft,
   ConnectorLines,
   CategoryLinkIcon,
-  CategoryMarker,
+  renderCategoryMarker,
 } from "../tree-nav-shared/index.js";
 import { ChevronRight, ChevronLeft, Search, FocusFrame, RestoreArrow, Signpost } from "../icons/index.js";
 import { sectionCueElementId } from "../section-cue/dom.js";
@@ -1114,7 +1114,7 @@ function CategoryNode({
               >
                 {depth === 0 ? (
                   <span class="flex h-[1lh] items-center">
-                    <CategoryMarker icons={categoryIcons} slug={node.value.slug} size={14} />
+                    {renderCategoryMarker(categoryIcons, node.value.slug, 14)}
                   </span>
                 ) : null}
                 <SectionCueLabel node={node} />
@@ -1199,7 +1199,7 @@ function LeafNode({ categoryIcons, node, currentSlug, depth, isLast, sectionCueI
             >
               {isRoot ? (
                 <span class="flex h-[1lh] items-center">
-                  <CategoryMarker icons={categoryIcons} slug={node.value.slug} size={14} />
+                  {renderCategoryMarker(categoryIcons, node.value.slug, 14)}
                 </span>
               ) : null}
               <SectionCueLabel node={node} />

@@ -91,12 +91,12 @@ export function ConnectorLines({
   );
 }
 
-/** The server and island derive the same fragment, with no raw SVG in props. */
-export function CategoryMarker({ icons, slug, size }: {
-  icons?: CategoryIconLookup;
-  slug: string;
-  size: 14 | 18;
-}) {
+/** Return the original chevron leaf directly so fallback hydration has no extra component boundary. */
+export function renderCategoryMarker(
+  icons: CategoryIconLookup | undefined,
+  slug: string,
+  size: 14 | 18,
+) {
   const href = categoryMarkerHref(icons, slug);
   if (!href) return <CategoryLinkIcon class={size === 18 ? "w-[18px]" : "w-[14px]"} />;
   return (
