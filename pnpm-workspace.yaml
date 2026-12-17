@@ -44,6 +44,7 @@ overrides:
 # Keep third-party exceptions limited to the listed versions.
 minimumReleaseAgeExclude:
   - "@takazudo/*"
+  - "@modelcontextprotocol/sdk@1.32.3"
   - "@cloudflare/workers-utils@0.62.0 || 0.63.0"
   - miniflare@5.20261203.0-beta || 5.20261207.1
   - wrangler@4.172.1
