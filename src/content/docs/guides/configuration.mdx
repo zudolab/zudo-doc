@@ -254,6 +254,33 @@ With an introduction, full content-width separators surround the padded prose, f
 
 Compared with detail-page headings, compact headings are plain bold text without borders, gradients or hash decorations. H1 Markdown becomes H2 to retain one page H1, and introduction headings never enter the documentation TOC. H2 shares the home section-heading style used by the sitemap and Tags headings — `text-title` (1.4rem by default) at line-height 1.25, with any theme-pack H2 rules, counters or bars removed; H3 uses 1.125rem, H4 1rem, and H5/H6 0.9375rem; body text uses 1rem/1.75. Normal flow gaps are 1rem and heading-adjacent gaps 0.5rem, with section gaps of 1.75rem for H2, 1.5rem for H3, and 1.25rem below that. The first child has no top gap.
 
+### categoryIcons
+
+To replace the double chevrons on selected top-level categories, add `categoryIcons` to the generated config. The home grid, MDX `<SiteTreeNav />` and linked root rows in the desktop and mobile sidebars share one style.
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    categoryIcons: {
+      style: "rounded",
+      bySlug: {
+        "getting-started": "rocket",
+        guides: "book-open",
+        components: "components",
+      },
+    },
+  }),
+);
+```
+
+Use the canonical category slug before sidebar grouping. For example, `guides` still matches when its label is translated or it appears under Learn. If a translation changes the slug, add its new key. A nested path such as `guides/install` is invalid. A single document or a nested row promoted by filtering never gains a category marker.
+
+Choose one of `fine-line`, `rounded`, `chisel`, `solid`, `duotone`, `folded`, `pixel`, `reverse`, `copper` or `prism`. Keep the same [subject IDs](https://www.npmjs.com/package/@takazudo/zudo-icons) when switching styles. Unknown IDs and styles fail configuration validation. A slug missing from the current version or locale has no effect.
+
+The default is `false`. Omit the option, set it to `false`, or use an empty map to keep the chevrons and emit no category artwork. Unassigned categories and secondary links retain their chevrons. The build shares one SVG per required subject across trees. The icons follow the link color and leave the disclosure buttons independent.
+
+For a custom host, call `routeCtx.resolveCategoryIcons?.(navDocs, locale, categoryMeta, buildHref)` with the original navigation source. Pass the result and site base to `categoryIconLookup` from `@takazudo/zudo-doc/category-icons`. Use `projectCategoryIcons` on visible tree roots or pass the lookup as the third argument to `toSidebarClientData`. Forward the returned `categoryIcons` prop to the raw island. Keep the routes plugin enabled for asset generation.
+
 ### siteTreeNavIgnore
 
 Top-level category slugs to hide from the package-owned home-page category grid on `/` and locale-prefixed home pages such as `/ja`, and from the `<SiteTreeNav />` / `<SiteTreeNavDemo />` MDX tags. This does not affect header nav, sidebar, search, or sitemap.

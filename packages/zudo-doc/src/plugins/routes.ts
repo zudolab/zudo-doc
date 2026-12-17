@@ -1,3 +1,4 @@
+import { emitCategoryAssets, serveCategoryAssets } from "./category-assets.js";
 import { assertCategoryIcons } from "../config-assertions/category-icons.js";
 import { prepareCategoryIcons } from "./category-icons.js";
 // zfb plugin module: routes — package-owned route injection (epic Package-First
@@ -551,6 +552,8 @@ function resolveHostModuleOverride(
 }
 
 const plugin = definePlugin({
+  postBuild: emitCategoryAssets,
+  devMiddleware: serveCategoryAssets,
   name: "@takazudo/zudo-doc/plugins/routes",
 
   async setup(ctx: ZfbSetupContext) {

@@ -17,6 +17,10 @@ export const settings = {
   home: { wide: false, introMarkdown: "", sitemapHeading: "" },
   colorScheme: "Default Dark",
   colorMode: false as ColorModeConfig | false,
+  categoryIcons: {
+    style: "rounded",
+    bySlug: { "getting-started": "rocket", guides: "book-open", components: "components" },
+  } as const,
   siteName: "Versioning Test",
   siteDescription: "Test fixture for versioning E2E tests" as string,
   logo: "auto" as string | false,

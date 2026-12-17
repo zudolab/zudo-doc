@@ -49,6 +49,7 @@ export const settings = {
     ...defaultColorSchemes,
     "Syntax Variation": syntaxVariation,
   },
+  categoryIcons: false,
   siteName: "Theme Test",
   siteDescription: "Test fixture for theme toggle E2E tests" as string,
   logo: "auto" as string | false,

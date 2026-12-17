@@ -149,3 +149,22 @@ describe("SiteTreeNav disclosure accessibility", () => {
     expect(html).toContain('aria-controls="second-misc"');
   });
 });
+
+it("shares decorative symbols through hydration without changing cover or disclosure", async () => {
+  const props = {
+    tree: [{ ...STUDIO, coverHref: "/guide.jpg" }, MISC],
+    categoryIcons: { base: "/manual/", style: "rounded", bySlug: { studio: "rocket" } },
+    variant: "described",
+  } as const;
+  const input = { ...props, tree: [...props.tree] };
+  const href = "/manual/_zd/category-icons/rounded/rocket.svg#glyph";
+  expect(renderSsr(<SiteTreeNav {...input} />)).toContain(href);
+  const root = await mount(input);
+  const icon = root.querySelector("[data-zd-category-icon=studio]");
+  expect(icon?.getAttribute("width")).toBe("18");
+  expect(icon?.getAttribute("aria-hidden")).toBe("true");
+  expect(icon?.querySelector("use")?.getAttribute("href")).toBe(href);
+  expect(root.querySelectorAll("use")).toHaveLength(1);
+  expect(root.querySelector("button[aria-expanded=true]")).not.toBeNull();
+  expect(root.querySelector('img[src="/guide.jpg"]')).not.toBeNull();
+});

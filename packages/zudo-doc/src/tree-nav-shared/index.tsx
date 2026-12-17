@@ -3,6 +3,8 @@
 // Relocated from src/components/tree-nav-shared.tsx (host-side) into the package
 // so the islands can be self-contained.
 
+import { categoryMarkerHref, type CategoryIconLookup } from "../category-icons/index.js";
+
 // Indentation — fluid clamp values
 export const INDENT = "clamp(0.8rem, 1.2vw, 1.625rem)";
 export const CONNECTOR_OFFSET = "clamp(0.2rem, 0.3vw, 0.5rem)";
@@ -86,5 +88,21 @@ export function ConnectorLines({
         }}
       />
     </>
+  );
+}
+
+/** The server and island derive the same fragment, with no raw SVG in props. */
+export function CategoryMarker({ icons, slug, size }: {
+  icons?: CategoryIconLookup;
+  slug: string;
+  size: 14 | 18;
+}) {
+  const href = categoryMarkerHref(icons, slug);
+  if (!href) return <CategoryLinkIcon class={size === 18 ? "w-[18px]" : "w-[14px]"} />;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      class="shrink-0" aria-hidden="true" focusable="false" data-zd-category-icon={slug}>
+      <use href={href} />
+    </svg>
   );
 }

@@ -141,7 +141,7 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
   const docsUrl = ctx.docsUrl;
   const navHref = ctx.navHref;
   const versionedDocsUrl = ctx.versionedDocsUrl;
-  const { buildRootMenuItems, buildLocaleLinksForNav, buildSidebarNodes, buildSidebarContext, getThemeDefaultMode } =
+  const { buildRootMenuItems, buildLocaleLinksForNav, buildSidebarNodes, buildSidebarContext, sidebarIcons, getThemeDefaultMode } =
     deriveNavDataPrep(ctx);
   const buildGitHubRepoUrl = (): string | null =>
     buildGitHubRepoUrlBase((ctx.settings as { githubUrl?: string | false }).githubUrl);
@@ -206,7 +206,8 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
         children: (
           <SidebarToggle
             {...normalizeIslandData({
-              ...toSidebarClientData(sidebarNodes, defaultSidebar?.navigation),
+              ...toSidebarClientData(sidebarNodes, defaultSidebar?.navigation,
+                defaultSidebar ? defaultSidebar.categoryIcons : sidebarIcons(lang, currentVersion)),
               currentSlug,
               rootMenuItems,
               backToMenuLabel,

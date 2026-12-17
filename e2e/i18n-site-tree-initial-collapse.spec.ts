@@ -1,4 +1,6 @@
 import { test, expect } from "./fixtures";
+import { desktopSidebar } from "./sidebar-helpers";
+import { mobileSidebar, openMobileDrawer } from "./mobile-drawer-helpers";
 
 const island = '[data-zfb-island="SiteTreeNav"]';
 
@@ -60,3 +62,52 @@ test("both MDX aliases inherit the configured initial state", async ({ page, req
   }
   assertNoConsoleErrors();
 });
+
+for (const prefix of ["", "/ja"]) {
+  test(`canonical category marker stays on the tree rail and leaves keyboard disclosure independent (${prefix || "en"})`, async ({ page, assertNoConsoleErrors }) => {
+    const asset = page.waitForResponse(response =>
+      response.url().endsWith("/_zd/category-icons/rounded/book-open.svg"));
+    await page.goto(prefix + "/");
+    expect((await asset).status()).toBe(200);
+    const tree = page.locator(island);
+    await expect(tree).toHaveAttribute("data-zfb-island-mounted", "");
+    const card = tree.locator('[data-site-tree-root="guides"]');
+    const marker = card.locator('[data-zd-category-icon="guides"]');
+    await expect(marker).toHaveAttribute("aria-hidden", "true");
+    await expect.poll(() => marker.locator("use").evaluate(el => (el as SVGUseElement).getBBox().width)).toBeGreaterThan(0);
+    expect(await marker.evaluate(icon => {
+      const glyph = icon.getBoundingClientRect();
+      const slot = icon.parentElement!.getBoundingClientRect();
+      const rail = icon.closest("[data-site-tree-root]")!.querySelector(".zd-site-tree-rail[data-root]")!;
+      return [glyph.width, glyph.height, slot.width, glyph.left - slot.left,
+        Math.abs(glyph.top + glyph.height / 2 - slot.top - slot.height / 2) < 1,
+        Math.abs(glyph.left + glyph.width / 2 - rail.getBoundingClientRect().left) < 1];
+    })).toEqual([18, 18, 28, 5, true, true]);
+    const disclosure = card.locator(".zd-site-tree-toggle").first();
+    await disclosure.press("Enter");
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await disclosure.press("Space");
+    await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    await expect(card.locator("[data-zd-category-icon]")).toHaveCount(1);
+    assertNoConsoleErrors();
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`localized sidebar and both MDX trees share the same asset at ${width}px`, async ({ page, assertNoConsoleErrors }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/ja/docs/guides/writing-docs/");
+    if (width === 390) await openMobileDrawer(page);
+    const sidebar = width === 390 ? mobileSidebar(page) : desktopSidebar(page);
+    const marker = sidebar.locator("[data-zd-category-icon]");
+    await expect(marker).toHaveCount(1);
+    await expect(marker).toHaveAttribute("data-zd-category-icon", "guides");
+    await expect(marker).toHaveAttribute("aria-hidden", "true");
+    expect(await marker.evaluate(el => el.getBoundingClientRect().width)).toBe(14);
+    const href = "/_zd/category-icons/rounded/book-open.svg#glyph";
+    await expect(marker.locator("use")).toHaveAttribute("href", href);
+    await expect.poll(() => marker.locator("use").evaluate(el => (el as SVGUseElement).getBBox().width)).toBeGreaterThan(0);
+    await expect(page.locator(`${island} use[href="${href}"]`)).toHaveCount(2);
+    assertNoConsoleErrors();
+  });
+}

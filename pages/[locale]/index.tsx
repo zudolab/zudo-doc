@@ -66,12 +66,13 @@ export default async function LocaleIndexPage(
   } = await loadPage(content);
   const locale = params.locale;
 
-  const { tree, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
+  const { tree, categoryIcons, categoryOrder, tagCount, tags } = prepareHomeData(routeCtx, locale);
 
   return (
     <HomePageView
       locale={locale}
       tree={tree}
+      {...(categoryIcons ? { categoryIcons } : {})}
       categoryOrder={categoryOrder}
       tagCount={tagCount}
       tags={tags}

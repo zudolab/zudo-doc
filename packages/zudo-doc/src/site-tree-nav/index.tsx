@@ -23,6 +23,8 @@
 // IMPORTANT: Island({when:"idle"}) is PRESERVED — not "load". The island
 // must mount after the page is idle for performance (refs #1453).
 
+import { getNoteTrayItems } from "../note-tray-model/index.js";
+import { projectCategoryIcons } from "../category-icons/index.js";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { Island } from "@takazudo/zfb";
 import { SiteTreeNav } from "../site-tree-nav-island/index.js";
@@ -77,6 +79,9 @@ export interface SiteTreeNavWrapperProps {
 
 /** Injected dependencies for {@link createSiteTreeNavWrapper}. */
 export interface SiteTreeNavDeps {
+  resolveCategoryIcons?: (
+    docs: unknown[], locale: string, meta: Map<string, unknown>,
+  ) => import("../category-icons/index.js").CategoryIconLookup | undefined;
   /** Default locale code (e.g. `"en"`). */
   defaultLocale: string;
   /**
@@ -208,6 +213,7 @@ export function createSiteTreeNavWrapper(
       applyDefaultLocaleOnlyFilter: true,
       keepUnlisted: true,
     });
+    const icons = deps.resolveCategoryIcons?.(navDocs, locale, categoryMeta);
     const rawTree = buildNavTree(navDocs, locale, categoryMeta);
     const categoryOrder = getCategoryOrder();
     const groupedTree = groupSatelliteNodes(rawTree, categoryOrder);
@@ -238,6 +244,9 @@ export function createSiteTreeNavWrapper(
     // through its declared field allowlist so absent optional node fields are
     // omitted rather than transported as own properties with `undefined`.
     const islandProps = normalizeSiteTreeNavProps({
+      categoryIcons: icons && projectCategoryIcons(icons, tree.filter(node =>
+        !categoryIgnore?.includes(node.slug) &&
+        (node.shape !== "note-tray" || getNoteTrayItems(node).length > 0))),
       tree,
       categoryOrder,
       ...(categoryIgnore !== undefined ? { categoryIgnore } : {}),

@@ -50,6 +50,10 @@ export const settings = {
     darkScheme: "Default Dark",
     respectPrefersColorScheme: true,
   } satisfies ColorModeConfig as ColorModeConfig | false,
+  categoryIcons: {
+    style: "rounded",
+    bySlug: { "getting-started": "rocket", guides: "book-open", components: "components" },
+  } as const,
   siteName: "zudo-doc",
   siteDescription: "Documentation base framework built with zfb, MDX, zudo-wind, and zudo-react islands." as string,
   // Showcase-only prose; fresh scaffolds keep the package's empty defaults.

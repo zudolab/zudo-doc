@@ -1,5 +1,6 @@
 "use client";
 
+import { categoryAssetList, type CategoryIconLookup } from "../category-icons/index.js";
 import {
   computed,
   For,
@@ -24,6 +25,7 @@ import {
   connectorLeft,
   ConnectorLines,
   CategoryLinkIcon,
+  CategoryMarker,
 } from "../tree-nav-shared/index.js";
 import { ChevronRight, ChevronLeft, Search, FocusFrame, RestoreArrow, Signpost } from "../icons/index.js";
 import { sectionCueElementId } from "../section-cue/dom.js";
@@ -200,6 +202,7 @@ function RootMenuItemEntry({
 }
 
 export interface SidebarTreeProps {
+  categoryIcons?: CategoryIconLookup;
   nodes: SidebarNavNode[];
   navigation?: SidebarNavigationContext;
   currentSlug?: string;
@@ -283,6 +286,7 @@ function SidebarFooter({
 }
 
 export function SidebarTree({
+  categoryIcons,
   nodes,
   navigation,
   currentSlug,
@@ -397,6 +401,7 @@ export function SidebarTree({
               ref={navRef}
               tabindex={-1}
               data-sidebar-context={navigation?.id}
+              data-zd-category-assets={categoryAssetList(categoryIcons)}
               data-sidebar-scope={computed(() => selected.value ?? "")}
             >
               {rootMenuItems ? (
@@ -449,7 +454,7 @@ export function SidebarTree({
               ) : null}
               <div data-sidebar-tree-root>
                 <Show when={computed(() => selectedNodes.value.length === 1 && selectedNodes.value[0]?.shape === "note-tray")}
-                  fallback={() => <NodeList nodes={filteredNodes} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />}>
+                  fallback={() => <NodeList nodes={filteredNodes} categoryIcons={categoryIcons} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />}>
                   {() => <Show when={computed(() => !!filteredNodes.value[0])}>{() => (
                     <TrayList tray={computed(() => filteredNodes.value[0]!)} itemCount={getNoteTrayItems(selectedNodes.value[0]!).length}
                       currentSlug={activeSlug} forceOpen={computed(() => !!query.value)} locale={locale} dateFormats={dateFormats} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />
@@ -495,6 +500,7 @@ interface TreeScopeControls extends ScopeControls {
   preview: ReadonlySignal<string | null>;
 }
 interface ActiveProps {
+  categoryIcons?: CategoryIconLookup;
   scopeControls?: TreeScopeControls;
   currentSlug: ReadonlySignal<string | undefined>;
   forceOpen: ReadonlySignal<boolean>;
@@ -867,6 +873,7 @@ function TrayGroupNode({
 }
 
 function NodeList({
+  categoryIcons,
   nodes,
   currentSlug,
   depth,
@@ -883,6 +890,7 @@ function NodeList({
             when={computed(() => node.value.children.length > 0)}
             fallback={() => (
               <LeafNode
+                categoryIcons={categoryIcons}
                 node={node}
                 currentSlug={currentSlug}
                 depth={depth}
@@ -895,6 +903,7 @@ function NodeList({
           >
             {() => (
               <CategoryNode
+                categoryIcons={categoryIcons}
                 node={node}
                 currentSlug={currentSlug}
                 depth={depth}
@@ -961,6 +970,7 @@ function subtreeContainsSlug(node: SidebarNavNode, slug?: string): boolean {
 }
 
 function CategoryNode({
+  categoryIcons,
   node,
   currentSlug,
   depth,
@@ -1104,7 +1114,7 @@ function CategoryNode({
               >
                 {depth === 0 ? (
                   <span class="flex h-[1lh] items-center">
-                    <CategoryLinkIcon class="w-[14px]" />
+                    <CategoryMarker icons={categoryIcons} slug={node.value.slug} size={14} />
                   </span>
                 ) : null}
                 <SectionCueLabel node={node} />
@@ -1155,7 +1165,7 @@ function CategoryNode({
   );
 }
 
-function LeafNode({ node, currentSlug, depth, isLast, sectionCueIdPrefix }: RowProps) {
+function LeafNode({ categoryIcons, node, currentSlug, depth, isLast, sectionCueIdPrefix }: RowProps) {
   const active = computed(() => node.value.slug === currentSlug.value);
   const isRoot = depth === 0;
   const paddingLeft = padLeft(depth, isRoot);
@@ -1189,7 +1199,7 @@ function LeafNode({ node, currentSlug, depth, isLast, sectionCueIdPrefix }: RowP
             >
               {isRoot ? (
                 <span class="flex h-[1lh] items-center">
-                  <CategoryLinkIcon class="w-[14px]" />
+                  <CategoryMarker icons={categoryIcons} slug={node.value.slug} size={14} />
                 </span>
               ) : null}
               <SectionCueLabel node={node} />

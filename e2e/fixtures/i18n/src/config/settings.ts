@@ -50,6 +50,10 @@ const veryLongExample = "${"long-example".repeat(30)}";
   },
   colorScheme: "Default Dark",
   colorMode: false as ColorModeConfig | false,
+  categoryIcons: {
+    style: "rounded",
+    bySlug: { "getting-started": "rocket", guides: "book-open", components: "components" },
+  } as const,
   siteName: "i18n Test",
   siteDescription: "Test fixture for i18n E2E tests" as string,
   siteTreeNavInitiallyCollapsed: ["guides/sub-a"],

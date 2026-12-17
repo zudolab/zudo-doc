@@ -9,7 +9,7 @@ export type CategoryIcons = false | {
 };
 
 /** Only this sparse lookup travels to islands. Never attach it to persisted nodes. */
-export type CategoryIconLookup = Exclude<CategoryIcons, false>;
+export type CategoryIconLookup = Exclude<CategoryIcons, false> & { readonly base?: string };
 
 /** Server-side candidates. Project against the native forest before selecting a view. */
 export interface PreparedCategoryIcons extends CategoryIconLookup {
@@ -92,5 +92,33 @@ export function projectCategoryIcons(
     if (recursive) node.children.forEach(visit);
   }
   roots.forEach(visit);
-  if (Object.keys(selected).length) return { style, bySlug: selected };
+  if (Object.keys(selected).length) return { style, bySlug: selected, ...(lookup.base ? { base: lookup.base } : {}) };
+}
+
+/** Stable same-origin resource keys, independent of display labels and URLs. */
+export function categoryAssetKey(style: Family, id: Drawable): string {
+  return `${style}/${id}.svg`;
+}
+
+/** Include focusable ancestors even when the initial sidebar scope hides them. */
+export function categoryAssetList(icons?: CategoryIconLookup): string | undefined {
+  if (!icons || !isFamily(icons.style)) return;
+  const ids = new Set(Object.values(icons.bySlug ?? {}).filter(isDrawable));
+  if (ids.size) return [...ids].map(id => categoryAssetKey(icons.style, id)).join(" ");
+}
+
+export function categoryMarkerHref(icons: CategoryIconLookup | undefined, slug: string): string | undefined {
+  const id = icons?.bySlug?.[slug];
+  if (!icons || !isCategorySlug(slug) || !isFamily(icons.style) || !isDrawable(id)) return;
+  const base = icons.base ?? "";
+  if (typeof base !== "string" || (base && !/^\/(?!\/)[^?#\\\s\x00-\x1f]*$/.test(base))) return;
+  return `${base.replace(/\/+$/, "")}/_zd/category-icons/${categoryAssetKey(icons.style, id)}#glyph`;
+}
+
+/** Drop the prepared server geometry before crossing the island boundary. */
+export function categoryIconLookup(
+  bank: PreparedCategoryIcons | undefined,
+  base?: string,
+): CategoryIconLookup | undefined {
+  if (bank) return { style: bank.style, bySlug: bank.bySlug, ...(base ? { base } : {}) };
 }

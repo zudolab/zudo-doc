@@ -30,6 +30,7 @@
 //
 // NOT an eject target — no `ejectable-snapshot` registration.
 
+import { projectCategoryIcons } from "../category-icons/index.js";
 import type { Child, Description } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { Island } from "@takazudo/zfb";
@@ -195,6 +196,7 @@ export interface HomePageViewProps {
   /** Prepared nav tree for the `SiteTreeNav` grid (already grouped via
    *  `groupSatelliteNodes` by the caller — the two routes group their own
    *  locale-specific tree before handing it here). */
+  categoryIcons?: import("../category-icons/index.js").CategoryIconLookup;
   tree: DocNavNode[];
   /** Ordered category prefixes, passed through to `SiteTreeNav`. */
   categoryOrder: string[];
@@ -279,6 +281,7 @@ export function createHomePageView<S extends Settings = Settings>(
 
   /** Site index: hero + `SiteTreeNav` grid + optional tag-count section. */
   function HomePageView({
+    categoryIcons,
     locale,
     extras,
     heroLink,
@@ -369,11 +372,13 @@ export function createHomePageView<S extends Settings = Settings>(
     const homeSections = settings.home?.sections;
     const ignoredRoots = new Set([...categoryIgnore, ...movedNodes.map((n) => n.slug)]);
     // Mirrors the island's own root filter (ignored roots, empty note trays).
-    const treeRootCount = (tree as unknown as SidebarNavNode[]).filter(
+    const visibleRoots = (tree as unknown as SidebarNavNode[]).filter(
       (n) =>
         !ignoredRoots.has(n.slug) &&
         (n.shape !== "note-tray" || getNoteTrayItems(n).length > 0),
-    ).length;
+    );
+    const treeRootCount = visibleRoots.length;
+    const icons = projectCategoryIcons(categoryIcons, visibleRoots);
 
     const siteTreeIsland = (variant: "default" | "described") => {
       const countLabels =
@@ -382,6 +387,7 @@ export function createHomePageView<S extends Settings = Settings>(
         when: "idle",
         children: (
           <SiteTreeNav
+            {...(icons ? { categoryIcons: icons } : {})}
             tree={withCoverHrefs(tree as unknown as SidebarNavNode[], settings.base)}
             categoryOrder={categoryOrder}
             categoryIgnore={[...ignoredRoots]}
