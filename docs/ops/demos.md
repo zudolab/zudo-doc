@@ -73,9 +73,9 @@ Do not add `routes` or `custom_domain` entries to the demo config. When custom d
 
 ## Operator setup (first deploy)
 
-1. **API token.** In the Cloudflare dashboard, create an account API token with **Account › Workers Scripts › Edit** on the zudolab account. Wrangler may also need **Account Settings › Read** for account lookups. No zone permissions are needed because CI manages no routes or DNS.
-2. **Repository secrets.** Add `CF_ZUDO_DOC_DEMOS_TOKEN`, the token from step 1. `CLOUDFLARE_ACCOUNT_ID` already exists for the showcase. Check that it is the account that should own the demo Workers.
-3. **Create the Workers.** Run **Actions › Starter Demos Deploy › Run workflow** with `template = all`. Each leg creates its Worker on its first deploy. The summary's reachability probe warns, which is expected before step 4.
+1. **Workers and token (done 2026-12-18).** The three Workers `zudo-doc-demo-minimal`, `zudo-doc-demo-standard` and `zudo-doc-demo-icon-navs` were pre-provisioned as private Workers with workers.dev and preview URLs disabled. `CF_ZUDO_DOC_DEMOS_TOKEN` holds a token with the Individual Workers Editor permission on those three Workers only, with no DNS or account administration access. `CLOUDFLARE_ACCOUNT_ID` is the existing repository secret. Never use the production token here. Tracked in #4945.
+2. **If a token is ever recreated**, keep it scoped the same way. No zone permissions are needed, because CI manages no routes or DNS.
+3. **First deploy.** Merging a change under the workflow's paths runs it automatically; otherwise run **Actions › Starter Demos Deploy › Run workflow** with `template = all`. The summary's reachability probe warns until step 4 is done, which is expected.
 4. **Attach the hostnames.** For each Worker, open **Workers & Pages › `zudo-doc-demo-<id>` › Settings › Domains & Routes › Add › Custom domain** and enter `zudo-doc-demo-<id>.zudolab.dev`. The `zudolab.dev` zone must be on the same account. Cloudflare creates the DNS record and certificate.
 5. **Confirm.** Re-run the workflow, or open the URLs. The summary should report `HTTP 200, X-Robots-Tag: noindex` for each demo, and an unknown path should return the styled 404 page with status 404.
 
