@@ -1738,6 +1738,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // back reproduces the previous reference hashes. Raw HTML references
   // islands-fed6c149.js (zfb-runtime 9.2.0); styles-cd577930.css is
   // unchanged. Evidence: docs/findings/zfb-9.2.0-a2-causal-review.md.
+  // 2026-12-18 re-baseline (note-tray category icons, PR #4926): PR Checks
+  // run 50296940829, artifact 17224749841, checkout e6a69d24. Raw lengths
+  // stay 57252, 69019 and 80328. The sole normalized change is data-zfb-build
+  // 7afe39c3572f8842 -> 6cc5ad385d47a312 from the sidebar island source edit;
+  // swapping it back reproduces the previous reference hashes. Raw HTML moves
+  // islands-fed6c149.js -> islands-7748ae87.js. The fixture sets no
+  // categoryIcons, so no rendered row changes.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
