@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [17.1.0] - 2026-12-18
+
+### Features
+
+- New `categoryIcons` setting replaces the double chevron on selected top-level categories with artwork from `@takazudo/zudo-icons` 0.1.0, now a dependency. Set `style` to one of `fine-line`, `rounded`, `chisel`, `solid`, `duotone`, `folded`, `pixel`, `reverse`, `copper` or `prism`, and map canonical top-level category slugs to subject IDs in `bySlug`. The home category grid, MDX ``, and linked root rows in the desktop and mobile sidebars (including note-tray roots) share one style. The default is `false`: omitting the option, `false`, or an empty map keep the chevrons and emit no category artwork. Unassigned categories and secondary links keep their chevrons. Unknown styles, unknown subject IDs and nested slugs fail configuration validation. The build emits one shared SVG per required subject.
+- New `@takazudo/zudo-doc/category-icons` export provides `categoryIconLookup` and `projectCategoryIcons` for custom hosts. Route context exposes `resolveCategoryIcons`, and `toSidebarClientData` accepts the lookup as its third argument.
+
 ### Other Changes
 
 - The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 9.2.0. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^9.2.0`, the caret of that exact pin. `@takazudo/zfb-runtime@9.2.0` requires `@takazudo/zfb` 9.2.0 exactly. `@takazudo/zdtp` stays at 0.11.2. Its optional peer stays `^0.11.0`.
