@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [17.1.1] - 2026-12-19
+
 ### Bug Fixes
 
 - Videos and audio now play after a dynamic page transition. The client router builds the next page in a detached document. A `<video>` or `<audio>` element created there ended with no source and did not retry when it was moved into the page, so the asset viewer's video could not play until a reload. After each swap, zudo-doc reloads every media element left without a source (#4933).
