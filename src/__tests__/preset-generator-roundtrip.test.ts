@@ -5,6 +5,8 @@ import {
   buildJson,
   DEFAULT_HEADER_RIGHT_ITEMS,
   DEFAULT_META_TAGS,
+  TEMPLATE_IDS,
+  templateDefaultFeatures,
   type FormState,
 } from "../lib/preset-generator-logic";
 import { parseArgs, validateArgs } from "../../packages/create-zudo-doc/src/cli";
@@ -84,6 +86,7 @@ function verifyRoundtrip(state: FormState) {
   expect(parsed.pm).toBe(state.packageManager);
   expect(parsed.yes).toBe(true);
   expect(parsed.themePack).toBe(state.themePack);
+  expect(parsed.template).toBe(state.template);
   if (!/\s/.test(state.projectName)) {
     expect(validateArgs(parsed)).toBeNull();
   }
@@ -196,6 +199,34 @@ describe("roundtrip: buildCliCommand → parseArgs", () => {
         }));
       },
     );
+  });
+});
+
+describe("roundtrip: starter template", () => {
+  it.each(TEMPLATE_IDS)("%s reaches create-zudo-doc through the CLI and the JSON preset", (template) => {
+    const state = makeState({
+      template,
+      features: templateDefaultFeatures(template),
+      metaTags: { ...DEFAULT_META_TAGS },
+    });
+    verifyRoundtrip(state);
+    const json = buildJson(state);
+    expect(validatePreset(json)).toBeNull();
+    const choices = presetToChoices(json);
+    expect(choices.template).toBe(template);
+    // The exported features list is explicit, so the template's defaults never replace it.
+    for (const f of FEATURES) {
+      expect(choices.features?.[f.value]).toBe(
+        f.value === "i18n" ? false : templateDefaultFeatures(template).includes(f.value),
+      );
+    }
+  });
+
+  it("a preset exported before templates existed still imports without a template", () => {
+    const json = buildJson(makeState({ metaTags: { ...DEFAULT_META_TAGS } }));
+    expect(json).not.toHaveProperty("template");
+    expect(validatePreset(json)).toBeNull();
+    expect(presetToChoices(json).template).toBeUndefined();
   });
 });
 
