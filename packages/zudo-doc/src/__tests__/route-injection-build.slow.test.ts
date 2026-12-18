@@ -1731,6 +1731,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // component lists omit SectionCueTooltip on both docs pages and reject
   // even the baseline compared with itself, so we compared the captures
   // directly. The strict normalizer and component lists remain unchanged.
+  // 2026-12-18 re-baseline (ZFB 9.1.0 -> 9.2.0, PR #4925): PR Checks run
+  // 50290142170 attempt 1, artifact 17223916761, checkout a012afd66.
+  // Raw lengths stay 57252, 69019 and 80328. The sole normalized change is
+  // data-zfb-build 81bb9af6cc444b0b -> 7afe39c3572f8842 (1/3/5); swapping it
+  // back reproduces the previous reference hashes. Raw HTML references
+  // islands-fed6c149.js (zfb-runtime 9.2.0); styles-cd577930.css is
+  // unchanged. Evidence: docs/findings/zfb-9.2.0-a2-causal-review.md.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);

@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@takazudo/zfb": "9.1.0",
-    "@takazudo/zfb-runtime": "9.1.0"
+    "@takazudo/zfb": "9.2.0",
+    "@takazudo/zfb-runtime": "9.2.0"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

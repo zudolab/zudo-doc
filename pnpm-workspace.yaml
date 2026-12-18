@@ -10,11 +10,11 @@ autoInstallPeers: true
 trustPolicy: no-downgrade
 # pnpm 12 rejects these optional Darwin carriers as a trust downgrade.
 # The tarball integrity matches the registry; the exclusion is the exact
-# 9.1.0 release so a later version is reviewed again. Without it, resolution
+# 9.2.0 release so a later version is reviewed again. Without it, resolution
 # omits both carriers from the lockfile.
 trustPolicyExclude:
-  - "@takazudo/zfb-darwin-arm64@9.1.0"
-  - "@takazudo/zfb-darwin-x64@9.1.0"
+  - "@takazudo/zfb-darwin-arm64@9.2.0"
+  - "@takazudo/zfb-darwin-x64@9.2.0"
 
 # zfb-adapter-cloudflare's emitted bundle resolves miniflare by walking from
 # the bundle path and the workspace root. Hoist it so that lookup succeeds

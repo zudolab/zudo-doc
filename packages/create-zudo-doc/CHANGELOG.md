@@ -6,7 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Other Changes
+
+- New projects pin the ZFB family to 9.2.0: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected. Static projects need no configuration change. 9.2.0 does not change the generated scaffold shape.
+- New projects that select the MCP preset pin `@modelcontextprotocol/sdk` 1.32.3, matching the `@takazudo/zudo-doc` peer.
 
 ## [17.0.2] - 2026-12-16
 
