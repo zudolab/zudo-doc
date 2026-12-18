@@ -456,7 +456,7 @@ export function SidebarTree({
                 <Show when={computed(() => selectedNodes.value.length === 1 && selectedNodes.value[0]?.shape === "note-tray")}
                   fallback={() => <NodeList nodes={filteredNodes} categoryIcons={categoryIcons} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />}>
                   {() => <Show when={computed(() => !!filteredNodes.value[0])}>{() => (
-                    <TrayList tray={computed(() => filteredNodes.value[0]!)} itemCount={getNoteTrayItems(selectedNodes.value[0]!).length}
+                    <TrayList tray={computed(() => filteredNodes.value[0]!)} categoryIcons={categoryIcons} itemCount={getNoteTrayItems(selectedNodes.value[0]!).length}
                       currentSlug={activeSlug} forceOpen={computed(() => !!query.value)} locale={locale} dateFormats={dateFormats} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />
                   )}</Show>}
                 </Show>
@@ -513,6 +513,7 @@ interface RowProps extends ActiveProps {
 }
 
 function TrayList({
+  categoryIcons,
   tray,
   itemCount,
   currentSlug,
@@ -533,6 +534,7 @@ function TrayList({
   return (
     <>
       <LeafNode
+        categoryIcons={categoryIcons}
         node={tray}
         currentSlug={currentSlug}
         depth={0}
