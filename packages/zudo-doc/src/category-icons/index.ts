@@ -1,5 +1,5 @@
 import { isDrawable, isFamily } from "@takazudo/zudo-icons/validate";
-import type { Drawable, Family, Leaf } from "@takazudo/zudo-icons/validate";
+import type { Drawable, Family, Leaf } from "./icon-types.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 import { toRouteSlug } from "../slug/index.js";
 

@@ -1,7 +1,7 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Leaf, VectorNode } from "@takazudo/zudo-icons/validate";
+import type { Leaf, VectorNode } from "../category-icons/icon-types.js";
 import type { ZfbBuildHookContext, ZfbDevMiddlewareContext } from "@takazudo/zfb/plugins";
 import { categoryAssetKey, type CategoryIcons } from "../category-icons/index.js";
 import { prepareCategoryIcons } from "./category-icons.js";
