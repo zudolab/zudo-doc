@@ -745,7 +745,7 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 9.1.0 package
+    // @takazudo/zfb-<platform>); pinned to the exact stable 9.2.0 package
     // family (9.0.0 never fully reached npm). 9.0.0 previews Cloudflare
     // adapter projects from the packaged Build Output through Workerd
     // instead of `wrangler dev` (see the mcp block below); a static scaffold
@@ -770,7 +770,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^9.1.0. Linux
+    // watchDirectories on addVirtualModule. Peers are ^9.2.0. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -1082,11 +1082,16 @@ function generatePackageJson(
     // tokens for animations, blurs, drop shadows and keyframes) and rejects
     // conflicting wind defaults. zfb-runtime, zfb-md-wasm, and
     // zfb-adapter-cloudflare have no package-specific changes.
-    // zfb-runtime's peer is the exact 9.1.0 zfb pin, so the family moves
+    // 9.2.0 is a bug-fix release: zfb dev public-file and error-page
+    // serving, build base-prefixing of resource URLs, inline whitespace when
+    // minifying, heading slugs from rendered text, and zfb-runtime client
+    // router navigation fixes. zfb-adapter-cloudflare has no package-specific
+    // changes. The four md-wasm WASM digests change with the embedded version.
+    // zfb-runtime's peer is the exact 9.2.0 zfb pin, so the family moves
     // together. Static scaffolds need no config migration.
-    "@takazudo/zfb": "9.1.0",
-    "@takazudo/zfb-runtime": "9.1.0",
-    "@takazudo/zfb-md-wasm": "9.1.0",
+    "@takazudo/zfb": "9.2.0",
+    "@takazudo/zfb-runtime": "9.2.0",
+    "@takazudo/zfb-md-wasm": "9.2.0",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1152,10 +1157,10 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "9.1.0";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "9.2.0";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
-    deps["@modelcontextprotocol/sdk"] = "1.32.2";
+    deps["@modelcontextprotocol/sdk"] = "1.32.3";
   }
 
   const devDeps: Record<string, string> = {

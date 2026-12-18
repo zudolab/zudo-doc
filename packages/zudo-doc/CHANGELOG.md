@@ -6,7 +6,11 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Other Changes
+
+- The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 9.2.0. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^9.2.0`, the caret of that exact pin. `@takazudo/zfb-runtime@9.2.0` requires `@takazudo/zfb` 9.2.0 exactly. `@takazudo/zdtp` stays at 0.11.2. Its optional peer stays `^0.11.0`.
+- ZFB 9.2.0 is a bug-fix release. `zfb dev` serves `public/` directory indexes, public HTML verbatim and top-level error pages at their output paths. The build applies the base prefix to resource URLs, keeps the space between inline elements when minifying, and derives heading slugs from the rendered heading text. `@takazudo/zfb-runtime` fixes client-router history and fragment navigation and activates link prefetch from the ClientRouter shim. `@takazudo/zfb-adapter-cloudflare` has no package-specific changes. The four md-wasm WASM digests change because the artifacts embed the release version. The release-contract suite checks the published manifest.
+- The optional `@modelcontextprotocol/sdk` peer for the MCP route is exactly 1.32.3. Projects that enable the MCP server update the SDK to 1.32.3.
 
 ## [17.0.2] - 2026-12-16
 
