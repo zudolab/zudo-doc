@@ -1,6 +1,7 @@
 import type { UserChoices } from "./prompts.js";
 import type { LocalePlan } from "./locale-plan.js";
 import { capitalize, pmRunCommand } from "./utils.js";
+import { getStarterTemplate } from "./templates.js";
 
 /**
  * The scaffold's single editorial policy file. README.md, CLAUDE.md, and
@@ -137,9 +138,22 @@ export function generateAuthoringFile(
   lines.push(``);
   lines.push(`| Category | Contains | Does not contain | Boundary with neighbours |`);
   lines.push(`|----------|----------|------------------|--------------------------|`);
-  lines.push(
-    `| \`getting-started/\` | First-run orientation: introduction and installation [fact: seeded] | TBD | TBD |`,
-  );
+  const starter = choices.template ? getStarterTemplate(choices.template).content : "legacy";
+  if (starter === "minimal") {
+    lines.push(
+      `| \`getting-started/\` | One introductory page to replace with your own [fact: seeded] | TBD | TBD |`,
+    );
+  } else if (starter === "standard") {
+    lines.push(
+      `| \`getting-started/\` | First-run orientation: introduction and installation [fact: seeded] | TBD | TBD |`,
+      `| \`guides/\` | Everyday authoring tasks: writing pages, navigation, customization [fact: seeded] | TBD | TBD |`,
+      `| \`components/\` | Component examples: admonitions and tabs [fact: seeded] | TBD | TBD |`,
+    );
+  } else {
+    lines.push(
+      `| \`getting-started/\` | First-run orientation: introduction and installation [fact: seeded] | TBD | TBD |`,
+    );
+  }
   if (has("changelog")) {
     lines.push(
       `| \`changelog/\` | Release notes [fact: seeded by the changelog feature] | TBD | TBD |`,
