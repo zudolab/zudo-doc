@@ -244,3 +244,28 @@ describe("SidebarTree — note tray SSG", () => {
     expect(html).toContain(">Unranked</span>");
   });
 });
+
+describe("SidebarTree — note tray category icon (#4916)", () => {
+  const nodes = () => [tray("index", [item("alpha", "Alpha title", 1)])];
+
+  it("renders the mapped category icon on a scoped tray's root row", () => {
+    const html = render(
+      <SidebarTree
+        nodes={nodes()}
+        currentSlug="notes"
+        categoryIcons={{ style: "rounded", bySlug: { notes: "rocket" }, base: "/" }}
+      />,
+    );
+    const root = html.match(/<a[^>]*href="\/docs\/notes"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    expect(root).toContain('data-zd-category-icon="notes"');
+    expect(root).toContain('href="/_zd/category-icons/rounded/rocket.svg#glyph"');
+    expect(root).not.toContain('viewBox="0 0 103.395 107.049"');
+  });
+
+  it("keeps the chevron on a tray root row without a mapping", () => {
+    const html = render(<SidebarTree nodes={nodes()} currentSlug="notes" />);
+    const root = html.match(/<a[^>]*href="\/docs\/notes"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    expect(root).not.toContain("data-zd-category-icon");
+    expect(root).toContain('viewBox="0 0 103.395 107.049"');
+  });
+});
