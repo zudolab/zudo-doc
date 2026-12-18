@@ -18,11 +18,27 @@ yarn create zudo-doc
 bunx create-zudo-doc
 ```
 
-Running without arguments starts the **interactive mode**: the CLI prompts for project name, language, color scheme, and which optional features to enable, then scaffolds the project and optionally installs dependencies.
+Running without arguments starts the **interactive mode**: the CLI prompts for project name, language, starter template, color scheme, and which optional features to enable, then scaffolds the project and optionally installs dependencies.
 
 Release history is shipped as `CHANGELOG.md` in the npm package. The file is
 generated from the repository's changelog MDX pages; edit those source pages
 instead of editing the generated markdown directly.
+
+## Starter Templates
+
+Starter templates require a `create-zudo-doc` release newer than 17.1.0. Choose one in the wizard (Standard is preselected) or with `--template`:
+
+| Template | `--template` | What you get |
+|----------|--------------|--------------|
+| Minimal | `minimal` | One Getting Started page; every optional feature off |
+| Standard (recommended) | `standard` | Ten pages in Getting Started, Guides and Components, each with a header entry; ordinary feature defaults |
+| Icon Navs | `icon-navs` | Standard plus Rounded category icons (`rocket`, `book-open`, `components`) |
+
+```bash
+pnpm create zudo-doc my-docs --template standard
+```
+
+The template supplies feature defaults; explicit feature flags, a preset's `features` list and the API's `features` option still win. A JSON preset names a template in `"template"`, and `--template` overrides it. Without a template, `--yes` and `--preset` runs keep the earlier three-page Getting Started output. Compare the templates at <https://zudo-doc.zudolab.dev/docs/getting-started/starter-templates/>.
 
 ## Non-Interactive Usage
 
@@ -124,6 +140,7 @@ Built-in UI translations resolve in this order:
 | `--name <name>` | Project name written to `package.json`; overrides the name derived from the destination | destination's last segment |
 | `--lang <code>` | Default language: `en`, `ja`, `zh-cn`, `zh-tw`, `ko`, `es`, `fr`, `de`, `pt` | `en` |
 | `--additional-langs <a,b>` | Ordered additional locale codes; implies i18n and replaces a preset list | none |
+| `--template <id>` | Starter template: `minimal`, `standard`, `icon-navs` | wizard: `standard` |
 | `--pm <manager>` | Package manager: `pnpm`, `npm`, `yarn`, `bun` | detected |
 | `--[no-]install` | Install dependencies after scaffolding | prompted |
 | `-y, --yes` | Use defaults for all unspecified options, skip prompts | — |
