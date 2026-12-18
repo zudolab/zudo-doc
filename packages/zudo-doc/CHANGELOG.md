@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Bug Fixes
+
+- The published category-icon declarations no longer import `@takazudo/zudo-icons`. They carry a generated copy of its icon types, so a pnpm consumer that type-checks the package declarations with `skipLibCheck: false` no longer fails with `TS2307: Cannot find module '@takazudo/zudo-icons/validate'`. Runtime validation still uses `@takazudo/zudo-icons`. A test keeps the copy equal to the installed `@takazudo/zudo-icons`, and a packed-consumer check type-checks the declarations under TypeScript 6 and 7 ([#4934](https://github.com/zudolab/zudo-doc/issues/4934)).
 
 ## [17.1.0] - 2026-12-18
 

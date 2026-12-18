@@ -7,3 +7,4 @@ sidebar_position: 1173
 ### Bug Fixes
 
 - The published category-icon declarations no longer import `@takazudo/zudo-icons`. They carry a generated copy of its icon types, so a pnpm consumer that type-checks the package declarations with `skipLibCheck: false` no longer fails with `TS2307: Cannot find module '@takazudo/zudo-icons/validate'`. Runtime validation still uses `@takazudo/zudo-icons`. A test keeps the copy equal to the installed `@takazudo/zudo-icons`, and a packed-consumer check type-checks the declarations under TypeScript 6 and 7 ([#4934](https://github.com/zudolab/zudo-doc/issues/4934)).
+- `virtual-modules.d.ts` no longer requires the optional `@takazudo/zdtp` peer to type-check. A strict consumer without zdtp no longer fails with `TS2307: Cannot find module '@takazudo/zdtp'`. With zdtp installed, the design-token-panel builder keeps its exact `PanelConfig` type ([#4938](https://github.com/zudolab/zudo-doc/issues/4938)).

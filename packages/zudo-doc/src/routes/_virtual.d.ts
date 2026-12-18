@@ -65,8 +65,15 @@ declare module "virtual:zudo-doc-chrome-bindings" {
 // Typed via an inline `import(...)` type (not a top-level import, for the
 // same ambient-module-declaration reason as `chromeBindings` above) — see
 // `@takazudo/zdtp`'s `PanelConfig`.
+//
+// `@takazudo/zdtp` is an OPTIONAL peer, and this file ships to every host as
+// `virtual-modules.d.ts`. The `@ts-ignore` lets a strict host without zdtp
+// (`skipLibCheck: false`) type-check it; the builder then reads as `any`. With
+// zdtp installed the type stays exactly `PanelConfig` (#4938). It must be
+// `@ts-ignore`, not `@ts-expect-error`, which would fail whenever zdtp IS installed.
 declare module "virtual:zudo-doc-design-token-panel-config" {
   export const buildDesignTokenPanelConfig: (
     mode: "light" | "dark",
+    // @ts-ignore -- optional peer; see above
   ) => import("@takazudo/zdtp").PanelConfig;
 }

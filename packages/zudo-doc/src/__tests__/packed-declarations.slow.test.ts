@@ -14,7 +14,7 @@
 
 import { afterAll, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -81,52 +81,78 @@ function importedPackages(source: string): string[] {
     .map((specifier) => specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/"));
 }
 
-describe("STRICT-TYPES: packed declarations in an isolated pnpm consumer (#4934)", () => {
-  let consumer: string;
+type Consumer = { dir: string; withZdtp: boolean };
+
+/** One isolated pnpm-style consumer of the extracted tarball. `@takazudo/zfb`
+ *  and `zod` are required peers; `@takazudo/zdtp` is an optional peer a
+ *  consumer installs only for the design-token panel (#4938). */
+function setupConsumer(tarball: string, withZdtp: boolean): { consumer: Consumer; packageDir: string } {
+  const dir = mkdtempSync(join(tmpdir(), `zudo-doc-strict-consumer-${withZdtp ? "zdtp" : "nozdtp"}-`));
+  tempDirs.push(dir);
+  const store = join(dir, "node_modules/.pnpm/zudo-doc/node_modules");
+  const packageDir = join(store, "@takazudo/zudo-doc");
+  mkdirSync(packageDir, { recursive: true });
+  const extract = run("tar", ["-xzf", tarball, "-C", packageDir, "--strip-components=1"], dir, 60_000);
+  expect(extract.status, extract.stderr).toBe(0);
+
+  const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+    dependencies?: Record<string, string>;
+  };
+  // The package's own dependencies are reachable only from the store path.
+  for (const name of Object.keys(manifest.dependencies ?? {})) link(installed(name), join(store, name));
+  // The consumer's node_modules holds the package symlink and its peers only.
+  link(packageDir, join(dir, "node_modules/@takazudo/zudo-doc"));
+  const peers = ["@takazudo/zfb", "zod", ...(withZdtp ? ["@takazudo/zdtp"] : [])];
+  for (const name of peers) {
+    link(installed(name), join(store, name));
+    link(installed(name), join(dir, "node_modules", name));
+  }
+  writeFileSync(join(dir, "package.json"), JSON.stringify({
+    name: "strict-consumer",
+    private: true,
+    type: "module",
+    dependencies: Object.fromEntries([["@takazudo/zudo-doc", `file:${tarball}`], ...peers.map((name) => [name, "*"])]),
+  }));
+  const files = STRICT_FILES.map((file) => `node_modules/@takazudo/zudo-doc/${file}`);
+  if (withZdtp) {
+    // The panel builder keeps zdtp's exact PanelConfig type when zdtp is installed.
+    writeFileSync(join(dir, "panel-types.ts"), [
+      'import type { PanelConfig } from "@takazudo/zdtp";',
+      'import type { buildDesignTokenPanelConfig } from "virtual:zudo-doc-design-token-panel-config";',
+      "type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;",
+      "export const exact: Equal<ReturnType<typeof buildDesignTokenPanelConfig>, PanelConfig> = true;",
+      "",
+    ].join("\n"));
+    files.push("panel-types.ts");
+  }
+  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({
+    compilerOptions: {
+      strict: true,
+      skipLibCheck: false,
+      noEmit: true,
+      module: "nodenext",
+      moduleResolution: "nodenext",
+      target: "es2022",
+      types: [],
+    },
+    files,
+  }));
+  for (const file of STRICT_FILES) statSync(join(dir, "node_modules/@takazudo/zudo-doc", file));
+  expect(existsSync(join(dir, "node_modules/@takazudo/zdtp"))).toBe(withZdtp);
+  return { consumer: { dir, withZdtp }, packageDir };
+}
+
+describe("STRICT-TYPES: packed declarations in isolated pnpm consumers (#4934, #4938)", () => {
+  const consumers: Consumer[] = [];
   let packageDir: string;
 
-  it("setup: extract the tarball into a pnpm-style store beside its dependencies", { timeout: 240_000 }, () => {
+  it("setup: extract the tarball into pnpm-style stores, with and without the optional zdtp peer", { timeout: 240_000 }, () => {
     const tarball = packPackage();
-    consumer = mkdtempSync(join(tmpdir(), "zudo-doc-strict-consumer-"));
-    tempDirs.push(consumer);
-    const store = join(consumer, "node_modules/.pnpm/zudo-doc/node_modules");
-    packageDir = join(store, "@takazudo/zudo-doc");
-    mkdirSync(packageDir, { recursive: true });
-    const extract = run("tar", ["-xzf", tarball, "-C", packageDir, "--strip-components=1"], consumer, 60_000);
-    expect(extract.status, extract.stderr).toBe(0);
-
-    const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
-      dependencies?: Record<string, string>;
-    };
-    // The package's own dependencies are reachable only from the store path.
-    for (const name of Object.keys(manifest.dependencies ?? {})) link(installed(name), join(store, name));
-    // The consumer declares the package plus the peers these declarations need.
-    // `virtual-modules.d.ts` types the design-token-panel module through the
-    // optional `@takazudo/zdtp` peer, so this consumer installs it too.
-    link(packageDir, join(consumer, "node_modules/@takazudo/zudo-doc"));
-    for (const name of ["@takazudo/zfb", "@takazudo/zdtp", "zod"]) {
-      link(installed(name), join(store, name));
-      link(installed(name), join(consumer, "node_modules", name));
+    for (const withZdtp of [true, false]) {
+      const result = setupConsumer(tarball, withZdtp);
+      consumers.push(result.consumer);
+      packageDir = result.packageDir;
     }
-    writeFileSync(join(consumer, "package.json"), JSON.stringify({
-      name: "strict-consumer",
-      private: true,
-      type: "module",
-      dependencies: { "@takazudo/zudo-doc": `file:${tarball}`, "@takazudo/zfb": "*", "@takazudo/zdtp": "*", zod: "*" },
-    }));
-    writeFileSync(join(consumer, "tsconfig.json"), JSON.stringify({
-      compilerOptions: {
-        strict: true,
-        skipLibCheck: false,
-        noEmit: true,
-        module: "nodenext",
-        moduleResolution: "nodenext",
-        target: "es2022",
-        types: [],
-      },
-      files: STRICT_FILES.map((file) => `node_modules/@takazudo/zudo-doc/${file}`),
-    }));
-    for (const file of STRICT_FILES) statSync(join(consumer, "node_modules/@takazudo/zudo-doc", file));
   });
 
   it("no published declaration imports one of the package's own dependencies", () => {
@@ -147,13 +173,17 @@ describe("STRICT-TYPES: packed declarations in an isolated pnpm consumer (#4934)
     expect(offenders).toEqual([]);
   });
 
-  for (const bin of ["tsc6", "tsc"]) {
-    it(`${bin}: strict type-check of the symlinked declarations passes`, { timeout: 120_000 }, () => {
-      const version = run(join(WORKSPACE_ROOT, "node_modules/.bin", bin), ["-v"], consumer, 30_000);
-      expect(version.status, version.stderr).toBe(0);
-      const result = run(join(WORKSPACE_ROOT, "node_modules/.bin", bin), ["-p", "."], consumer, 120_000);
-      expect(result.status, `${version.stdout}${result.stdout}\n${result.stderr}`).toBe(0);
-    });
+  for (const withZdtp of [true, false]) {
+    for (const bin of ["tsc6", "tsc"]) {
+      const label = withZdtp ? "with zdtp (exact PanelConfig)" : "without the optional zdtp peer";
+      it(`${bin}: strict type-check passes ${label}`, { timeout: 120_000 }, () => {
+        const { dir } = consumers.find((consumer) => consumer.withZdtp === withZdtp)!;
+        const version = run(join(WORKSPACE_ROOT, "node_modules/.bin", bin), ["-v"], dir, 30_000);
+        expect(version.status, version.stderr).toBe(0);
+        const result = run(join(WORKSPACE_ROOT, "node_modules/.bin", bin), ["-p", "."], dir, 120_000);
+        expect(result.status, `${version.stdout}${result.stdout}\n${result.stderr}`).toBe(0);
+      });
+    }
   }
 });
 
