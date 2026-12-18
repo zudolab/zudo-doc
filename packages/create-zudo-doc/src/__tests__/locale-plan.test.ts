@@ -126,6 +126,7 @@ describe("resolveLocalePlan compatibility contract", () => {
     const choices = await runPrompts({
       projectName: "locale-prefill",
       defaultLang: " EN ",
+      template: null,
       additionalLangs: [" JA ", "de-DE"],
       colorSchemeMode: "single",
       singleScheme: "Default Dark",

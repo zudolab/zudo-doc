@@ -17,6 +17,13 @@ import {
 } from "./preset.js";
 import { validateProjectName } from "./utils.js";
 import { resolveLocalePlan } from "./locale-plan.js";
+import {
+  DEFAULT_WIZARD_TEMPLATE,
+  STARTER_TEMPLATES,
+  TEMPLATE_GUIDE_URL,
+  templateFeatureDefaults,
+  type TemplateId,
+} from "./templates.js";
 
 export interface UserChoices {
   projectName: string;
@@ -28,6 +35,11 @@ export interface UserChoices {
   destination?: string;
   defaultLang: string;
   additionalLangs?: string[];
+  /**
+   * Starter template. Omitted keeps the original three-page Getting Started
+   * output that existing non-interactive callers rely on.
+   */
+  template?: TemplateId;
   colorSchemeMode: "single" | "light-dark";
   // For single mode
   singleScheme?: string;
@@ -81,6 +93,11 @@ export interface PartialChoices {
   destination?: string;
   defaultLang?: string;
   additionalLangs?: string[];
+  /**
+   * `null` means "no template" and skips the wizard step: the CLI sets it for
+   * `--yes` and `--preset` runs that name no template, keeping their output.
+   */
+  template?: TemplateId | null;
   colorSchemeMode?: "single" | "light-dark";
   singleScheme?: string;
   lightScheme?: string;
@@ -142,6 +159,25 @@ export async function runPrompts(
     if (p.isCancel(result)) process.exit(0);
     defaultLang = result;
   }
+
+  // 2.5 Starter template — after name and language, before customization.
+  let template: TemplateId | undefined;
+  if (prefilled.template !== undefined) {
+    template = prefilled.template ?? undefined;
+  } else {
+    const result = await p.select({
+      message: `Choose a starter template (compare them: ${TEMPLATE_GUIDE_URL})`,
+      options: STARTER_TEMPLATES.map((t) => ({
+        value: t.id,
+        label: t.recommended ? `${t.label} (recommended)` : t.label,
+        hint: t.hint,
+      })),
+      initialValue: DEFAULT_WIZARD_TEMPLATE,
+    });
+    if (p.isCancel(result)) process.exit(0);
+    template = result;
+  }
+  const featureDefaults = templateFeatureDefaults(template);
 
   // 3. Color scheme mode
   let colorSchemeMode: "single" | "light-dark";
@@ -253,7 +289,7 @@ export async function runPrompts(
       if (f.value in prefilled.features!) {
         return prefilled.features![f.value];
       }
-      return f.default;
+      return featureDefaults[f.value];
     }).map((f) => f.value);
   } else {
     const result = await p.multiselect({
@@ -263,7 +299,9 @@ export async function runPrompts(
         label: f.label,
         hint: f.hint,
       })),
-      initialValues: FEATURES.filter((f) => f.default).map((f) => f.value),
+      initialValues: FEATURES.filter((f) => featureDefaults[f.value]).map(
+        (f) => f.value,
+      ),
       required: false,
     });
     if (p.isCancel(result)) process.exit(0);
@@ -386,6 +424,7 @@ export async function runPrompts(
     projectName,
     destination: prefilled.destination,
     defaultLang: localePlan.defaultLang,
+    template,
     additionalLangs:
       prefilled.additionalLangs === undefined
         ? undefined

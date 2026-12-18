@@ -20,6 +20,7 @@ import {
   validateProjectName,
 } from "./utils.js";
 import { resolveLocalePlan } from "./locale-plan.js";
+import { TEMPLATE_IDS, validateTemplate, type TemplateId } from "./templates.js";
 
 export interface CliArgs {
   /**
@@ -34,6 +35,8 @@ export interface CliArgs {
   destination?: string;
   lang?: string;
   additionalLangs?: string[];
+  /** Starter template id. Validated by validateArgs(). */
+  template?: TemplateId;
   colorSchemeMode?: "single" | "light-dark";
   scheme?: string;
   lightScheme?: string;
@@ -125,6 +128,7 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): CliArgs {
       "name",
       "lang",
       "additional-langs",
+      "template",
       "color-scheme-mode",
       "scheme",
       "light-scheme",
@@ -168,6 +172,9 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): CliArgs {
   }
 
   if (raw.lang) args.lang = raw.lang;
+  if (raw.template !== undefined) {
+    args.template = String(raw.template) as TemplateId;
+  }
   if (raw["additional-langs"] !== undefined) {
     const value = raw["additional-langs"];
     args.additionalLangs = (
@@ -236,6 +243,8 @@ ${pc.bold("Options:")}
   --lang <code>                Default language (${langList})
                                Default: en
   --additional-langs <a,b>     Additional locale codes (ordered; implies i18n)
+  --template <id>              Starter template (${TEMPLATE_IDS.join(", ")})
+                               The wizard preselects standard
   --color-scheme-mode <mode>   single | light-dark
   --scheme <name>              Color scheme (single mode)
   --light-scheme <name>        Light scheme (light-dark mode)
@@ -266,6 +275,9 @@ ${pc.bold("Examples:")}
   ${pc.dim("# Non-interactive with defaults")}
   create-zudo-doc my-docs --yes
 
+  ${pc.dim("# Start from a template")}
+  create-zudo-doc my-docs --template standard --yes
+
   ${pc.dim("# Fully specified")}
   create-zudo-doc my-docs --lang ja --scheme "Default Dark" --no-i18n --pm pnpm --install
 
@@ -290,6 +302,11 @@ export function validateArgs(args: CliArgs): string | null {
     deferMcpRequirement: args.preset !== undefined,
   });
   if (agentMcp.error) return agentMcp.error;
+
+  if (args.template !== undefined) {
+    const templateError = validateTemplate(args.template, "--template");
+    if (templateError) return templateError;
+  }
 
   if (args.lang) {
     const validLangs = SUPPORTED_LANGS.map((l) => l.value);

@@ -13,6 +13,7 @@ import {
   parseContentSignals,
 } from "./preset.js";
 import { runPrompts, type PartialChoices } from "./prompts.js";
+import { templateFeatureDefaults } from "./templates.js";
 import { scaffold } from "./scaffold.js";
 import {
   destinationLabel,
@@ -96,6 +97,7 @@ async function main() {
     prefilled.respectPrefersColorScheme = args.respectSystemPreference;
   }
   if (args.themePack) prefilled.themePack = args.themePack;
+  if (args.template) prefilled.template = args.template;
   if (args.pm) prefilled.packageManager = args.pm;
   if (args.githubUrl !== undefined) prefilled.githubUrl = args.githubUrl;
   if (args.changelogPackages !== undefined) {
@@ -132,6 +134,8 @@ async function main() {
   if (args.yes || args.preset) {
     prefilled.projectName ??= "my-docs";
     prefilled.defaultLang ??= "en";
+    // No template named: keep the original non-interactive output.
+    if (prefilled.template === undefined) prefilled.template = null;
     prefilled.colorSchemeMode ??= "light-dark";
     if (prefilled.colorSchemeMode === "light-dark") {
       prefilled.lightScheme ??= "Default Light";
@@ -148,10 +152,8 @@ async function main() {
     // existing single-page changelog. A non-empty CLI/preset list above wins.
     prefilled.changelogPackages ??= [];
     // For features: set defaults for any not explicitly specified
-    const featureDefaults: Partial<Record<string, boolean>> = {};
-    for (const f of FEATURES) {
-      featureDefaults[f.value] = f.default;
-    }
+    const featureDefaults: Partial<Record<string, boolean>> =
+      templateFeatureDefaults(prefilled.template ?? undefined);
     prefilled.features = { ...featureDefaults, ...prefilled.features };
   }
 

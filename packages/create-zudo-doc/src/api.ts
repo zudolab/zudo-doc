@@ -21,6 +21,11 @@ import {
   validateProjectName,
 } from "./utils.js";
 import { resolveLocalePlan } from "./locale-plan.js";
+import {
+  templateDefaultFeatureList,
+  validateTemplate,
+  type TemplateId,
+} from "./templates.js";
 
 export {
   resolveLocalePlan,
@@ -29,6 +34,12 @@ export {
 } from "./locale-plan.js";
 
 export type { UserChoices } from "./prompts.js";
+export {
+  STARTER_TEMPLATES,
+  TEMPLATE_IDS,
+  type StarterTemplate,
+  type TemplateId,
+} from "./templates.js";
 
 export interface CreateOptions {
   projectName: string;
@@ -36,6 +47,12 @@ export interface CreateOptions {
   defaultLang?: string;
   /** Ordered additional locale codes. A non-empty list implies i18n. */
   additionalLangs?: string[];
+  /**
+   * Starter template. Omitted keeps the original three-page Getting Started
+   * content. A template also supplies the feature defaults used when
+   * `features` is omitted; an explicit `features` list always wins.
+   */
+  template?: TemplateId;
   colorSchemeMode: "single" | "light-dark";
   singleScheme?: string;
   lightScheme?: string;
@@ -44,7 +61,8 @@ export interface CreateOptions {
   defaultMode?: "light" | "dark";
   /** Theme pack slug (ADR #2818 Decision 7), validated against THEME_PACKS. Default: "graphite" ("classic" = Classic). */
   themePack?: string;
-  features: string[];
+  /** Enabled features. Default: the template's defaults (or the ordinary defaults without a template). */
+  features?: string[];
   /** MCP deployment preset; currently Cloudflare Workers Static Assets only. */
   mcpDeploy?: McpDeployTarget;
   /** Package slugs for the nested changelog layout; implies `changelog`. */
@@ -77,7 +95,15 @@ export interface CreateOptions {
 }
 
 export async function createZudoDoc(options: CreateOptions): Promise<string> {
-  const { install = false, git = false, ...rest } = options;
+  const { install = false, git = false, ...input } = options;
+  if (input.template !== undefined) {
+    const templateError = validateTemplate(input.template);
+    if (templateError) throw new Error(templateError);
+  }
+  const rest = {
+    ...input,
+    features: input.features ?? templateDefaultFeatureList(input.template),
+  };
   const nameError = validateProjectName(rest.projectName);
   if (nameError) throw new Error(`Invalid projectName: ${nameError}`);
   const retiredError = retiredFeatureError(rest.features);

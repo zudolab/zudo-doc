@@ -14,6 +14,8 @@ import {
 import { composeFeatures } from "./compose.js";
 import { featureModules } from "./features/index.js";
 import { retiredFeatureError } from "./constants.js";
+import { buildStarterDocs } from "./starter-content.js";
+import { getStarterTemplate } from "./templates.js";
 import {
   capitalize,
   destinationLabel,
@@ -100,118 +102,6 @@ function shouldCopyBaseFile(srcAbs: string, baseDir: string): boolean {
   }
   return true;
 }
-
-const STARTER_CONTENT_EN = (siteName: string) => `---
-title: Getting Started
-sidebar_position: 1
----
-
-Welcome to ${siteName}. Choose a topic below to get started.
-
-<CategoryNav category="getting-started" />
-`;
-
-const STARTER_CONTENT_JA = () => `---
-title: はじめに
-sidebar_position: 1
----
-
-ドキュメントへようこそ。以下のトピックから始めてください。
-
-<CategoryNav category="getting-started" />
-`;
-
-const STARTER_CHILD_INTRODUCTION_EN = (siteName: string) => `---
-title: Introduction
-sidebar_position: 1
----
-
-## What is ${siteName}?
-
-${siteName} is a documentation site built with [zudo-doc](https://github.com/zudolab/zudo-doc), a minimal documentation framework powered by zfb, zudo-react, zudo-wind, and MDX.
-
-## Key Features
-
-- MDX authoring with rich component support
-- Fast static site generation via zfb
-- zudo-wind utilities, package-owned reset, and design tokens; customize the wind preset in \`zfb.config.ts\`
-- Optional i18n, search, and more
-`;
-
-const STARTER_CHILD_INTRODUCTION_JA = (siteName: string) => `---
-title: はじめに
-sidebar_position: 1
----
-
-## ${siteName} とは？
-
-${siteName} は [zudo-doc](https://github.com/zudolab/zudo-doc) で構築されたドキュメントサイトです。zfb・zudo-react・zudo-wind・MDX を使ったミニマルなドキュメントフレームワークです。
-
-## 主な機能
-
-- MDX によるリッチなコンポーネントサポート
-- zfb による高速な静的サイト生成
-- zudo-wind のユーティリティ、パッケージ管理のリセットとデザイントークン（\`zfb.config.ts\` でプリセットを調整できます）
-- i18n・検索などオプション機能も充実
-`;
-
-const STARTER_CHILD_INSTALLATION_EN = () => `---
-title: Installation
-sidebar_position: 2
----
-
-## Requirements
-
-- **Node.js 26.15.0** or later
-- pnpm (recommended), npm, yarn, or bun
-
-## Create a New Project
-
-Run the scaffolding tool to create a new project:
-
-\`\`\`sh
-pnpm create zudo-doc my-docs
-\`\`\`
-
-## Start the Dev Server
-
-\`\`\`sh
-cd my-docs
-pnpm install
-pnpm dev
-\`\`\`
-
-Open [http://localhost:4321](http://localhost:4321) to view your docs.
-`;
-
-const STARTER_CHILD_INSTALLATION_JA = () => `---
-title: インストール
-sidebar_position: 2
----
-
-## 動作要件
-
-- **Node.js 26.15.0** 以降
-- pnpm（推奨）、npm、yarn、または bun
-
-## 新しいプロジェクトを作成する
-
-スキャフォールドツールを実行して新しいプロジェクトを作成します：
-
-\`\`\`sh
-pnpm create zudo-doc my-docs
-\`\`\`
-
-## 開発サーバーを起動する
-
-\`\`\`sh
-cd my-docs
-pnpm install
-pnpm dev
-\`\`\`
-
-[http://localhost:4321](http://localhost:4321) を開いてドキュメントを確認してください。
-`;
 
 const CHANGELOG_CONTENT_EN = () => `---
 title: Changelog
@@ -427,68 +317,29 @@ export async function scaffold(choices: UserChoices): Promise<void> {
   const defaultLang = choices.defaultLang;
   const escapedName = capitalize(choices.projectName.replace(/-/g, " "));
 
-  // Place primary content in src/content/docs/
-  const primaryContent =
-    defaultLang === "ja"
-      ? STARTER_CONTENT_JA()
-      : STARTER_CONTENT_EN(escapedName);
-  await fs.outputFile(
-    path.join(targetDir, "src/content/docs/getting-started/index.mdx"),
-    primaryContent,
-  );
-
-  // Primary language child docs under getting-started/
-  const primaryIntroductionContent =
-    defaultLang === "ja"
-      ? STARTER_CHILD_INTRODUCTION_JA(escapedName)
-      : STARTER_CHILD_INTRODUCTION_EN(escapedName);
-  await fs.outputFile(
-    path.join(targetDir, "src/content/docs/getting-started/introduction.mdx"),
-    primaryIntroductionContent,
-  );
-  const primaryInstallationContent =
-    defaultLang === "ja"
-      ? STARTER_CHILD_INSTALLATION_JA()
-      : STARTER_CHILD_INSTALLATION_EN();
-  await fs.outputFile(
-    path.join(targetDir, "src/content/docs/getting-started/installation.mdx"),
-    primaryInstallationContent,
-  );
-
-  // When i18n is ON, place every additional locale's content in the canonical
-  // input order. Japanese gets the translated starter prose; all other
-  // locales deliberately use the existing English placeholder until a
-  // translation is authored.
-  for (const locale of localePlan.additionalLangs) {
-    const localeDir = `src/content/docs-${locale}`;
-    await fs.ensureDir(path.join(targetDir, localeDir));
-
-    const localeContent =
-      locale === "ja"
-        ? STARTER_CONTENT_JA()
-        : STARTER_CONTENT_EN(escapedName);
-    await fs.outputFile(
-      path.join(targetDir, `${localeDir}/getting-started/index.mdx`),
-      localeContent,
-    );
-
-    // Additional-locale child docs under getting-started/
-    const localeIntroductionContent =
-      locale === "ja"
-        ? STARTER_CHILD_INTRODUCTION_JA(escapedName)
-        : STARTER_CHILD_INTRODUCTION_EN(escapedName);
-    await fs.outputFile(
-      path.join(targetDir, `${localeDir}/getting-started/introduction.mdx`),
-      localeIntroductionContent,
-    );
-    const localeInstallationContent =
-      locale === "ja"
-        ? STARTER_CHILD_INSTALLATION_JA()
-        : STARTER_CHILD_INSTALLATION_EN();
-    await fs.outputFile(
-      path.join(targetDir, `${localeDir}/getting-started/installation.mdx`),
-      localeInstallationContent,
-    );
+  // Starter pages. An omitted template keeps the original three-page
+  // Getting Started output; Standard and Icon Navs share one content builder.
+  // Japanese gets translated prose; other locales use English.
+  const starterSelection = choices.template
+    ? getStarterTemplate(choices.template).content
+    : "legacy";
+  const starterCtx = {
+    siteName: escapedName,
+    packageManager: choices.packageManager,
+    search: choices.features.includes("search"),
+  };
+  const contentLocales = [
+    { locale: defaultLang, dir: "src/content/docs" },
+    ...localePlan.additionalLangs.map((locale) => ({
+      locale,
+      dir: `src/content/docs-${locale}`,
+    })),
+  ];
+  for (const { locale, dir } of contentLocales) {
+    await fs.ensureDir(path.join(targetDir, dir));
+    for (const doc of buildStarterDocs(starterSelection, locale, starterCtx, dir)) {
+      await fs.outputFile(path.join(targetDir, dir, doc.path), doc.content);
+    }
   }
 
   // When changelog is ON, create a starter changelog page
