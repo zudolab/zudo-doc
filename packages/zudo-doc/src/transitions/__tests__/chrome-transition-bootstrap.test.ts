@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Window } from "happy-dom";
 import { buildChromeTransitionBootstrap } from "../chrome-transition-bootstrap.js";
-import { BEFORE_SWAP_EVENT } from "../page-events.js";
+import { AFTER_NAVIGATE_EVENT, BEFORE_SWAP_EVENT } from "../page-events.js";
 
 function documentWith(section = "guides", context = "current:en:automatic:tree") {
   const window = new Window();
@@ -65,5 +65,21 @@ describe("chrome snapshot policy", () => {
     Object.assign(event, { newDocument: next.document });
     live.document.dispatchEvent(event);
     expect(next.document.documentElement.getAttribute("data-zd-sidebar-transition")).toBe("changing");
+  });
+
+  it("reloads swapped-in media stranded in NETWORK_NO_SOURCE after an SPA swap (#4933)", () => {
+    const live = documentWith();
+    live.document.body.innerHTML = '<video id="stranded" src="/a.mp4"></video><audio id="playing" src="/b.mp3"></audio><video id="idle"></video>';
+    const loads: string[] = [];
+    const states: Record<string, number> = { stranded: 3, playing: 2, idle: 0 };
+    for (const el of live.document.querySelectorAll("video,audio")) {
+      Object.defineProperty(el, "networkState", { value: states[el.id] });
+      Object.defineProperty(el, "load", { value: () => loads.push(el.id) });
+    }
+    const install = new Function("document", buildChromeTransitionBootstrap());
+    install(live.document);
+    install(live.document);
+    live.document.dispatchEvent(new live.Event(AFTER_NAVIGATE_EVENT));
+    expect(loads).toEqual(["stranded"]);
   });
 });
