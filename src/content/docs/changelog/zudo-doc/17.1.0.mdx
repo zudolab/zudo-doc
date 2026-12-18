@@ -1,0 +1,18 @@
+---
+title: 17.1.0
+description: Release notes for 17.1.0.
+sidebar_position: 1172
+---
+
+Released: 2026-12-18
+
+### Features
+
+- New `categoryIcons` setting replaces the double chevron on selected top-level categories with artwork from `@takazudo/zudo-icons` 0.1.0, now a dependency. Set `style` to one of `fine-line`, `rounded`, `chisel`, `solid`, `duotone`, `folded`, `pixel`, `reverse`, `copper` or `prism`, and map canonical top-level category slugs to subject IDs in `bySlug`. The home category grid, MDX `<SiteTreeNav />`, and linked root rows in the desktop and mobile sidebars (including note-tray roots) share one style. The default is `false`: omitting the option, `false`, or an empty map keep the chevrons and emit no category artwork. Unassigned categories and secondary links keep their chevrons. Unknown styles, unknown subject IDs and nested slugs fail configuration validation. The build emits one shared SVG per required subject.
+- New `@takazudo/zudo-doc/category-icons` export provides `categoryIconLookup` and `projectCategoryIcons` for custom hosts. Route context exposes `resolveCategoryIcons`, and `toSidebarClientData` accepts the lookup as its third argument.
+
+### Other Changes
+
+- The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 9.2.0. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^9.2.0`, the caret of that exact pin. `@takazudo/zfb-runtime@9.2.0` requires `@takazudo/zfb` 9.2.0 exactly. `@takazudo/zdtp` stays at 0.11.2. Its optional peer stays `^0.11.0`.
+- ZFB 9.2.0 is a bug-fix release. `zfb dev` serves `public/` directory indexes, public HTML verbatim and top-level error pages at their output paths. The build applies the base prefix to resource URLs, keeps the space between inline elements when minifying, and derives heading slugs from the rendered heading text. `@takazudo/zfb-runtime` fixes client-router history and fragment navigation and activates link prefetch from the ClientRouter shim. `@takazudo/zfb-adapter-cloudflare` has no package-specific changes. The four md-wasm WASM digests change because the artifacts embed the release version. The release-contract suite checks the published manifest.
+- The optional `@modelcontextprotocol/sdk` peer for the MCP route is exactly 1.32.3. Projects that enable the MCP server update the SDK to 1.32.3.

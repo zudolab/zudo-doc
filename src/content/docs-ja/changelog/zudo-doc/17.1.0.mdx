@@ -1,0 +1,18 @@
+---
+title: 17.1.0
+description: 17.1.0のリリースノート。
+sidebar_position: 1172
+---
+
+リリース日: 2026-12-18
+
+### 機能
+
+- 新しい `categoryIcons` 設定で、選んだトップレベルカテゴリの二重山括弧を `@takazudo/zudo-icons` 0.1.0 の図版に置き換えられます。このパッケージは依存関係に加わりました。`style` には `fine-line`、`rounded`、`chisel`、`solid`、`duotone`、`folded`、`pixel`、`reverse`、`copper`、`prism` のいずれかを指定し、`bySlug` で正規のトップレベルカテゴリのスラッグをサブジェクト ID に対応付けます。ホームのカテゴリ一覧、MDX の `<SiteTreeNav />`、デスクトップとモバイルのサイドバーの最上位リンク（ノートトレイのルートを含む）で同じスタイルを使います。デフォルトは `false` です。省略した場合、`false` の場合、空のマップの場合は山括弧のままで、カテゴリの図版を出力しません。割り当てのないカテゴリとセカンダリリンクは山括弧のままです。未知のスタイル、未知のサブジェクト ID、入れ子のスラッグは設定の検証で失敗します。ビルドは必要なサブジェクトごとに共有の SVG を 1 つ出力します。
+- 新しいエクスポート `@takazudo/zudo-doc/category-icons` は、カスタムホスト向けに `categoryIconLookup` と `projectCategoryIcons` を提供します。ルートコンテキストは `resolveCategoryIcons` を公開し、`toSidebarClientData` は 3 番目の引数でこのルックアップを受け取ります。
+
+### その他の変更
+
+- ワークスペースは `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm`、`@takazudo/zfb-adapter-cloudflare` を 9.2.0 にピン留めします。`@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` のピア下限は、その正確なピンのキャレットである `^9.2.0` です。`@takazudo/zfb-runtime@9.2.0` は `@takazudo/zfb` 9.2.0 を厳密に要求します。`@takazudo/zdtp` は 0.11.2 のままです。任意ピアは `^0.11.0` のままです。
+- ZFB 9.2.0 は不具合修正のリリースです。`zfb dev` は `public/` のディレクトリインデックス、加工しない公開 HTML、トップレベルのエラーページをそれぞれの出力パスで配信します。ビルドはリソース URL にもベースプレフィックスを適用し、ミニファイ時にインライン要素間の空白を保ち、見出しのスラッグをレンダリング後の見出しテキストから導きます。`@takazudo/zfb-runtime` はクライアントルーターの履歴とフラグメントのナビゲーションを修正し、ClientRouter シムからリンクのプリフェッチを有効にします。`@takazudo/zfb-adapter-cloudflare` にパッケージ固有の変更はありません。md-wasm の 4 つの WASM 成果物はリリースバージョンを埋め込むため、ダイジェストが変わります。公開されたマニフェストは、リリース契約のテストが確認します。
+- MCP ルート用の任意ピア `@modelcontextprotocol/sdk` は厳密に 1.32.3 です。MCP サーバーを有効にしたプロジェクトは SDK を 1.32.3 に更新します。
