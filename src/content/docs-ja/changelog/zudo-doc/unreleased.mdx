@@ -4,4 +4,6 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1173
 ---
 
-現時点で未リリースの変更はありません。
+### バグ修正
+
+- 公開しているカテゴリーアイコンの型宣言が `@takazudo/zudo-icons` を import しなくなりました。アイコンの型は生成したコピーとして同梱するため、`skipLibCheck: false` でパッケージの型宣言を検査する pnpm 利用側でも `TS2307: Cannot find module '@takazudo/zudo-icons/validate'` で失敗しなくなります。実行時の検証には引き続き `@takazudo/zudo-icons` を使います。コピーがインストール済みの `@takazudo/zudo-icons` と一致することをテストで確認し、パック済みパッケージの型宣言を TypeScript 6 と 7 で検査します（[#4934](https://github.com/zudolab/zudo-doc/issues/4934)）。

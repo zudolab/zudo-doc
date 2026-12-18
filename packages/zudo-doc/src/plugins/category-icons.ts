@@ -1,4 +1,4 @@
-import type { Leaf, Selection } from "@takazudo/zudo-icons/validate";
+import type { Leaf, Selection } from "../category-icons/icon-types.js";
 import type { CategoryIcons, PreparedCategoryIcons } from "../category-icons/index.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 
