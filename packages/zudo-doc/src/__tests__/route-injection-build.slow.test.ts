@@ -142,6 +142,54 @@ function linkFixtureNodeModules(nm: string, omitPackages: string[] = []): void {
   }
 }
 
+/** Populate a packed-tarball fixture's `node_modules/@takazudo` scope dir with
+ *  every `@takazudo/*` package the build needs EXCEPT `@takazudo/zudo-doc`
+ *  itself (the caller extracts that from the tarball into `scopeDir/zudo-doc`
+ *  BEFORE calling this, so the published manifest can be read).
+ *
+ *  Same two sources and the same "root wins" order as
+ *  `linkFixtureNodeModules`, applied inside the scope:
+ *
+ *  1. every entry of the workspace-root `node_modules/@takazudo`;
+ *  2. gaps filled from **this package's** `node_modules/@takazudo`, but only
+ *     for the `@takazudo/*` names in the PUBLISHED manifest's `dependencies` —
+ *     exactly what a real `npm install @takazudo/zudo-doc` always provides.
+ *     Under pnpm's strict layout a dependency declared only by
+ *     `packages/zudo-doc/package.json` lives only here: `@takazudo/zudo-icons`
+ *     is the load-bearing case (`dist/category-icons` imports
+ *     `@takazudo/zudo-icons/validate` at config-bundle time, zudolab/zudo-doc#4920).
+ *     Optional peers and dev-only scope members (e.g. the history server) are
+ *     deliberately NOT gap-filled, so their absence stays exercised.
+ *
+ *  `omit` lists unscoped names (e.g. `"zdtp"`) left out of BOTH passes, so an
+ *  omission case keeps the package genuinely unresolvable (#4009). */
+function linkFixtureScopedPackages(scopeDir: string, omit: string[] = []): void {
+  const wsScope = join(WORKSPACE_ROOT, "node_modules/@takazudo");
+  const pkgScope = join(PKG_ROOT, "node_modules/@takazudo");
+
+  for (const entry of readdirSync(wsScope)) {
+    if (entry === "zudo-doc") continue;
+    if (omit.includes(entry)) continue;
+    symlinkSync(join(wsScope, entry), join(scopeDir, entry));
+  }
+
+  const manifest = JSON.parse(readFileSync(join(scopeDir, "zudo-doc/package.json"), "utf-8")) as {
+    dependencies?: Record<string, string>;
+  };
+  for (const name of Object.keys(manifest.dependencies ?? {})) {
+    if (!name.startsWith("@takazudo/")) continue;
+    const entry = name.slice("@takazudo/".length);
+    if (omit.includes(entry)) continue;
+    // Root already provided it — keep the root copy (see "root wins" above).
+    if (existsSync(join(scopeDir, entry))) continue;
+    const source = join(pkgScope, entry);
+    if (!existsSync(source)) {
+      throw new Error(`published dependency ${name} is not installed in ${pkgScope} or the workspace root`);
+    }
+    symlinkSync(source, join(scopeDir, entry));
+  }
+}
+
 /** Create a temporary copy of the fixture, set up node_modules + pages symlinks,
  *  and write an empty `.zfb/doc-history-meta.json` seed so zfb can resolve the
  *  `#doc-history-meta` import on the first run. Returns the temp dir path.
@@ -2792,9 +2840,9 @@ function packPackage(): string {
  *  dep, empty `pages/`, seed `.zfb/`. Returns the temp fixture dir.
  *
  *  `omitScopedPackages` lists `@takazudo/*` names (unscoped, e.g. `"zdtp"`) to
- *  leave OUT of the symlink loop. `linkFixtureNodeModules` skips the
- *  `@takazudo` scope entirely, so this loop is the single point where those
- *  packages enter the fixture — omitting one here makes it genuinely
+ *  leave OUT of the fixture. `linkFixtureNodeModules` skips the `@takazudo`
+ *  scope entirely, so `linkFixtureScopedPackages` is the single point where
+ *  those packages enter the fixture — omitting one there makes it genuinely
  *  unresolvable, which is what the optional-peer build case needs (#4009).
  *  `omitPackages` does the same for unscoped names (e.g. `"katex"`, `"diff"`)
  *  in the `linkFixtureNodeModules` loops (#4209). */
@@ -2808,22 +2856,15 @@ function setupNoSrcFixture(
   tempDirs.push(dir);
   cpSync(fixtureSrc, dir, { recursive: true });
 
-  const wsNm = join(WORKSPACE_ROOT, "node_modules");
   const nm = join(dir, "node_modules");
   mkdirSync(nm);
   // `.bin`, `.pnpm`, preact, zod, yaml, … all needed at build time.
   // yaml comes from the PACKAGE's node_modules under pnpm, not the
   // root — see linkFixtureNodeModules (#3189).
   linkFixtureNodeModules(nm, omitPackages);
-  // @takazudo: real dir; symlink every @takazudo/* EXCEPT zudo-doc (extracted
-  // from the tarball below) and anything the caller asked to omit.
+  // @takazudo: real dir.
   const scopeDir = join(nm, "@takazudo");
   mkdirSync(scopeDir);
-  for (const entry of readdirSync(join(wsNm, "@takazudo"))) {
-    if (entry === "zudo-doc") continue;
-    if (omitScopedPackages.includes(entry)) continue;
-    symlinkSync(join(wsNm, "@takazudo", entry), join(scopeDir, entry));
-  }
   // @takazudo/zudo-doc: REAL directory extracted from the tarball (npm tars
   // carry a `package/` root → --strip-components=1). This is the published file
   // set: no `src/` or `routes-src/`.
@@ -2832,6 +2873,9 @@ function setupNoSrcFixture(
   execSync(`tar -xzf "${tarballPath}" -C "${pkgDest}" --strip-components=1`, {
     stdio: "pipe",
   });
+  // Every other @takazudo/* (root first, then the published manifest's own
+  // dependencies) except anything the caller asked to omit.
+  linkFixtureScopedPackages(scopeDir, omitScopedPackages);
 
   // Empty pages/ → injected routes own the URLs.
   mkdirSync(join(dir, "pages"));
@@ -3586,16 +3630,11 @@ function setupTargetManifestFixture(
   tempDirs.push(dir);
   cpSync(TARGET_MANIFEST_FIXTURE_SRC, dir, { recursive: true });
 
-  const wsNm = join(WORKSPACE_ROOT, "node_modules");
   const nm = join(dir, "node_modules");
   mkdirSync(nm);
   linkFixtureNodeModules(nm);
   const scopeDir = join(nm, "@takazudo");
   mkdirSync(scopeDir);
-  for (const entry of readdirSync(join(wsNm, "@takazudo"))) {
-    if (entry === "zudo-doc") continue;
-    symlinkSync(join(wsNm, "@takazudo", entry), join(scopeDir, entry));
-  }
   // @takazudo/zudo-doc: REAL directory extracted from the tarball — the
   // published file set (no `src/` or `routes-src/`), same as Case S1.
   const pkgDest = join(scopeDir, "zudo-doc");
@@ -3603,6 +3642,7 @@ function setupTargetManifestFixture(
   execSync(`tar -xzf "${tarballPath}" -C "${pkgDest}" --strip-components=1`, {
     stdio: "pipe",
   });
+  linkFixtureScopedPackages(scopeDir);
 
   if (options.removeDocStub) {
     rmSync(join(dir, "pages/docs"), { recursive: true, force: true });
