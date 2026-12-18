@@ -1,0 +1,166 @@
+---
+title: Category Icons
+description: Put a Zudo Icons drawing in front of selected top-level categories in the sidebar, the home category grid and SiteTreeNav.
+sidebar_position: 3.3
+tags:
+  - customization
+---
+
+By default, each top-level category row in the navigation starts with a double chevron. The `categoryIcons` setting replaces that chevron with a drawing from [`@takazudo/zudo-icons`](https://www.npmjs.com/package/@takazudo/zudo-icons) for the categories you choose. The package is already a dependency of `@takazudo/zudo-doc`, so there is nothing else to install.
+
+This site uses it. Getting Started, Guides and Components show Rounded `rocket`, `book-open` and `components` icons in the sidebar and on the home page, while every other category keeps its chevron.
+
+## Where the icons appear
+
+One setting drives every package-owned navigation tree, and they all use the same style:
+
+- The home page category grid, including locale home pages such as `/ja`.
+- The MDX [`<SiteTreeNav />`](../components/site-tree-nav.mdx) tag.
+- Linked top-level rows in the desktop sidebar and the mobile sidebar drawer, including [note tray](./note-tray.mdx) roots.
+
+Header navigation, breadcrumbs, search results and the secondary home row from `siteTreeNavSecondary` are unchanged. Secondary links keep their chevrons.
+
+## Turn it on
+
+Add `categoryIcons` to the `zudoDoc({...})` call. Pick one `style` for the whole site, then map top-level category slugs to subject IDs in `bySlug`:
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    categoryIcons: {
+      style: "rounded",
+      bySlug: {
+        "getting-started": "rocket",
+        guides: "book-open",
+        components: "components",
+      },
+    },
+  }),
+);
+```
+
+Categories that are not in `bySlug` keep the chevron, so you can start with one or two categories and add more later.
+
+## Choose a style
+
+`style` takes one of ten drawing families: `fine-line`, `rounded`, `chisel`, `solid`, `duotone`, `folded`, `pixel`, `reverse`, `copper` or `prism`. Every family draws the same 240 subjects, so switching the style is a one-word change and `bySlug` stays as it is.
+
+The preview below shows the `rocket` subject in each family:
+
+<HtmlPreview
+  title="rocket"
+  html={`<div class="grid">
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M 8.5 16.5 V 7 L 12 2 l 3.5 5 v 9.5 z M 8.5 10 l -5 4 v 5 l 5 -2.5 m 7 -6.5 l 5 4 v 5 l -5 -2.5 M 10.5 19.5 v 2 m 3 -2 v 2 M 8.5 8 h 7" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="square" stroke-linejoin="miter"/><circle cx="12" cy="11.7" r="1.25" fill="currentColor" opacity="1"/></svg>
+    <figcaption>fine-line</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g transform="rotate(45 12 12)"><path d="M 8.1 16 v -5 C 8.1 6.3 10 3.4 12 2 c 2 1.4 3.9 4.3 3.9 9 v 5 z M 8 10 c -3.6 1.6 -4.5 4 -4.5 8 L 8 16 m 8 -6 c 3.6 1.6 4.5 4 4.5 8 L 16 16 M 10 19.4 l 2 2.4 l 2 -2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="14" cy="10" r="1.55" fill="currentColor" opacity="1"/></svg>
+    <figcaption>rounded</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 6 9 L 16 2 h 6 v 6 L 15 18 z M 14 7 l 3 3 l 2 -2 l -3 -3 z M 2 9 l 4 -4 h 3 L 5 8 z M 15 20 l 4 -5 v 4 l -4 4 z M 3 11 l 10 10 h -3 L 3 14 z M 1 23 l 2 -6 l 4 4 z"/></svg>
+    <figcaption>chisel</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 6.3 10.6 C 10 4.8 15 1.3 21.9 2.1 c 0.8 6.9 -2.7 11.9 -8.5 15.6 z M 12.9 8.9 a 2.2 2.2 0 1 0 4.4 0 a 2.2 2.2 0 1 0 -4.4 0 M 1 11 Q 3 6 7.8 6.3 L 5 10 z M 13 23 l 1 -4 l 3.7 -2.8 Q 18 21 13 23 M 2 22 Q 2.4 14 7.3 16.7 Q 10 21.6 2 22"/></svg>
+    <figcaption>solid</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g transform="rotate(45 12 12)"><path fill="currentColor" fill-rule="evenodd" opacity="0.25" d="M 8.1 16 v -5 C 8.1 6.3 10 3.4 12 2 c 2 1.4 3.9 4.3 3.9 9 v 5 z"/><path d="M 8.1 16 v -5 C 8.1 6.3 10 3.4 12 2 c 2 1.4 3.9 4.3 3.9 9 v 5 z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 8.7 9 Q 3 11 3 19 l 5.7 -2 z M 15.3 9 Q 21 11 21 19 l -5.7 -2 z"/><circle cx="12" cy="9.2" r="1.8" fill="currentColor" opacity="1"/><path d="M 12 19 v 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <figcaption>duotone</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path fill="currentColor" fill-rule="evenodd" opacity="0.5" d="M 2 11 L 23 2 L 9.5 13 z"/><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 9.5 13 L 23 2 l -8 20 z"/><path fill="currentColor" fill-rule="evenodd" opacity="0.72" d="M 9.5 13 v 8 l 3.1 -3 z"/></svg>
+    <figcaption>folded</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g transform="scale(1.5)"><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 10 1 h 5 v 1 H 10 z M 8 2 h 4 v 1 H 8 z M 14 2 h 1 v 1 H 14 z M 7 3 h 3 v 1 H 7 z M 14 3 h 1 v 1 H 14 z M 6 4 h 3 v 1 H 6 z M 11 4 h 2 v 1 H 11 z M 14 4 h 1 v 1 H 14 z M 3 5 h 5 v 1 H 3 z M 11 5 h 2 v 1 H 11 z M 14 5 h 1 v 1 H 14 z M 2 6 h 5 v 1 H 2 z M 13 6 h 2 v 1 H 13 z M 1 7 h 3 v 1 H 1 z M 5 7 h 2 v 1 H 5 z M 12 7 h 3 v 1 H 12 z M 4 8 h 4 v 1 H 4 z M 11 8 h 3 v 1 H 11 z M 2 9 h 2 v 1 H 2 z M 6 9 h 3 v 1 H 6 z M 10 9 h 3 v 1 H 10 z M 1 10 h 1 v 1 H 1 z M 3 10 h 1 v 1 H 3 z M 7 10 h 5 v 1 H 7 z M 3 11 h 1 v 1 H 3 z M 8 11 h 4 v 1 H 8 z M 1 12 h 2 v 1 H 1 z M 5 12 h 3 v 1 H 5 z M 10 12 h 1 v 1 H 10 z M 1 13 h 1 v 1 H 1 z M 4 13 h 1 v 1 H 4 z M 9 13 h 2 v 1 H 9 z M 3 14 h 1 v 1 H 3 z M 8 14 h 2 v 1 H 8 z"/></g></svg>
+    <figcaption>pixel</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 6 1.5 h 12 q 4.5 0 4.5 4.5 v 12 q 0 4.5 -4.5 4.5 H 6 q -4.5 0 -4.5 -4.5 V 6 q 0 -4.5 4.5 -4.5 z M 6 11 Q 8 8 11 8 q 4 -3.5 8 -3 q -0.1 5 -3.2 8 q -0.2 3.5 -3.1 5.7 l -1 -3.7 l -2.6 -2.6 z M 13 9.5 a 1.4 1.4 0 1 0 2.8 0 a 1.4 1.4 0 1 0 -2.8 0 M 5 19 q 0.7 -6.3 3.5 -3.5 Q 11.3 18.3 5 19 Z"/></svg>
+    <figcaption>reverse</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g transform="rotate(45 12 12)"><path d="M 8.1 16 v -5 C 8.1 6.3 10 3.4 12 2 c 2 1.4 3.9 4.3 3.9 9 v 5 z" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 7.2 9.4 Q 3.1 12 3.3 19 l 3.9 -2 Z M 16.8 9.4 q 4.1 2.6 3.9 9.6 l -3.9 -2 Z"/><circle cx="12" cy="9.5" r="1.85" fill="currentColor" opacity="1"/><path d="M 12 19 v 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <figcaption>copper</figcaption>
+  </figure>
+  <figure>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><g transform="translate(1 1) scale(0.91666667)"><g transform="rotate(45 12 12)"><path fill="currentColor" fill-rule="evenodd" opacity="0.55" d="M 7 9 Q 2 12 3 20 l 6 -3 h 6 l 6 3 q 1 -8 -4 -11 Z"/><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 7.5 16 V 9.5 Q 7.5 4 12 1 q 4.5 3 4.5 8.5 V 16 z m 2.5 -7 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0"/><path fill="currentColor" fill-rule="evenodd" opacity="1" d="M 9.5 18.5 q 0 3 2.5 4.5 q 2.5 -1.5 2.5 -4.5 z"/></g></g></svg>
+    <figcaption>prism</figcaption>
+  </figure>
+</div>`}
+  css={`.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 1rem; font-family: system-ui, sans-serif; }
+figure { margin: 0; display: grid; justify-items: center; gap: 0.5rem; }
+svg { width: 2.5rem; height: 2.5rem; }
+figcaption { font-size: 0.875rem; }`}
+/>
+
+In the navigation, the icon is drawn in the link's text color and follows hover, the active page and the color scheme like the label does. The category's expand and collapse button is a separate control and is not affected.
+
+## Choose subject IDs
+
+A value in `bySlug` must be a subject ID from the package, such as `rocket` or `book-open`. Pick by the subject, not by a display label: the ID stays the same when you change the style or the site language.
+
+To look IDs up from code, the package exports the full list with English and Japanese labels and search aliases:
+
+```js
+import { subjects } from "@takazudo/zudo-icons/metadata";
+import { isDrawable } from "@takazudo/zudo-icons/validate";
+
+subjects.filter(subject => subject.category === "learning").map(subject => subject.id);
+isDrawable("book-open"); // true
+```
+
+<Details title="All subject IDs in @takazudo/zudo-icons 0.1.0">
+
+- `actions`: `check`, `clipboard`, `close`, `copy`, `download`, `minus`, `move`, `plus`, `redo`, `refresh`, `replace`, `save`, `trash`, `undo`, `upload`
+- `collaboration`: `bell`, `briefcase`, `building`, `comments`, `contact`, `globe`, `handshake`, `heart`, `languages`, `mail`, `message`, `send`, `share`, `team`, `user`, `user-plus`
+- `design`: `align-center`, `align-left`, `align-right`, `bezier`, `boolean-union`, `brush`, `canvas`, `components`, `crop`, `distribute`, `eyedropper`, `frame`, `layers`, `palette`, `ruler`, `shapes`
+- `directions`: `arrow-down`, `arrow-left`, `arrow-right`, `arrow-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `chevrons-left`, `chevrons-right`, `cursor`, `grip`, `more`, `zoom-in`, `zoom-out`
+- `engineering`: `bot`, `braces`, `brain`, `bug`, `circuit`, `git-branch`, `git-compare`, `git-merge`, `git-pull-request`, `hammer`, `package`, `puzzle`, `sparkles`, `terminal`, `test-tube`, `wrench`
+- `everyday`: `box`, `cart`, `credit-card`, `leaf`, `map-pin`, `monitor`, `moon`, `phone`, `printer`, `receipt`, `smartphone`, `store`, `sun`, `truck`, `wallet`
+- `graphics`: `camera`, `circle`, `cube`, `flip`, `gallery`, `gradient`, `hexagon`, `image`, `line`, `mask`, `noise`, `pattern`, `repeat`, `rotate`, `square`, `transparency`, `triangle`, `waves`
+- `infrastructure`: `activity`, `cloud`, `cloud-download`, `cloud-upload`, `database`, `drive`, `key`, `lock`, `login`, `logout`, `network`, `plug`, `server`, `shield`, `wifi`
+- `learning`: `accessibility`, `alert`, `badge`, `ban`, `book`, `error`, `file-signature`, `flask`, `graduation-cap`, `hourglass`, `info`, `life-ring`, `lightbulb`, `question`, `scale`, `success`
+- `media`: `audio`, `cable`, `headphones`, `knob`, `microphone`, `mixer`, `music`, `mute`, `pause`, `play`, `sequencer`, `stop`, `synth`, `video`, `volume`
+- `navigation`: `bookmark`, `clock`, `compass`, `external-link`, `filter`, `home`, `link`, `map`, `menu`, `pin`, `search`, `sort`, `star`, `tag`, `tree`
+- `onboarding`: `rocket`
+- `planning`: `calculator`, `calendar`, `calendar-range`, `chart-bar`, `chart-line`, `chart-pie`, `clipboard-list`, `flag`, `kanban`, `list-checks`, `presentation`, `route`, `sheet`, `sitemap`, `target`, `timer`, `workflow`
+- `publishing`: `archive`, `book-open`, `dictionary`, `file-text`, `folder`, `folder-open`, `folder-tree`, `history`, `inbox`, `library`, `megaphone`, `newspaper`, `notebook`, `paperclip`, `rss`, `sticky-note`, `template`, `toc`
+- `workspace`: `columns`, `command`, `dashboard`, `eye`, `eye-off`, `fullscreen`, `grid`, `keyboard`, `mind-map`, `panel-left`, `panel-right`, `rows`, `settings`, `sliders`, `tabs`, `window`
+- `writing`: `bold`, `code`, `code-block`, `heading`, `italic`, `list`, `list-ordered`, `markdown`, `paragraph`, `pen`, `quote`, `spell-check`, `table`, `type`, `underline`, `wrap-text`
+
+</Details>
+
+## Which slug to use
+
+A key in `bySlug` is the canonical slug of a top-level category, which is its directory name under the docs directory. Some details:
+
+- Use the slug from the content tree, before any sidebar grouping or relabeling. `guides` still matches when its label is translated or when an [editorial umbrella](./editorial-navigation.mdx) shows it under Learn.
+- Only top-level categories can have an icon. A nested path such as `guides/install` fails configuration validation.
+- A top-level page without children never gets an icon. A nested category that a sidebar filter promotes to the top level doesn't get one either.
+- If a locale or a [version](./versioning.mdx) uses a different slug for the same category, add that slug as another key. A slug that doesn't exist in the current locale or version has no effect.
+
+## Validation and output
+
+The build checks the setting when the config loads. An unknown `style`, an unknown subject ID or a nested slug stops the build with a configuration error, so typos don't fail silently.
+
+The build writes one shared SVG file for each subject that is actually used, under `/_zd/category-icons/<style>/<id>.svg`, and every navigation tree on the page refers to it. The icons are decorative: they are hidden from assistive technology, and the category label stays the accessible name of the link.
+
+## Turn it off
+
+The default is `false`. Leaving the option out, setting it to `false` or passing an empty `bySlug` all keep the chevrons and emit no icon files:
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    categoryIcons: false,
+  }),
+);
+```
+
+## Custom hosts
+
+If you replace the package-owned chrome, the `@takazudo/zudo-doc/category-icons` export provides `categoryIconLookup` and `projectCategoryIcons`, and the route context exposes `resolveCategoryIcons`. The steps are listed under [`categoryIcons` in the Configuration guide](./configuration.mdx#home-page-categoryicons).
