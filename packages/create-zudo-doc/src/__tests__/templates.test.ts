@@ -141,6 +141,11 @@ describe("starter content builders", () => {
     expect(escapeMdxText("my_docs <x> {y}")).toBe("my\\_docs \\<x\\> \\{y\\}");
     const [page] = buildStarterDocs("minimal", "en", { ...ctx, siteName: "A_b" });
     expect(page!.content).toContain("Welcome to A\\_b.");
+    // Frontmatter is YAML, not MDX: the raw name goes in a quoted scalar.
+    expect(page!.content).toContain('description: "The first page of A_b."');
+    const intro = buildStarterDocs("standard", "ja", { ...ctx, siteName: "A_b" })
+      .find((d) => d.path === "getting-started/introduction.mdx")!.content;
+    expect(intro).toContain('description: "A_b に含まれるものと、コンテンツの置き場所。"');
   });
 
   it("adapts commands to the package manager", () => {

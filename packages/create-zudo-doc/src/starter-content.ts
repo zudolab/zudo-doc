@@ -30,6 +30,16 @@ export function starterLang(locale: string): StarterLang {
   return locale === "ja" ? "ja" : "en";
 }
 
+/** Context handed to the builders: `siteName` is MDX-escaped for prose. */
+interface SafeContext extends StarterContentContext {
+  rawSiteName: string;
+}
+
+/** A double-quoted YAML scalar; JSON string syntax is valid YAML. */
+function yamlString(value: string): string {
+  return JSON.stringify(value);
+}
+
 /** Escape characters that Markdown or MDX would interpret in inline prose. */
 export function escapeMdxText(text: string): string {
   return text.replace(/[\\`*_{}[\]()<>#+!|~]/g, (char) => `\\${char}`);
@@ -48,7 +58,11 @@ export function buildStarterDocs(
   contentDir: string = PRIMARY_CONTENT_DIR,
 ): StarterDoc[] {
   const lang = starterLang(locale);
-  const safe = { ...ctx, siteName: escapeMdxText(ctx.siteName) };
+  const safe: SafeContext = {
+    ...ctx,
+    siteName: escapeMdxText(ctx.siteName),
+    rawSiteName: ctx.siteName,
+  };
   const docs =
     selection === "legacy"
       ? legacyDocs(lang, safe)
@@ -78,7 +92,7 @@ export const STANDARD_SITE_DESCRIPTION: Record<StarterLang, string> = {
 // Legacy (omitted template)
 // ---------------------------------------------------------------------------
 
-function legacyDocs(lang: StarterLang, ctx: StarterContentContext): StarterDoc[] {
+function legacyDocs(lang: StarterLang, ctx: SafeContext): StarterDoc[] {
   const { siteName } = ctx;
   if (lang === "ja") {
     return [
@@ -216,7 +230,7 @@ Open [http://localhost:4321](http://localhost:4321) to view your docs.
 // Minimal
 // ---------------------------------------------------------------------------
 
-function minimalDocs(lang: StarterLang, ctx: StarterContentContext): StarterDoc[] {
+function minimalDocs(lang: StarterLang, ctx: SafeContext): StarterDoc[] {
   const { siteName } = ctx;
   const sample = `\`\`\`mdx title="src/content/docs/getting-started/first-page.mdx"
 ---
@@ -232,7 +246,7 @@ Hello, world!
         path: "getting-started/index.mdx",
         content: `---
 title: はじめに
-description: ${siteName} の最初のページです。
+description: ${yamlString(`${ctx.rawSiteName} の最初のページです。`)}
 sidebar_position: 1
 ---
 
@@ -260,7 +274,7 @@ ${sample}
       path: "getting-started/index.mdx",
       content: `---
 title: Getting Started
-description: The first page of ${siteName}.
+description: ${yamlString(`The first page of ${ctx.rawSiteName}.`)}
 sidebar_position: 1
 ---
 
@@ -392,11 +406,11 @@ const CONFIG_REFERENCE_URL = "https://zudo-doc.zudolab.dev/docs/guides/configura
 const CATEGORY_ICONS_URL = "https://zudo-doc.zudolab.dev/docs/guides/category-icons/";
 const ICON_STYLES = "`fine-line`, `rounded`, `chisel`, `solid`, `duotone`, `folded`, `pixel`, `reverse`, `copper`, `prism`";
 
-function standardDocs(lang: StarterLang, ctx: StarterContentContext): StarterDoc[] {
+function standardDocs(lang: StarterLang, ctx: SafeContext): StarterDoc[] {
   return lang === "ja" ? standardDocsJa(ctx) : standardDocsEn(ctx);
 }
 
-function standardDocsEn(ctx: StarterContentContext): StarterDoc[] {
+function standardDocsEn(ctx: SafeContext): StarterDoc[] {
   const { siteName, packageManager: pm, search } = ctx;
   const run = (script: string) => pmRunCommand(pm, script);
   return [
@@ -417,7 +431,7 @@ New here? Start with the introduction, then run the site locally and make your f
       path: "getting-started/introduction.mdx",
       content: `---
 title: Introduction
-description: What ${siteName} includes and where its content lives.
+description: ${yamlString(`What ${ctx.rawSiteName} includes and where its content lives.`)}
 sidebar_position: 1
 ---
 
@@ -617,7 +631,7 @@ Set \`siteName\`. It appears in the header and in page titles.
 
 ## Example
 
-${CONFIG_SAMPLE(ctx.siteName.replace(/\\(.)/g, "$1"))}
+${CONFIG_SAMPLE(ctx.rawSiteName)}
 
 See the [configuration reference](${CONFIG_REFERENCE_URL}) and the [Category Icons guide](${CATEGORY_ICONS_URL}) for every option.
 `,
@@ -682,7 +696,7 @@ The \`default\` prop selects the tab that is shown first.
   ];
 }
 
-function standardDocsJa(ctx: StarterContentContext): StarterDoc[] {
+function standardDocsJa(ctx: SafeContext): StarterDoc[] {
   const { siteName, packageManager: pm, search } = ctx;
   const run = (script: string) => pmRunCommand(pm, script);
   return [
@@ -703,7 +717,7 @@ sidebar_position: 1
       path: "getting-started/introduction.mdx",
       content: `---
 title: 概要
-description: ${siteName} に含まれるものと、コンテンツの置き場所。
+description: ${yamlString(`${ctx.rawSiteName} に含まれるものと、コンテンツの置き場所。`)}
 sidebar_position: 1
 ---
 
@@ -903,7 +917,7 @@ sidebar_position: 3
 
 ## 設定例
 
-${CONFIG_SAMPLE(ctx.siteName.replace(/\\(.)/g, "$1"))}
+${CONFIG_SAMPLE(ctx.rawSiteName)}
 
 すべてのオプションは[設定リファレンス](https://zudo-doc.zudolab.dev/ja/docs/guides/configuration/)と[カテゴリーアイコンのガイド](https://zudo-doc.zudolab.dev/ja/docs/guides/category-icons/)を参照してください。
 `,
