@@ -63,14 +63,14 @@ describe("renderAutoLogoStandaloneSvg", () => {
   });
 
   it("applies the swapped roles for every glyph, not just the default seed", () => {
-    // one seed per distinct glyph, so all 8 glyph shape sets are exercised
+    // one seed per distinct subject, so all 16 glyph trees are exercised
     const seen = new Map<string, string>();
-    for (let i = 0; i < 200 && seen.size < 8; i++) {
+    for (let i = 0; i < 200 && seen.size < 16; i++) {
       const seed = `seed-${i}`;
       const glyph = pickGlyphName(seed);
       if (!seen.has(glyph)) seen.set(glyph, seed);
     }
-    expect(seen.size, "probe pool should cover all 8 glyphs").toBe(8);
+    expect(seen.size, "probe pool should cover all 16 subjects").toBe(16);
 
     for (const [glyph, seed] of seen) {
       const mask = maskContentOf(renderAutoLogoStandaloneSvg(seed));

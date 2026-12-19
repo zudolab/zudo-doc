@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { renderAutoLogoIconSvg, ICON_BG, ICON_INK } from "../icon.js";
-import { GLYPH_SHAPES, pickGlyphName, type ShapePrimitive } from "../shapes.js";
+import { pickGlyphName, type ShapePrimitive } from "../shapes.js";
+import { buildGlyphGroup } from "../glyph-geometry.js";
 import { SQUARE_SIZE, SQUARE_DISC_R, SQUARE_PLATE_SHAPES } from "../shapes-square.js";
 
 // Renderer-level checks for the direct-paint square icon (#3286). Unlike the
@@ -33,12 +34,14 @@ describe("renderAutoLogoIconSvg", () => {
     expect(svg).toContain(`viewBox="0 0 ${SQUARE_SIZE} ${SQUARE_SIZE}"`);
   });
 
-  it("is direct paint — no mask, no CSS tokens, no transparency", () => {
-    const svg = renderAutoLogoIconSvg("zudo-doc");
+  it.each(["zudo-doc", "📚 Docs"])("is direct paint — no mask, no CSS tokens, no transparency (%s)", (seed) => {
+    const svg = renderAutoLogoIconSvg(seed);
     expect(svg).not.toContain("<mask");
     expect(svg).not.toContain("var(");
     expect(svg).not.toContain("currentColor");
-    expect(svg).not.toContain("opacity");
+    // rocket's dot carries opacity="1" from the source leaf; anything lower
+    // would make the favicon partially transparent
+    for (const m of svg.matchAll(/opacity="([^"]*)"/g)) expect(Number(m[1])).toBe(1);
   });
 
   it("paints every fill/stroke with one of the two concrete palette hexes (or none)", () => {
@@ -80,30 +83,31 @@ describe("renderAutoLogoIconSvg", () => {
 
   it("tag counts match the square shape data exactly (per element type)", () => {
     const seed = "zudo-doc";
-    const glyphShapes = GLYPH_SHAPES[pickGlyphName(seed)]!;
-    const allShapes: ShapePrimitive[] = [
+    const flatten = (shapes: ShapePrimitive[]): ShapePrimitive[] =>
+      shapes.flatMap((s) => [s, ...flatten(s.children ?? [])]);
+    const allShapes = flatten([
       SQUARE_PLATE_SHAPES.plate,
       SQUARE_PLATE_SHAPES.innerFrame,
       ...SQUARE_PLATE_SHAPES.rays,
       SQUARE_PLATE_SHAPES.disc,
-      ...glyphShapes,
-    ];
+      buildGlyphGroup(pickGlyphName(seed), SQUARE_PLATE_SHAPES.glyphTransform),
+    ]);
     const svg = renderAutoLogoIconSvg(seed);
-    for (const el of ["path", "line", "circle", "rect"] as const) {
+    for (const el of ["g", "path", "line", "circle", "rect"] as const) {
       const expected = allShapes.filter((s) => s.el === el).length;
       expect(svg.match(new RegExp(`<${el}[ />]`, "g"))?.length ?? 0, `<${el}> count`).toBe(expected);
     }
   });
 
-  it("knocks the glyph out of the disc in the plate color, for every one of the 8 glyphs", () => {
-    // one seed per distinct glyph, so all 8 glyph shape sets are exercised
+  it("knocks the glyph out of the disc in the plate color, for every one of the 16 subjects", () => {
+    // one seed per distinct subject, so all 16 glyph trees are exercised
     const seen = new Map<string, string>();
-    for (let i = 0; i < 200 && seen.size < 8; i++) {
+    for (let i = 0; i < 200 && seen.size < 16; i++) {
       const seed = `seed-${i}`;
       const glyph = pickGlyphName(seed);
       if (!seen.has(glyph)) seen.set(glyph, seed);
     }
-    expect(seen.size, "probe pool should cover all 8 glyphs").toBe(8);
+    expect(seen.size, "probe pool should cover all 16 subjects").toBe(16);
 
     for (const [glyph, seed] of seen) {
       const svg = renderAutoLogoIconSvg(seed);
@@ -121,8 +125,8 @@ describe("renderAutoLogoIconSvg", () => {
     for (const seed of ["zudo-doc", "acme-docs", "hyperfab", "notes-garden"]) {
       expect(renderAutoLogoIconSvg(seed)).toContain(`data-auto-logo="${pickGlyphName(seed)}"`);
     }
-    // this repo's own seed (epic #3285): zudo-doc -> bookmark
-    expect(pickGlyphName("zudo-doc")).toBe("bookmark");
+    // this repo's own seed (epic #3285): zudo-doc -> layers (#4958)
+    expect(pickGlyphName("zudo-doc")).toBe("layers");
   });
 
   it("different seeds selecting different glyphs produce different output", () => {

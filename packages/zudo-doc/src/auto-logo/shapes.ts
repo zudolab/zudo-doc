@@ -1,9 +1,10 @@
-// auto-logo/shapes.ts — shared glyph + plate shape data for the AutoLogo
-// Preact component (index.tsx) and the dependency-free standalone SVG
-// string builders (standalone.ts, and the square icon path via
-// shapes-square.ts + icon.ts). Plain data only — no JSX, no preact — so
+// auto-logo/shapes.ts — shared plate shape data and the ShapePrimitive tree
+// for the AutoLogo component (index.tsx) and the dependency-free standalone
+// SVG string builders (standalone.ts, and the square icon path via
+// shapes-square.ts + icon.ts). Plain data only — no JSX, no zudo-react — so
 // every consumer renders the exact same geometry from a single source and
-// cannot drift (issue #3048).
+// cannot drift (issue #3048). Glyph geometry comes from Zudo Icons
+// (glyphs.ts) and is converted by glyph-geometry.ts (issue #4958).
 //
 // Color contract: colors are carried as the same two string tokens the JSX
 // component always used — "currentColor" for ink (frame, rays, disc) and
@@ -17,10 +18,12 @@
 // `var(`/`currentColor` can reach an ejected or icon file, since only these
 // two tokens are ever used as color values here).
 
-/** One SVG primitive as plain data: element name + its attributes. */
+/** One SVG primitive as plain data: element name, attributes and, for a
+ *  `g`, its ordered children. */
 export interface ShapePrimitive {
-  el: "path" | "line" | "circle" | "rect";
+  el: "g" | "path" | "line" | "circle" | "rect";
   attrs: Record<string, string | number>;
+  children?: ShapePrimitive[];
 }
 
 // Plate geometry (viewBox units). 200:105 matches the hero slot's
@@ -33,10 +36,22 @@ export const CY = H / 2;
 export const DISC_R = 34;
 
 /** Ink color token — the element's own color (see the color contract above). */
-const INK = "currentColor";
+export const INK = "currentColor";
 
 /** Knockout color token — page background (see the color contract above). */
-const KO = "var(--color-bg)";
+export const KO = "var(--color-bg)";
+
+/** Side length of the Zudo Icons source viewBox (`0 0 24 24`). */
+export const GLYPH_VIEWBOX_SIZE = 24;
+
+/**
+ * Glyph optical size: the 24×24 source box spans this fraction of the disc
+ * diameter. At 0.66 the farthest painted point of any of the 16 subjects
+ * (terminal's window corner, 14.7 source units from the box center,
+ * stroke included) lands at ~0.81 of the disc radius, and the box corners
+ * themselves at ~0.93 — so no glyph touches the disc edge.
+ */
+export const GLYPH_SCALE_FACTOR = 0.66;
 
 /** Inputs for {@link buildPlateShapes}. */
 export interface PlateParams {
@@ -59,10 +74,10 @@ export interface PlateShapes {
   rays: ShapePrimitive[];
   /** Centered ink disc — the glyph is knocked back out of it. */
   disc: ShapePrimitive;
-  /** Scale that fits a glyph's 100×100 box onto the disc
-   *  (slight overscan reads better). */
+  /** Uniform scale that maps the 24×24 glyph box onto
+   *  `GLYPH_SCALE_FACTOR` of the disc diameter. */
   glyphScale: number;
-  /** Transform that centers the scaled glyph box on the disc. */
+  /** Transform that centers the scaled 24×24 glyph box on the disc. */
   glyphTransform: string;
 }
 
@@ -118,8 +133,9 @@ export function buildPlateShapes({ w, h, inset, discR }: PlateParams): PlateShap
     attrs: { cx, cy, r: discR, fill: INK },
   };
 
-  const glyphScale = ((discR * 2) / 100) * 1.05;
-  const glyphTransform = `translate(${cx - 50 * glyphScale}, ${cy - 50 * glyphScale}) scale(${glyphScale})`;
+  const glyphScale = (discR * 2 * GLYPH_SCALE_FACTOR) / GLYPH_VIEWBOX_SIZE;
+  const half = (GLYPH_VIEWBOX_SIZE / 2) * glyphScale;
+  const glyphTransform = `translate(${cx - half}, ${cy - half}) scale(${glyphScale})`;
 
   return { plate, innerFrame, rays, disc, glyphScale, glyphTransform };
 }
@@ -133,137 +149,4 @@ export const DISC_SHAPE: ShapePrimitive = RECT_PLATE_SHAPES.disc;
 export const GLYPH_SCALE = RECT_PLATE_SHAPES.glyphScale;
 export const GLYPH_TRANSFORM = RECT_PLATE_SHAPES.glyphTransform;
 
-/** Line-art glyphs drawn in a 100×100 box centered at (50,50), as plain
- *  shape data. Every painted `fill`/`stroke` here is the knockout token, so
- *  the glyph reads as a hole punched through the ink disc it sits on.
- *  The original JSX wrapped each glyph (and some repeated groups) in a `<g>`
- *  that carried no attributes of its own — only React `key`s for list
- *  rendering — so flattening into a single primitive array per glyph loses
- *  no visual information. */
-export const GLYPH_SHAPES: Record<string, ShapePrimitive[]> = {
-  book: [
-    {
-      el: "path",
-      attrs: {
-        d: "M50 30 C42 24, 30 23, 22 26 L22 68 C30 65, 42 66, 50 72 C58 66, 70 65, 78 68 L78 26 C70 23, 58 24, 50 30 Z",
-        fill: "none",
-        stroke: KO,
-        "stroke-width": 6,
-        "stroke-linejoin": "round",
-      },
-    },
-    { el: "line", attrs: { x1: 50, y1: 30, x2: 50, y2: 72, stroke: KO, "stroke-width": 5 } },
-    ...[0, 1, 2].flatMap(
-      (i): ShapePrimitive[] => [
-        {
-          el: "line",
-          attrs: {
-            x1: 29,
-            y1: 38 + i * 10,
-            x2: 43,
-            y2: 40 + i * 10,
-            stroke: KO,
-            "stroke-width": 4,
-            "stroke-linecap": "round",
-          },
-        },
-        {
-          el: "line",
-          attrs: {
-            x1: 57,
-            y1: 40 + i * 10,
-            x2: 71,
-            y2: 38 + i * 10,
-            stroke: KO,
-            "stroke-width": 4,
-            "stroke-linecap": "round",
-          },
-        },
-      ],
-    ),
-  ],
-  doc: [
-    {
-      el: "path",
-      attrs: { d: "M32 22 L60 22 L70 32 L70 78 L32 78 Z", fill: "none", stroke: KO, "stroke-width": 6, "stroke-linejoin": "round" },
-    },
-    {
-      el: "path",
-      attrs: { d: "M60 22 L60 32 L70 32", fill: "none", stroke: KO, "stroke-width": 5, "stroke-linejoin": "round" },
-    },
-    ...[0, 1, 2].map(
-      (i): ShapePrimitive => ({
-        el: "line",
-        attrs: { x1: 40, y1: 44 + i * 11, x2: 62, y2: 44 + i * 11, stroke: KO, "stroke-width": 4, "stroke-linecap": "round" },
-      }),
-    ),
-  ],
-  bookmark: [
-    {
-      el: "path",
-      attrs: { d: "M34 22 L66 22 L66 78 L50 64 L34 78 Z", fill: "none", stroke: KO, "stroke-width": 6, "stroke-linejoin": "round" },
-    },
-    { el: "line", attrs: { x1: 42, y1: 36, x2: 58, y2: 36, stroke: KO, "stroke-width": 4, "stroke-linecap": "round" } },
-  ],
-  compass: [
-    { el: "circle", attrs: { cx: 50, cy: 50, r: 26, fill: "none", stroke: KO, "stroke-width": 6 } },
-    { el: "path", attrs: { d: "M60 40 L54 56 L40 60 L46 44 Z", fill: KO } },
-  ],
-  terminal: [
-    { el: "rect", attrs: { x: 24, y: 30, width: 52, height: 40, rx: 5, fill: "none", stroke: KO, "stroke-width": 6 } },
-    {
-      el: "path",
-      attrs: { d: "M33 42 L41 50 L33 58", fill: "none", stroke: KO, "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" },
-    },
-    { el: "line", attrs: { x1: 47, y1: 58, x2: 60, y2: 58, stroke: KO, "stroke-width": 5, "stroke-linecap": "round" } },
-  ],
-  bulb: [
-    {
-      el: "path",
-      attrs: {
-        d: "M50 22 C37 22, 30 32, 30 41 C30 49, 35 53, 39 58 L39 64 L61 64 L61 58 C65 53, 70 49, 70 41 C70 32, 63 22, 50 22 Z",
-        fill: "none",
-        stroke: KO,
-        "stroke-width": 6,
-        "stroke-linejoin": "round",
-      },
-    },
-    { el: "line", attrs: { x1: 42, y1: 71, x2: 58, y2: 71, stroke: KO, "stroke-width": 5, "stroke-linecap": "round" } },
-    { el: "line", attrs: { x1: 45, y1: 78, x2: 55, y2: 78, stroke: KO, "stroke-width": 5, "stroke-linecap": "round" } },
-  ],
-  chat: [
-    {
-      el: "path",
-      attrs: { d: "M26 28 L74 28 L74 62 L48 62 L36 74 L36 62 L26 62 Z", fill: "none", stroke: KO, "stroke-width": 6, "stroke-linejoin": "round" },
-    },
-    ...[0, 1, 2].map((i): ShapePrimitive => ({ el: "circle", attrs: { cx: 38 + i * 12, cy: 45, r: 3, fill: KO } })),
-  ],
-  layers: [
-    { el: "path", attrs: { d: "M50 22 L78 36 L50 50 L22 36 Z", fill: "none", stroke: KO, "stroke-width": 6, "stroke-linejoin": "round" } },
-    {
-      el: "path",
-      attrs: { d: "M25 47 L50 60 L75 47", fill: "none", stroke: KO, "stroke-width": 6, "stroke-linecap": "round", "stroke-linejoin": "round" },
-    },
-    {
-      el: "path",
-      attrs: { d: "M25 58 L50 71 L75 58", fill: "none", stroke: KO, "stroke-width": 6, "stroke-linecap": "round", "stroke-linejoin": "round" },
-    },
-  ],
-};
-
-export const GLYPH_NAMES = Object.keys(GLYPH_SHAPES);
-
-/** FNV-1a 32-bit hash — the deterministic seed source. */
-function hashString(str: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-/** Deterministic glyph name for a seed. */
-export function pickGlyphName(seed: string): string {
-  return GLYPH_NAMES[hashString(seed) % GLYPH_NAMES.length]!;
-}
+export { GLYPH_NAMES, pickGlyphName, type GlyphName } from "./glyphs.js";
