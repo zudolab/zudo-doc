@@ -80,20 +80,19 @@ export function createSidebarWithDefaults<S extends Settings = Settings>(
       currentPath = "",
     } = props;
 
-    const rootMenuItems = buildRootMenuItems(lang, currentVersion);
-
     const backToMenuLabel = navSection ? t("nav.backToMenu", lang) : undefined;
 
     // emptyWhenUnsectioned=false: the desktop sidebar falls back to the FULL
     // tree for pages whose slug matches no headerNav categoryMatch (legacy
     // behavior) — only the header's mobile drawer collapses to root menu.
     const { nodes, navigation, categoryIcons } = buildSidebarContext(lang, navSection, currentVersion, false);
+    const rootMenuItems = buildRootMenuItems(lang, currentVersion, categoryIcons);
 
     const localeLinks = buildLocaleLinksForNav(currentPath, lang, localeCount);
     const themeDefaultMode = getThemeDefaultMode();
 
     const treeProps = normalizeIslandData({
-      ...toSidebarClientData(nodes, navigation, categoryIcons),
+      ...toSidebarClientData(nodes, navigation, categoryIcons, rootMenuItems),
       ...(currentSlug !== undefined ? { currentSlug } : {}),
       rootMenuItems,
       ...(backToMenuLabel !== undefined ? { backToMenuLabel } : {}),

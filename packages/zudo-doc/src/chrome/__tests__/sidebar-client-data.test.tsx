@@ -134,4 +134,18 @@ describe("mobile drawer root menu category icons (#4949)", () => {
     expect(html).not.toContain("data-zd-category");
     expect(html).not.toContain("categorySlug");
   });
+
+  it("gives the desktop sidebar's root menu the same mapped icons and lookup", () => {
+    const desktop = (icons: boolean) => decode(renderSsr(createSidebarWithDefaults(makeFakeChromeContext({
+      settings: { headerNav }, ...(icons ? { overrides: { resolveCategoryIcons } as never } : {}),
+    }))({})));
+    const on = desktop(true);
+    expect(on.rootMenuItems.map((item: { categorySlug?: string }) => item.categorySlug))
+      .toEqual(["getting-started", undefined, undefined]);
+    expect(on.categoryIcons.bySlug).toMatchObject({ "getting-started": "rocket" });
+    expect(on.categoryIcons.bySlug).not.toHaveProperty("extra");
+    const off = desktop(false);
+    expect(off).not.toHaveProperty("categoryIcons");
+    expect(JSON.stringify(off.rootMenuItems)).not.toContain("categorySlug");
+  });
 });
