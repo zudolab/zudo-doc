@@ -102,6 +102,33 @@ describe("PresetGenerator island", () => {
     expect(json().features).not.toContain("search");
   });
 
+  it("starts on Standard and applies each template's feature defaults to the checkboxes and output", async () => {
+    const root = await mount("mount");
+    const featureBox = (text: string) => [...root.querySelectorAll<HTMLLabelElement>("label")].find((node) => node.textContent?.includes(text) && node.querySelector('input[type="checkbox"]'))!.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(select(root, "Starter template").value).toBe("standard");
+    expect(featureBox("Full-text search").checked).toBe(true);
+    const standard = await generate(root);
+    expect(standard.json()).toMatchObject({ template: "standard" });
+    standard.dialog.querySelector<HTMLButtonElement>("button:last-child")!.click(); await flushAll();
+
+    await change(select(root, "Starter template"), "minimal");
+    expect(featureBox("Full-text search").checked).toBe(false);
+    expect(featureBox("Document history").checked).toBe(false);
+    await change(featureBox("Full-text search"), true);
+    const minimal = await generate(root);
+    expect(minimal.json()).toMatchObject({ template: "minimal", features: ["search"] });
+    await change(minimal.dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')!, true);
+    expect(minimal.dialog.querySelector("code")?.textContent).toContain("--template minimal --color-scheme-mode");
+    minimal.dialog.querySelector<HTMLButtonElement>("button:last-child")!.click(); await flushAll();
+
+    await change(select(root, "Starter template"), "icon-navs");
+    expect(featureBox("Full-text search").checked).toBe(true);
+    expect(featureBox("Document history").checked).toBe(true);
+    const iconNavs = await generate(root);
+    expect(iconNavs.json()).toMatchObject({ template: "icon-navs" });
+    expect(iconNavs.json().features).toContain("docHistory");
+  });
+
   it("ignores clipboard completion after modal disposal", async () => {
     let resolveCopy!: () => void;
     const writeText = vi.fn(() => new Promise<void>((resolve) => { resolveCopy = resolve; }));

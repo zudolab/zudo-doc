@@ -308,6 +308,63 @@ export const FEATURES = [
   { value: "noindex", label: "Avoid robots indexing", cliFlag: "noindex", default: false, docPath: "/docs/guides/avoid-robots-indexing/" },
 ] as const;
 
+/** Mirrors TEMPLATE_IDS in packages/create-zudo-doc/src/templates.ts (wizard order). */
+export const TEMPLATE_IDS = ["minimal", "standard", "icon-navs"] as const;
+
+export type TemplateId = (typeof TEMPLATE_IDS)[number];
+
+export interface StarterTemplateOption {
+  id: TemplateId;
+  label: string;
+  hint: string;
+  recommended: boolean;
+  /** Overrides on top of each feature's ordinary `default`. */
+  featureOverrides: Partial<Record<string, boolean>>;
+}
+
+/**
+ * Mirrors STARTER_TEMPLATES in packages/create-zudo-doc/src/templates.ts
+ * (id, label, hint, recommended, featureOverrides). Parity is enforced by
+ * src/__tests__/preset-generator-lists-sync.test.ts.
+ */
+export const STARTER_TEMPLATES: readonly StarterTemplateOption[] = [
+  {
+    id: "minimal",
+    label: "Minimal",
+    hint: "A single page to start from scratch.",
+    recommended: false,
+    featureOverrides: Object.fromEntries(FEATURES.map((feature) => [feature.value, false])),
+  },
+  {
+    id: "standard",
+    label: "Standard",
+    hint: "A small documentation site with guides and component examples.",
+    recommended: true,
+    featureOverrides: {},
+  },
+  {
+    id: "icon-navs",
+    label: "Icon Navs",
+    hint: "Standard with category icons enabled.",
+    recommended: false,
+    featureOverrides: {},
+  },
+];
+
+/** Mirrors DEFAULT_WIZARD_TEMPLATE: the generator starts where the wizard does. */
+export const DEFAULT_TEMPLATE: TemplateId = "standard";
+
+export const STARTER_TEMPLATES_DOC_PATH = "/docs/getting-started/starter-templates/";
+
+/** Enabled feature values for a template, resolved like create-zudo-doc's templateDefaultFeatureList(). */
+export function templateDefaultFeatures(template: TemplateId): string[] {
+  const entry = STARTER_TEMPLATES.find((option) => option.id === template);
+  if (!entry) throw new Error(`Unknown starter template ${JSON.stringify(template)}`);
+  return FEATURES.filter((feature) => entry.featureOverrides[feature.value] ?? feature.default).map(
+    (feature) => feature.value,
+  );
+}
+
 /** Each entry in FEATURES; docPath is optional (absent means no docs link). */
 export type FeatureEntry = {
   value: string;
@@ -512,6 +569,8 @@ export interface FormState {
   defaultLang: string;
   /** Raw comma-separated input; buildJson/buildCliCommand emit the normalized list. */
   additionalLangs: string;
+  /** Starter template. Omitted writes no template, matching presets made before templates existed. */
+  template?: TemplateId;
   colorSchemeMode: ColorSchemeMode;
   singleScheme: string;
   lightScheme: string;
@@ -544,6 +603,9 @@ export function buildJson(state: FormState): Record<string, unknown> {
 
   if (localePlan.additionalLangs !== undefined) {
     base.additionalLangs = localePlan.additionalLangs;
+  }
+  if (state.template !== undefined) {
+    base.template = state.template;
   }
 
   if (state.colorSchemeMode === "single") {
@@ -630,6 +692,9 @@ export function buildCliCommand(state: FormState): string {
   parts.push(`--lang ${localePlan.defaultLang}`);
   if (localePlan.additionalLangs !== undefined) {
     parts.push(`--additional-langs ${localePlan.additionalLangs.join(",")}`);
+  }
+  if (state.template !== undefined) {
+    parts.push(`--template ${state.template}`);
   }
   parts.push(`--color-scheme-mode ${state.colorSchemeMode}`);
 

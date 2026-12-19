@@ -111,6 +111,39 @@ test.describe("PresetGenerator: hydration and interaction", () => {
     assertNoConsoleErrors();
   });
 
+  test("starter template selection applies its feature defaults and reaches JSON and CLI output", async ({
+    page,
+    assertNoConsoleErrors,
+  }) => {
+    await page.goto(PAGE, { waitUntil: "load" });
+    const template = page.getByRole("combobox", { name: "Starter template" });
+    await expect(template).toHaveValue("standard");
+    const search = page.getByRole("checkbox", { name: "Full-text search" });
+    await expect(search).toBeChecked();
+
+    await template.selectOption("minimal");
+    await expect(search).not.toBeChecked();
+
+    await template.selectOption("icon-navs");
+    await expect(search).toBeChecked();
+
+    await page.getByRole("button", { name: "Generate Preset" }).click();
+    const dialog = page.locator("dialog").filter({ hasText: "Generated Preset" });
+    await expect(dialog).toBeVisible();
+    const jsonOutput = JSON.parse(await dialog.locator("pre code").innerText()) as {
+      template: string;
+      features: string[];
+    };
+    expect(jsonOutput.template).toBe("icon-navs");
+    expect(jsonOutput.features).toContain("search");
+
+    await dialog.getByRole("checkbox", { name: "as CLI command" }).check();
+    const cliOutput = await dialog.locator("pre code").innerText();
+    expect(cliOutput.split("\n", 1)[0]).toContain("--template icon-navs");
+
+    assertNoConsoleErrors();
+  });
+
   for (const invalidInput of ["../ja", "ja, ja", "en"]) {
     test(`invalid locale input ${JSON.stringify(invalidInput)} is rejected inline`, async ({
       page,

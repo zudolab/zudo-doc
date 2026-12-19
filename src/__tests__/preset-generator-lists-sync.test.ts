@@ -22,6 +22,20 @@ import {
 import { CONTENT_SIGNAL_FIELDS as GENERATOR_CONTENT_SIGNAL_FIELDS } from "../../packages/create-zudo-doc/src/preset";
 import { CONTENT_SIGNAL_FIELDS as HOST_CONTENT_SIGNAL_FIELDS } from "../lib/preset-generator-logic";
 import { validateArgs } from "../../packages/create-zudo-doc/src/cli";
+import {
+  DEFAULT_WIZARD_TEMPLATE,
+  STARTER_TEMPLATES,
+  TEMPLATE_GUIDE_URL,
+  TEMPLATE_IDS,
+  templateDefaultFeatureList,
+} from "../../packages/create-zudo-doc/src/templates";
+import {
+  DEFAULT_TEMPLATE as HOST_DEFAULT_TEMPLATE,
+  STARTER_TEMPLATES as HOST_STARTER_TEMPLATES,
+  STARTER_TEMPLATES_DOC_PATH,
+  TEMPLATE_IDS as HOST_TEMPLATE_IDS,
+  templateDefaultFeatures,
+} from "../lib/preset-generator-logic";
 import { resolveLocalePlan } from "../../packages/create-zudo-doc/src/locale-plan";
 
 // ── Host mirror ↔ canonical constants.ts parity ─────────────────────────────
@@ -49,6 +63,31 @@ describe("host preset-generator lists mirror constants.ts exactly", () => {
     expect(HOST_CONTENT_SIGNAL_FIELDS.map(({ key, name }) => [key, name])).toEqual(
       GENERATOR_CONTENT_SIGNAL_FIELDS.map(([key, name]) => [key, name]),
     );
+  });
+});
+
+describe("host starter templates mirror templates.ts exactly", () => {
+  it("TEMPLATE_IDS match in wizard order", () => {
+    expect(HOST_TEMPLATE_IDS).toEqual(TEMPLATE_IDS);
+  });
+  it("id, label, hint, recommended and featureOverrides match", () => {
+    const pick = (entry: (typeof STARTER_TEMPLATES)[number] | (typeof HOST_STARTER_TEMPLATES)[number]) => ({
+      id: entry.id,
+      label: entry.label,
+      hint: entry.hint,
+      recommended: entry.recommended,
+      featureOverrides: entry.featureOverrides,
+    });
+    expect(HOST_STARTER_TEMPLATES.map(pick)).toEqual(STARTER_TEMPLATES.map(pick));
+  });
+  it("the default template is the wizard's preselection", () => {
+    expect(HOST_DEFAULT_TEMPLATE).toBe(DEFAULT_WIZARD_TEMPLATE);
+  });
+  it.each(TEMPLATE_IDS)("%s resolves to the same feature defaults as the CLI", (template) => {
+    expect(templateDefaultFeatures(template)).toEqual(templateDefaultFeatureList(template));
+  });
+  it("links to the same guide page the wizard names", () => {
+    expect(new URL(TEMPLATE_GUIDE_URL).pathname).toBe(STARTER_TEMPLATES_DOC_PATH);
   });
 });
 

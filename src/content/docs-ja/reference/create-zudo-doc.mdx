@@ -100,6 +100,22 @@ zudo-doc が同梱するカラースキームは `Default Light` と `Default Da
 
 `--changelog-packages core,cli`は`--changelog`を暗黙的に有効にし、マルチパッケージ用の変更履歴レイアウトを生成します。
 
+### スターターテンプレート
+
+| フラグ | 説明 | デフォルト |
+|--------|------|-----------|
+| `--template <id>` | スターターテンプレート: `minimal`、`standard`、`icon-navs` | ウィザード: `standard` |
+
+スターターテンプレートは次回の `create-zudo-doc` リリースで利用可能になります（[未リリースの変更](../changelog/create-zudo-doc/unreleased.mdx)を参照）。現在 npm で公開されているバージョンは `--template` を無視します。各テンプレートの比較は[スターターテンプレート](../getting-started/starter-templates.mdx)を参照してください。
+
+- `minimal` は Getting Started ページを 1 つ作成し、すべてのオプション機能をオフにします。
+- `standard` は Getting Started、Guides、Components に 10 ページを作成し、それぞれにヘッダーナビゲーションの項目を設け、通常の機能デフォルトを使います。
+- `icon-navs` は `standard` に Rounded スタイルの `categoryIcons`（`rocket`、`book-open`、`components`）を加えたものです。
+
+対話型ウィザードは、プロジェクト名とデフォルト言語の後に「Choose a starter template」を尋ね、Standard が最初から選択されています。`--template` はこのステップに答えます。テンプレートは機能のデフォルトを提供しますが、明示的な機能フラグやプリセットの `features` リストが優先されるため、`--template minimal --search` では検索がオンのままになります。プリセットでは `"template"` フィールドでテンプレートを指定でき、`--template` がその値を上書きします。不明な識別子を指定すると、ファイルを書き込む前に失敗し、サポートされている識別子を一覧表示します。
+
+テンプレートを指定しない場合、`--yes` と `--preset` による実行はこれまでどおりの出力（通常の機能デフォルトと 3 つの Getting Started ページ）を保ちます。
+
 ### カラースキーム
 
 | フラグ | 説明 | デフォルト |
@@ -164,7 +180,7 @@ zudo-doc が同梱するカラースキームは `Default Light` と `Default Da
 |--------|------|
 | `--preset <path>` | JSON プリセットファイルから設定を読み込み（`"-"` で標準入力） |
 
-`--preset` フラグは[セットアッププリセットジェネレーター](../getting-started/setup-preset-generator.mdx)の JSON 出力を受け付けます。プリセットを読み込むと、すべてのプロンプトがスキップされます（`--yes` と同様）。個別の CLI フラグはプリセットの値を上書きします。特に `--additional-langs ja,de` はプリセットの `additionalLangs` リストに追加するのではなく置き換えます。空でない明示リストは、プリセットまたは CLI に `--no-i18n` が含まれていても i18n を有効にします。明示的な無効化を上書きする場合、CLI は警告を表示します。
+`--preset` フラグは[セットアッププリセットジェネレーター](../getting-started/setup-preset-generator.mdx)の JSON 出力を受け付けます。プリセットを読み込むと、すべてのプロンプトがスキップされます（`--yes` と同様）。個別の CLI フラグはプリセットの値を上書きします（`--template` もプリセットの `"template"` フィールドを上書きします）。特に `--additional-langs ja,de` はプリセットの `additionalLangs` リストに追加するのではなく置き換えます。空でない明示リストは、プリセットまたは CLI に `--no-i18n` が含まれていても i18n を有効にします。明示的な無効化を上書きする場合、CLI は警告を表示します。
 
 ### エージェント向けエクスポートとMCPの選択肢
 
@@ -254,6 +270,14 @@ pnpm create zudo-doc
 pnpm create zudo-doc my-docs --yes
 ```
 
+### スターターテンプレートから始める
+
+```bash
+pnpm create zudo-doc my-docs --template standard --yes
+```
+
+プロンプトなしで Standard のスターターサイトを作成します。他のテンプレートは[スターターテンプレート](../getting-started/starter-templates.mdx)を参照してください。
+
 ### サブディレクトリへのスキャフォールド
 
 ```bash
@@ -309,7 +333,7 @@ pnpm create zudo-doc my-docs \
 
 ## プログラム API
 
-パッケージはプログラム API もエクスポートしています。オプションオブジェクトは JSON プリセットと同じフィールドに加え、`install` と `git` オプションを受け付けます。プログラム API ではどちらもデフォルトで `false` です。`destination` オプションはありません。スキャフォールド先のパスは CLI レベルの概念であり、プログラム API ではカレントディレクトリを基準に `projectName` がそのままディレクトリ名を兼ねます:
+パッケージはプログラム API もエクスポートしています。オプションオブジェクトは JSON プリセットと同じフィールドに加え、`install` と `git` オプションを受け付けます。プログラム API ではどちらもデフォルトで `false` です。`destination` オプションはありません。スキャフォールド先のパスは CLI レベルの概念であり、プログラム API ではカレントディレクトリを基準に `projectName` がそのままディレクトリ名を兼ねます。省略可能な `template` フィールドは `--template` と同じ識別子を受け付けます。`features` を省略するとテンプレートの機能デフォルトが適用され、明示的な `features` リストは常に優先されます:
 
 ```ts
 import { createZudoDoc } from "create-zudo-doc";
