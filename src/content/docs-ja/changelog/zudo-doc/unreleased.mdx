@@ -1,22 +1,7 @@
 ---
 title: Unreleased
 description: 次のリリースに向けた変更。
-sidebar_position: 1174
+sidebar_position: 1175
 ---
 
-### 破壊的変更
-
-- 自動生成ロゴ（`logo: "auto"`）、`zudo-doc eject logo` の出力、自動 favicon（`favicon: "auto"`）のグリフが、手描きの 8 種類から Zudo Icons（`@takazudo/zudo-icons` の rounded ファミリー）に変わりました。グリフは固定の 16 種類（`book-open`、`bookmark`、`braces`、`circuit`、`code`、`compass`、`components`、`cube`、`file-text`、`globe`、`layers`、`lightbulb`、`message`、`rocket`、`terminal`、`tree`）から、これまでどおり `siteName` をもとに決定的に選ばれます。既存サイトの自動ロゴは、アップグレード後にモチーフや見た目が変わる場合があり、互換モードはありません。現在のロゴを残したい場合は、アップグレードする**前に**今のバージョンで `zudo-doc eject logo` を実行してください。`public/img/logo.svg` が書き出され、`logo` がそのファイルに固定されます。自動 favicon も同じモチーフに従うため、以前の favicon を残したい場合は実際の favicon ファイルを用意して `favicon` で指定してください。エジェクト済みのロゴ、独自の `logo` パス、`logo: false`、`home.image`、明示的な favicon 設定には影響しません（[#4958](https://github.com/zudolab/zudo-doc/issues/4958)）。
-
-### 機能
-
-- `categoryIcons.headerNav`（デフォルト `false`）を設定すると、ヘッダーナビゲーションのラベルの前にも 16px のカテゴリアイコンを表示します。項目のアイコンはその項目自身の `categoryMatch` だけから決まるため、フラットなリンク、ドロップダウンの親、ドロップダウンの子、オーバーフローメニューの行は、そのスラッグが対応付け済みのトップレベルカテゴリの場合にだけアイコンを表示します。対応付けのない項目と `"!"` の項目はテキストだけのままで、ドロップダウンの親が子のアイコンを借りることはなく、シェブロンも変わりません。オプションがオフのとき、ヘッダーのマークアップは変わりません。[ヘッダーナビゲーションのアイコン](../../guides/category-icons.mdx#ヘッダーナビゲーションのアイコン)を参照してください（[#4954](https://github.com/zudolab/zudo-doc/issues/4954)）。
-- `categoryIcons` が有効な場合、モバイルのサイドバードロワーのメインメニューとデスクトップのサイドバーのメインメニューは、`headerNav` とは関係なく、自身の `categoryMatch` が対応付けられたトップレベルの項目にアイコンを表示します。ドロップダウンの子はシェブロンのままです（[#4949](https://github.com/zudolab/zudo-doc/issues/4949)）。
-
-### バグ修正
-
-- 短いドキュメントページがフッターの高さ分だけスクロールしなくなりました。コンテンツがウィンドウより短い場合、フッターはビューポートの下端に配置され、長いページではコンテンツの後に続きます。デスクトップの固定表示の目次は、ビューポートの高さに固定せず、最大高さと内部スクロールを使います。404 ページの本文は、固定の `60vh` ではなくコンテンツ領域を埋めます（[#4955](https://github.com/zudolab/zudo-doc/issues/4955)）。
-
-### その他の変更
-
-- ヘッダーのカテゴリアイコンをオーバーフローメニューの行に引き継ぐため、インラインの nav-overflow スクリプトが変わりました。Content Security Policy でこのスクリプトをハッシュ指定しているサイトは、ハッシュを更新する必要があります（[#4954](https://github.com/zudolab/zudo-doc/issues/4954)）。
+現時点で未リリースの変更はありません。

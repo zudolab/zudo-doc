@@ -6,8 +6,13 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [18.0.0] - 2026-12-19
+
 ### Breaking Changes
 
+- The optional `@takazudo/zudo-doc-history-server` peer floor is raised to `^18.0.0` for this major release.
 - The generated logo mark (`logo: "auto"`), the `zudo-doc eject logo` output and the automatic favicon (`favicon: "auto"`) now draw their glyph from Zudo Icons (the rounded family of `@takazudo/zudo-icons`) instead of eight hand-drawn glyphs. The glyph is one of 16 fixed subjects (`book-open`, `bookmark`, `braces`, `circuit`, `code`, `compass`, `components`, `cube`, `file-text`, `globe`, `layers`, `lightbulb`, `message`, `rocket`, `terminal`, `tree`), still chosen deterministically from `siteName`. An existing site's automatic mark can change subject and appearance after the upgrade; there is no compatibility mode. To keep the current mark, run `zudo-doc eject logo` on your current version **before** upgrading: it writes `public/img/logo.svg` and pins `logo` to it. The automatic favicon follows the same subject; to keep the old favicon, ship a real favicon file and point `favicon` at it. Ejected logos, custom `logo` paths, `logo: false`, `home.image` and explicit favicon settings are unaffected ([#4958](https://github.com/zudolab/zudo-doc/issues/4958)).
 
 ### Features

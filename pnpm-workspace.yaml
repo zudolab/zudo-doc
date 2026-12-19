@@ -44,9 +44,9 @@ overrides:
 # Keep third-party exceptions limited to the listed versions.
 minimumReleaseAgeExclude:
   - "@takazudo/*"
-  - "@modelcontextprotocol/sdk@1.32.3"
   - "@cloudflare/workers-utils@0.62.0 || 0.63.0"
   - miniflare@5.20261203.0-beta || 5.20261207.1
   - wrangler@4.172.1
-  # Temporary: cf 1.2.0 is the scaffold pin for 17.1.0; remove with #4919.
+  # Temporary: cf 1.2.0 (published 2026-12-18T11:57Z) is the scaffold pin; remove with #4919
+  # once it is older than the 24h window.
   - cf@1.2.0
