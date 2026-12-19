@@ -1770,6 +1770,13 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // skips category icons (#4954); data-zfb-build -> c83b74913b90a833. The
   // fixture sets no categoryIcons, so no icon markup renders.
   // Evidence: docs/findings/4953-a2-causal-review.md.
+  // 2026-12-19 re-baseline (18.0.0 release, PR #4962): PR Checks run
+  // 50475514646 attempt 1, artifact 17305095755, checkout e03d625f. Raw
+  // lengths stay 57799, 69564 and 80878. The sole normalized change is
+  // data-zfb-build c83b74913b90a833 -> 6bc4aa88e89d6e3c (1/3/5); swapping it
+  // back reproduces the previous reference hashes. Raw HTML moves
+  // islands-4b549a80.js -> islands-75e82e86.js; styles-d1bd8948.css is
+  // unchanged. Evidence: docs/findings/release-18.0.0-a2-causal-review.md.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);

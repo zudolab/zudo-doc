@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [18.0.0] - 2026-12-19
+
 ### Features
 
 - Add three starter templates: `minimal`, `standard` and `icon-navs`. Minimal seeds one Getting Started page with every optional feature off except the footer copyright. Standard seeds ten English or Japanese pages in Getting Started, Guides and Components, each with a header navigation entry, and keeps the ordinary feature defaults. Icon Navs is Standard plus Rounded `categoryIcons` (`rocket`, `book-open`, `components`). See Starter Templates ([#4940](https://github.com/zudolab/zudo-doc/issues/4940)).
@@ -17,6 +21,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 - The Icon Navs template also sets `categoryIcons.headerNav: true`, so its Getting Started, Guides and Components header links show their icons ([#4956](https://github.com/zudolab/zudo-doc/issues/4956)).
 - Every scaffold with the footer copyright on, including all three templates, writes `Copyright © <year> Your Name. Built with zudo-doc.` with `zudo-doc` linked to `https://zudo-doc.zudolab.dev/` ([#4956](https://github.com/zudolab/zudo-doc/issues/4956)).
 - The Minimal template now keeps the footer copyright on; every other optional feature stays off. `--no-footer-copyright` and preset or API feature lists still win. The Setup Preset Generator's Minimal option matches ([#4956](https://github.com/zudolab/zudo-doc/issues/4956)).
+
+### Other Changes
+
+- New projects depend on `@takazudo/zudo-doc` `^18.0.0` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^18.0.0`.
 
 ## [17.1.1] - 2026-12-19
 

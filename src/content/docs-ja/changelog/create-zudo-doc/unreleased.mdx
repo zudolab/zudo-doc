@@ -1,17 +1,7 @@
 ---
 title: Unreleased
 description: 次のリリースに向けた変更。
-sidebar_position: 1080
+sidebar_position: 1081
 ---
 
-### 機能
-
-- 3 つのスターターテンプレート `minimal`、`standard`、`icon-navs` を追加しました。Minimal はフッターの著作権表示以外のすべてのオプション機能をオフにして Getting Started ページを 1 つ作成します。Standard は Getting Started、Guides、Components に英語または日本語の 10 ページを作成し、それぞれにヘッダーナビゲーションの項目を設け、通常の機能デフォルトを使います。Icon Navs は Standard に Rounded スタイルの `categoryIcons`（`rocket`、`book-open`、`components`）を加えたものです。[スターターテンプレート](../../getting-started/starter-templates.mdx)を参照してください（[#4940](https://github.com/zudolab/zudo-doc/issues/4940)）。
-- テンプレートは、新しいウィザードのステップ「Choose a starter template」（プロジェクト名と言語の後、Standard が選択済み）、`--template <id>` フラグ、プリセットの `"template"` フィールド、API の `template` オプションで選べます。テンプレートは機能のデフォルトを提供し、プリセットの値や明示的なフラグ・機能リストが優先されます。`--template` はプリセットを上書きします。不明な識別子は、ファイルを書き込む前に失敗します。テンプレートを指定しない場合、`--yes`、`--preset`、API による実行はこれまでの 3 ページの Getting Started 出力を保ちます（[#4941](https://github.com/zudolab/zudo-doc/issues/4941)、[#4942](https://github.com/zudolab/zudo-doc/issues/4942)）。
-- Setup Preset Generator に、テンプレートの機能デフォルトを適用し、`"template"` と `--template` を出力するスターターテンプレートのセレクトを追加しました（[#4944](https://github.com/zudolab/zudo-doc/issues/4944)）。
-
-### スターターのナビゲーションとフッター
-
-- Icon Navs テンプレートは `categoryIcons.headerNav: true` も設定するため、ヘッダーの Getting Started、Guides、Components のリンクにアイコンが表示されます（[#4956](https://github.com/zudolab/zudo-doc/issues/4956)）。
-- フッターの著作権表示がオンのスキャフォールドは、3 つのテンプレートを含めすべて、`Copyright © <year> Your Name. Built with zudo-doc.` を書き込み、`zudo-doc` を `https://zudo-doc.zudolab.dev/` へのリンクにします（[#4956](https://github.com/zudolab/zudo-doc/issues/4956)）。
-- Minimal テンプレートはフッターの著作権表示をオンのままにし、ほかのオプション機能はすべてオフのままです。`--no-footer-copyright` やプリセット・API の機能リストが引き続き優先されます。Setup Preset Generator の Minimal の選択も同じ動作になりました（[#4956](https://github.com/zudolab/zudo-doc/issues/4956)）。
+現時点で未リリースの変更はありません。
