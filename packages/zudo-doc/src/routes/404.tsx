@@ -42,7 +42,7 @@ export default async function NotFoundPage(
       bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
       enableClientRouter={settings.dynamicPageTransition}
     >
-      <div class="min-h-[60vh] flex flex-col items-center justify-center px-hsp-2xl py-vsp-xl">
+      <div class="zd-not-found flex flex-col items-center justify-center px-hsp-2xl py-vsp-xl">
         <h1 class="text-display font-bold mb-vsp-md">404</h1>
         <p class="text-title text-muted mb-vsp-xl">Page not found.</p>
         <a

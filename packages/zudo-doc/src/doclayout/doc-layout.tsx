@@ -365,7 +365,7 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
   return (
     <html {...htmlAttrs}>
       <head>{headChildren}</head>
-      <body class="min-h-screen antialiased">
+      <body class="flex min-h-dvh flex-col antialiased">
         {header}
 
         {hasSidebar && (
@@ -402,11 +402,11 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
           See "Desktop sidebar toggle" in src/styles/global.css. (#2002)
         */}
         <div
-          class={`zd-sidebar-content-wrapper${
+          class={`zd-sidebar-content-wrapper flex grow flex-col${
             showSidebar ? " lg:ml-[var(--zd-sidebar-w)]" : ""
           }`}
         >
-          <div class="flex min-h-[calc(100vh_-_3.5rem)] justify-center">
+          <div class="flex grow justify-center">
             {/*
               The inter-column `gap` is unconditional so ANY visible `toc` slot
               (including a custom always-visible override) is separated from

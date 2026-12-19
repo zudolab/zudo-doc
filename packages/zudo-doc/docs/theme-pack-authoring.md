@@ -11,15 +11,15 @@ The tree below is the structural reference for the real `createDocPageShell` fac
 ### Regular entry doc page
 
 ```html
-<body>
+<body class="flex min-h-dvh flex-col">
   <header data-header>
     <!-- data-header-logo, data-header-nav, data-header-right also present -->
   </header>
 
   <aside id="desktop-sidebar"><!-- SidebarTree island --></aside>
 
-  <div class="zd-sidebar-content-wrapper">
-    <div class="flex min-h-[calc(100vh-3.5rem)] justify-center">
+  <div class="zd-sidebar-content-wrapper flex grow flex-col">
+    <div class="flex grow justify-center">
       <div class="zd-doc-content-band">
         <main>
           <nav aria-label="Breadcrumb">…</nav>
