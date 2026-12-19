@@ -47,6 +47,3 @@ minimumReleaseAgeExclude:
   - "@cloudflare/workers-utils@0.62.0 || 0.63.0"
   - miniflare@5.20261203.0-beta || 5.20261207.1
   - wrangler@4.172.1
-  # Temporary: cf 1.2.0 (published 2026-12-18T11:57Z) is the scaffold pin; remove with #4919
-  # once it is older than the 24h window.
-  - cf@1.2.0
