@@ -161,6 +161,8 @@ Eject writes provenance into a `.zudo-doc.json` file recording which components 
 
 **A different kind of eject — `zudo-doc eject logo`.** This subcommand shares the `eject` name but is not a component-source copy like the targets above: it never touches `.zudo-doc.json` provenance or a component directory. It is an **asset materialization** — it renders the generated auto-logo to a real SVG file and rewires the [`logo`](../guides/configuration.mdx#identity-and-urls-logo) config field to point at it, so you end up owning an editable file instead of the request-time generated default.
 
+The generated mark uses a Zudo Icons glyph (rounded family, one of 16 subjects chosen from `siteName`), and that glyph can change between package versions. Ejecting freezes it: the written file never changes on upgrade. To keep the mark your current version shows, run the command **before** upgrading — after the upgrade it renders the new version's mark.
+
 ```sh
 pnpm exec zudo-doc eject logo
 ```

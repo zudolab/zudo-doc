@@ -4,4 +4,6 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1174
 ---
 
-現時点で未リリースの変更はありません。
+### 破壊的変更
+
+- 自動生成ロゴ（`logo: "auto"`）、`zudo-doc eject logo` の出力、自動 favicon（`favicon: "auto"`）のグリフが、手描きの 8 種類から Zudo Icons（`@takazudo/zudo-icons` の rounded ファミリー）に変わりました。グリフは固定の 16 種類（`book-open`、`bookmark`、`braces`、`circuit`、`code`、`compass`、`components`、`cube`、`file-text`、`globe`、`layers`、`lightbulb`、`message`、`rocket`、`terminal`、`tree`）から、これまでどおり `siteName` をもとに決定的に選ばれます。既存サイトの自動ロゴは、アップグレード後にモチーフや見た目が変わる場合があり、互換モードはありません。現在のロゴを残したい場合は、アップグレードする**前に**今のバージョンで `zudo-doc eject logo` を実行してください。`public/img/logo.svg` が書き出され、`logo` がそのファイルに固定されます。自動 favicon も同じモチーフに従うため、以前の favicon を残したい場合は実際の favicon ファイルを用意して `favicon` で指定してください。エジェクト済みのロゴ、独自の `logo` パス、`logo: false`、`home.image`、明示的な favicon 設定には影響しません（[#4958](https://github.com/zudolab/zudo-doc/issues/4958)）。
