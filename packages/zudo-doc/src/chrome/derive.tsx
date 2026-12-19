@@ -19,7 +19,7 @@
 // This module is NOT in the preset eval graph (preset.ts never imports it), so
 // its host/runtime dependency graph never touches the node-free config surface.
 
-import { categoryIconLookup } from "../category-icons/index.js";
+import { categoryIconLookup, type CategoryIconLookup } from "../category-icons/index.js";
 import { Island } from "@takazudo/zfb";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
@@ -300,7 +300,11 @@ export function deriveColorSchemeGenerators(ctx: ChromeContext): {
  *  links, sidebar nodes, theme default mode) bound to the context. The sidebar
  *  builder reads `ctx.hostBindings.sidebarsConfig` (default `{}`). */
 export function deriveNavDataPrep(ctx: ChromeContext) {
-  function buildRootMenuItems(lang: string, currentVersion: string | undefined) {
+  function buildRootMenuItems(
+    lang: string,
+    currentVersion: string | undefined,
+    categoryIcons?: CategoryIconLookup,
+  ) {
     return normalizeIslandData(
       buildRootMenuItemsBase(
         lang,
@@ -308,6 +312,7 @@ export function deriveNavDataPrep(ctx: ChromeContext) {
         ctx.settings.headerNav,
         (key, l) => ctx.t(key, l),
         (path, l, v, versioned) => ctx.navHref(path, l, v, versioned),
+        categoryIcons,
       ),
     );
   }

@@ -8,6 +8,7 @@
 // Pure functions — no node builtins, no `@/` host alias imports.
 
 import type { LocaleLink } from "../url-helpers/index.js";
+import { projectCategoryIcons, type CategoryIconLookup } from "../category-icons/index.js";
 
 export type { LocaleLink };
 
@@ -31,12 +32,14 @@ export interface NavDataPrepHeaderNavItem {
   label: string;
   labelKey?: string;
   path: string;
+  categoryMatch?: string;
   /** Suppress the `/v/{version}` prefix on this item's href when `false`. Default `true`. */
   versioned?: boolean;
   children?: Array<{
     label: string;
     labelKey?: string;
     path: string;
+    categoryMatch?: string;
     /** Suppress the `/v/{version}` prefix on this child's href when `false`. Default `true`. */
     versioned?: boolean;
   }>;
@@ -51,6 +54,8 @@ export interface NavDataPrepColorMode {
 export interface RootMenuItem {
   label: string;
   href: string;
+  /** The entry's own `categoryMatch`, present only when it maps to a category icon. */
+  categorySlug?: string;
   children?: Array<{
     label: string;
     href: string;
@@ -102,6 +107,10 @@ export function remapVersionedHrefs<T extends NavDataPrepNode>(
  * Parameterized version of `buildRootMenuItems` from `_nav-data-prep.ts` —
  * receives the headerNav, `t()`, and `navHref` as arguments instead of
  * importing from `@/config/settings`, `@/config/i18n`, `@/utils/base`.
+ *
+ * With `categoryIcons`, a top-level entry whose own exact `categoryMatch` is
+ * mapped carries it as `categorySlug`; `"!"`, unmapped matches and dropdown
+ * children never do, so a parent never inherits a child's icon.
  */
 export function buildRootMenuItems(
   lang: string,
@@ -114,12 +123,18 @@ export function buildRootMenuItems(
     version: string | undefined,
     versioned?: boolean,
   ) => string,
+  categoryIcons?: CategoryIconLookup,
 ): RootMenuItem[] {
+  const mapped = projectCategoryIcons(categoryIcons, headerNav
+    .flatMap(({ categoryMatch }) => typeof categoryMatch === "string" && categoryMatch !== "!" ? [categoryMatch] : [])
+    .map((slug) => ({ slug, children: [] })))?.bySlug;
   return headerNav.map((item) => ({
     label: item.labelKey
       ? t(item.labelKey, lang)
       : item.label,
     href: navHref(item.path, lang, currentVersion, item.versioned),
+    ...(item.categoryMatch !== undefined && item.categoryMatch !== "!" && mapped && Object.hasOwn(mapped, item.categoryMatch)
+      ? { categorySlug: item.categoryMatch } : {}),
     ...(item.children !== undefined ? {
       children: item.children.map((child) => ({
         label: child.labelKey

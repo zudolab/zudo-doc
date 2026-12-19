@@ -199,6 +199,10 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
     // Wrap SidebarToggle in Island so the SSG output carries the full tree
     // HTML AND the data-zfb-island="SidebarToggle" marker for client-side
     // hydration. See detailed comment in host's _header-with-defaults.tsx.
+    const drawerCategoryIcons = defaultSidebar?.categoryIcons ?? sidebarIcons(lang, currentVersion);
+    const drawerRootMenuItems = drawerCategoryIcons
+      ? buildRootMenuItems(lang, currentVersion, drawerCategoryIcons)
+      : rootMenuItems;
     const sidebarToggle = hideSidebarToggle
       ? false
       : Island({
@@ -206,10 +210,9 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
         children: (
           <SidebarToggle
             {...normalizeIslandData({
-              ...toSidebarClientData(sidebarNodes, defaultSidebar?.navigation,
-                defaultSidebar ? defaultSidebar.categoryIcons : sidebarIcons(lang, currentVersion)),
+              ...toSidebarClientData(sidebarNodes, defaultSidebar?.navigation, drawerCategoryIcons, drawerRootMenuItems),
               currentSlug,
-              rootMenuItems,
+              rootMenuItems: drawerRootMenuItems,
               backToMenuLabel,
               locale: lang,
               localeLinks,
