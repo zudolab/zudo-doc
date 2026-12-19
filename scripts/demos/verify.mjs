@@ -16,9 +16,11 @@ import { parse } from "parse5";
 import {
   ALLOWED_WRANGLER_KEYS,
   CONTENT_PARITY_PAIRS,
+  FOOTER_COPYRIGHT_LINK,
   HEADERS_FILE,
   PROJECT_NAME,
   demoPaths,
+  expectedFooterCopyrightText,
   getDemo,
   resolveOutRoot,
   wranglerConfigFor,
@@ -44,6 +46,85 @@ function* walkElements(node) {
 
 function attr(element, name) {
   return element.attrs.find((entry) => entry.name === name)?.value;
+}
+
+function hasAttr(element, name) {
+  return element.attrs.some((entry) => entry.name === name);
+}
+
+function textOf(node) {
+  if (node.nodeName === "#text") return node.value;
+  return (node.childNodes ?? []).map(textOf).join("");
+}
+
+function normalizeText(text) {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Where a category icon sits. Scoped to the nearest known chrome region so an
+ * icon in one region (e.g. the header nav) can never satisfy another's check.
+ */
+export function iconRegion(element) {
+  for (let node = element.parentNode; node; node = node.parentNode) {
+    if (!node.attrs) continue;
+    if (hasAttr(node, "data-header-nav")) return "header";
+    if (hasAttr(node, "data-zd-home-sitemap") || hasAttr(node, "data-zd-home-section")) return "home-grid";
+    if (attr(node, "id") === "desktop-sidebar") return "sidebar";
+    if (hasAttr(node, "data-zd-mobile-sidebar")) return "drawer";
+    if ((attr(node, "class") ?? "").split(/\s+/).includes("zd-content")) return "content";
+  }
+  return "other";
+}
+
+/** Category icons and footer copyright facts of one rendered page. */
+export function inspectPage(tree) {
+  const icons = [];
+  const copyrights = [];
+  let frameworkLinks = 0;
+  for (const element of walkElements(tree)) {
+    const icon = attr(element, "data-zd-category-icon");
+    if (icon !== undefined) icons.push({ slug: icon, region: iconRegion(element) });
+    if (element.tagName === "a" && attr(element, "href") === FOOTER_COPYRIGHT_LINK.href) frameworkLinks += 1;
+    const classes = (attr(element, "class") ?? "").split(/\s+/);
+    if (classes.includes("zd-footer-copyright-links")) {
+      const anchors = [...walkElements(element)]
+        .filter((node) => node.tagName === "a")
+        .map((node) => ({ href: attr(node, "href"), text: normalizeText(textOf(node)) }));
+      copyrights.push({ text: normalizeText(textOf(element)), anchors });
+    }
+  }
+  return { icons, copyrights, frameworkLinks };
+}
+
+/** `null` when the page carries exactly the expected starter copyright. */
+export function copyrightProblem(facts, year) {
+  if (facts.copyrights.length !== 1) return `${facts.copyrights.length} copyright blocks`;
+  const [block] = facts.copyrights;
+  const expected = expectedFooterCopyrightText(year);
+  if (block.text !== expected) return `text ${JSON.stringify(block.text)} != ${JSON.stringify(expected)}`;
+  if (block.anchors.length !== 1) return `${block.anchors.length} anchors in the copyright`;
+  const [anchor] = block.anchors;
+  if (anchor.href !== FOOTER_COPYRIGHT_LINK.href || anchor.text !== FOOTER_COPYRIGHT_LINK.text) {
+    return `anchor ${JSON.stringify(anchor)}`;
+  }
+  if (facts.frameworkLinks !== 1) return `${facts.frameworkLinks} links to ${FOOTER_COPYRIGHT_LINK.href} on the page`;
+  return null;
+}
+
+function countBy(values) {
+  const counts = {};
+  for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+  return counts;
+}
+
+/** `null` when `slugs` holds every expected slug exactly once and nothing else. */
+export function exactlyOnceProblem(slugs, expected) {
+  const counts = countBy(slugs);
+  const want = countBy(expected);
+  const keys = new Set([...Object.keys(counts), ...Object.keys(want)]);
+  const wrong = [...keys].filter((key) => counts[key] !== want[key]);
+  return wrong.length === 0 ? null : `got ${JSON.stringify(counts)}, expected ${JSON.stringify(want)}`;
 }
 
 /** Resolve a site URL path the way Workers Static Assets with auto-trailing-slash would. */
@@ -101,7 +182,7 @@ function checkDocument(checks, entry, distDir, file, documents) {
   const tree = parse(html);
   const base = pageUrl(file);
   const broken = [];
-  const icons = [];
+  const { icons, copyrights, frameworkLinks } = inspectPage(tree);
   const historyMissing = [];
   let historyIslands = 0;
   let canonical = [];
@@ -119,11 +200,6 @@ function checkDocument(checks, entry, distDir, file, documents) {
         const resolved = new URL(raw, `https://demo.invalid${base}`).pathname;
         if (!resolvesInDist(distDir, resolved)) broken.push(`${element.tagName}[${name}]=${raw}`);
       }
-    }
-    const icon = attr(element, "data-zd-category-icon");
-    if (icon !== undefined) {
-      const inSidebar = hasAncestorId(element, "desktop-sidebar");
-      icons.push({ slug: icon, inSidebar });
     }
     if (attr(element, "data-zfb-island-skip-ssr") === "DocHistory" || attr(element, "data-zfb-island") === "DocHistory") {
       historyIslands += 1;
@@ -144,14 +220,7 @@ function checkDocument(checks, entry, distDir, file, documents) {
     `${file}: no canonical/og:url pointing at another host`,
     canonical.join(", "),
   );
-  documents.set(file, { icons, historyIslands, canonical });
-}
-
-function hasAncestorId(element, id) {
-  for (let node = element.parentNode; node; node = node.parentNode) {
-    if (node.attrs && attr(node, "id") === id) return true;
-  }
-  return false;
+  documents.set(file, { icons, copyrights, frameworkLinks, historyIslands, canonical });
 }
 
 function checkCss(checks, distDir, files) {
@@ -170,32 +239,51 @@ function checkCss(checks, distDir, files) {
 
 function checkIcons(checks, entry, distDir, documents, files) {
   const all = [...documents.values()].flatMap((doc) => doc.icons);
+  const spriteFiles = files.filter((file) => file.startsWith("_zd/category-icons/"));
   if (entry.categoryIconSlugs.length === 0) {
     checks.ok(all.length === 0, "no category icon SVGs anywhere", `${all.length} found`);
-    checks.ok(!files.some((file) => file.startsWith("_zd/category-icons/")), "no category icon sprite files");
+    checks.ok(spriteFiles.length === 0, "no /_zd/category-icons/ assets", spriteFiles.join(", "));
     return;
   }
-  const home = documents.get("index.html")?.icons ?? [];
-  checks.ok(
-    sameSet(new Set(home.map((icon) => icon.slug)), entry.categoryIconSlugs),
-    "home grid shows one icon per category",
-    JSON.stringify(home),
-  );
+  const stray = all.filter((icon) => icon.region === "other");
+  checks.ok(stray.length === 0, "every category icon sits in a known region", JSON.stringify(stray));
+
+  for (const [file, doc] of documents) {
+    const header = doc.icons.filter((icon) => icon.region === "header").map((icon) => icon.slug);
+    const problem = exactlyOnceProblem(header, entry.headerNavIconSlugs);
+    checks.ok(problem === null, `${file}: header nav shows exactly the mapped icons`, problem ?? "");
+  }
+
+  const home = (documents.get("index.html")?.icons ?? [])
+    .filter((icon) => icon.region === "home-grid")
+    .map((icon) => icon.slug);
+  const homeProblem = exactlyOnceProblem(home, entry.categoryIconSlugs);
+  checks.ok(homeProblem === null, "home grid shows one icon per category", homeProblem ?? "");
+
   for (const slug of entry.categoryIconSlugs) {
-    const sidebar = documents.get(`docs/${slug}/index.html`)?.icons ?? [];
+    const sidebar = (documents.get(`docs/${slug}/index.html`)?.icons ?? []).filter(
+      (icon) => icon.region === "sidebar",
+    );
     checks.ok(
-      sidebar.some((icon) => icon.slug === slug && icon.inSidebar),
+      sidebar.some((icon) => icon.slug === slug),
       `sidebar on /docs/${slug}/ shows the ${slug} icon`,
       JSON.stringify(sidebar),
     );
   }
-  const sprites = files.filter((file) => file.startsWith("_zd/category-icons/") && file.endsWith(".svg"));
+  const sprites = spriteFiles.filter((file) => file.endsWith(".svg"));
   checks.ok(
     sprites.length > 0 &&
       sprites.every((file) => readFileSync(join(distDir, file), "utf8").includes('id="glyph"')),
     "category icon sprites carry the #glyph symbol",
     sprites.join(", "),
   );
+}
+
+function checkCopyright(checks, documents, year) {
+  for (const [file, doc] of documents) {
+    const problem = copyrightProblem(doc, year);
+    checks.ok(problem === null, `${file}: one zudo-doc copyright link with the ${year} notice`, problem ?? "");
+  }
 }
 
 function checkHistory(checks, entry, distDir, documents) {
@@ -315,6 +403,7 @@ function verifyDemo(entry, outRoot) {
   for (const file of htmlFiles) checkDocument(checks, entry, paths.distDir, file, documents);
   checkCss(checks, paths.distDir, files);
   checkIcons(checks, entry, paths.distDir, documents, files);
+  checkCopyright(checks, documents, new Date().getFullYear());
   checkHistory(checks, entry, paths.distDir, documents);
   checkHosting(checks, entry, paths);
   checkLinks(checks, paths);

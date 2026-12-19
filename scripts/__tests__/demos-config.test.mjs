@@ -57,7 +57,10 @@ describe("demo targets", () => {
     expect(iconNavs.docSlugs).toEqual(standard.docSlugs);
     expect(DEMOS.filter((entry) => entry.categoryIconSlugs.length).map((entry) => entry.id)).toEqual([
       "icon-navs",
+    ]);    expect(DEMOS.filter((entry) => entry.headerNavIconSlugs.length).map((entry) => entry.id)).toEqual([
+      "icon-navs",
     ]);
+    expect([...iconNavs.headerNavIconSlugs].sort()).toEqual([...iconNavs.categoryIconSlugs].sort());
   });
 
   it.each([
