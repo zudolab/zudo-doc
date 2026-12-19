@@ -6,7 +6,18 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Features
+
+- `categoryIcons.headerNav` (default `false`) also draws a 16px category icon before a header navigation label. An entry resolves its icon only through its own `categoryMatch`, so flat links, dropdown parents, dropdown children and overflow menu rows show an icon only when that slug is a mapped top-level category. Unmapped and `"!"` entries stay text only, a dropdown parent never borrows a child's icon, and chevrons are unchanged. With the option off, the header markup is unchanged. See Header navigation icons ([#4954](https://github.com/zudolab/zudo-doc/issues/4954)).
+- With `categoryIcons` on, the main menu of the mobile sidebar drawer and the desktop sidebar's main menu show the mapped icon for top-level entries whose own `categoryMatch` is mapped, independent of `headerNav`. Dropdown children keep their chevrons ([#4949](https://github.com/zudolab/zudo-doc/issues/4949)).
+
+### Bug Fixes
+
+- Short doc pages no longer scroll by the footer's height: the footer now sits at the bottom of the viewport when the content is shorter than the window, and follows the content on longer pages. The sticky desktop table of contents uses a maximum height with its own scrolling instead of a fixed viewport height, and the 404 body fills the content area instead of a fixed `60vh` ([#4955](https://github.com/zudolab/zudo-doc/issues/4955)).
+
+### Other Changes
+
+- The inline nav-overflow script changed to carry header category icons into overflow menu rows. Sites whose Content Security Policy pins that script by hash must update the hash ([#4954](https://github.com/zudolab/zudo-doc/issues/4954)).
 
 ## [17.1.1] - 2026-12-19
 
