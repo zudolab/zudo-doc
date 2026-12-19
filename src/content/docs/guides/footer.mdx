@@ -8,6 +8,8 @@ tags:
 
 The footer appears at the bottom of every page and is configurable through the `footer` field passed to `zudoDoc({...})` in `zfb.config.ts`. It supports a multi-column link layout and optional copyright text.
 
+On a page shorter than the window, the footer sits at the bottom of the viewport, so the page doesn't scroll. On a longer page it follows the content as usual.
+
 ## Configuration
 
 The `footer` field accepts a `FooterConfig` object:
@@ -68,6 +70,8 @@ The copyright field supports **HTML content** — you can include `<a>` tags for
 ```ts
 copyright: `Copyright © ${new Date().getFullYear()} <a href="https://example.com">Your Name</a>. Built with <a href="https://zudo-doc.zudolab.dev/">zudo-doc</a>.`,
 ```
+
+Projects created by `create-zudo-doc` with the footer copyright feature on, including every [starter template](../getting-started/starter-templates.mdx#footer-copyright), start with `Copyright © <year> Your Name. Built with zudo-doc.`, where `zudo-doc` links to the zudo-doc site. Edit the generated `footer.copyright` value to change it.
 
 ## Adding Columns
 

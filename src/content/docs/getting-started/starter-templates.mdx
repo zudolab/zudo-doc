@@ -22,7 +22,7 @@ Start with a single document and build your own structure. Ideal if you already 
 
 ![The home page of a site created from the Minimal template, with one Getting Started category](/img/starter-templates/minimal.webp)
 
-Minimal creates one Getting Started page and turns every optional feature off, including search and document history. Add only the features you need with CLI flags such as `--search`, or later in `zfb.config.ts`.
+Minimal creates one Getting Started page. It keeps only the footer copyright and turns every other optional feature off, including search and document history. Add only the features you need with CLI flags such as `--search`, or later in `zfb.config.ts`. To drop the copyright too, pass `--no-footer-copyright`.
 
 ```bash
 pnpm create zudo-doc my-docs --template minimal
@@ -48,9 +48,9 @@ pnpm create zudo-doc my-docs --template standard
 
 Start with the Standard template and give each category a distinctive icon. Explore how icons appear throughout the site navigation.
 
-![The home page of a site created from the Icon Navs template, with rocket, book and components icons before the category names](/img/starter-templates/icon-navs.webp)
+![The home page of a site created from the Icon Navs template, with rocket, book and components icons before the category names in the header and the category grid](/img/starter-templates/icon-navs.webp)
 
-Icon Navs has the same pages and features as Standard. It also sets [`categoryIcons`](../guides/category-icons.mdx) with the Rounded style: `rocket` for Getting Started, `book-open` for Guides and `components` for Components. The icons appear in the home page category grid and the sidebar.
+Icon Navs has the same pages and features as Standard. It also sets [`categoryIcons`](../guides/category-icons.mdx) with the Rounded style: `rocket` for Getting Started, `book-open` for Guides and `components` for Components. It also sets `headerNav: true`, so the icons appear before the Getting Started, Guides and Components links in the header as well as in the home page category grid, the sidebar and the mobile drawer's main menu.
 
 ```bash
 pnpm create zudo-doc my-docs --template icon-navs
@@ -64,10 +64,22 @@ pnpm create zudo-doc my-docs --template icon-navs
 | --- | --- | --- | --- |
 | Starter pages | 1 | 10 | 10 |
 | Categories | Getting Started | Getting Started, Guides, Components | Getting Started, Guides, Components |
-| Optional features | All off | Ordinary defaults | Ordinary defaults |
-| Category icons | None | None | Rounded icons |
+| Optional features | All off except the footer copyright | Ordinary defaults | Ordinary defaults |
+| Category icons | None | None | Rounded icons, including the header |
 | Best for | Migrating existing content | Exploring zudo-doc | Icon-led navigation |
 | Live demo | [Minimal demo](https://zudo-doc-demo-minimal.zudolab.dev/) | [Standard demo](https://zudo-doc-demo-standard.zudolab.dev/) | [Icon Navs demo](https://zudo-doc-demo-icon-navs.zudolab.dev/) |
+
+## Footer copyright
+
+All three templates end every page with the same footer line. The generated `zfb.config.ts` writes it with the year you scaffold in, and `zudo-doc` links to the zudo-doc site:
+
+```ts title="zfb.config.ts"
+footer: {
+  copyright: "Copyright © 2026 Your Name. Built with <a href=\"https://zudo-doc.zudolab.dev/\">zudo-doc</a>.",
+},
+```
+
+Replace `Your Name` with your own name, or edit the whole line as described in the [Footer guide](../guides/footer.mdx#configuration-copyright).
 
 ## How a template combines with other choices
 

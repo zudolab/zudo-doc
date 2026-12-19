@@ -108,9 +108,11 @@ Independently of the color scheme, the scaffold can start a project on any bundl
 
 Starter templates arrive in the next `create-zudo-doc` release (see the [unreleased changes](../changelog/create-zudo-doc/unreleased.mdx)); the version currently on npm ignores `--template`. Compare the templates in [Starter Templates](../getting-started/starter-templates.mdx).
 
-- `minimal` seeds one Getting Started page and turns every optional feature off.
+- `minimal` seeds one Getting Started page and turns every optional feature off except `footerCopyright`.
 - `standard` seeds ten pages in Getting Started, Guides and Components, each with a header navigation entry, and keeps the ordinary feature defaults.
-- `icon-navs` is `standard` plus Rounded `categoryIcons`: `rocket`, `book-open` and `components`.
+- `icon-navs` is `standard` plus Rounded `categoryIcons`: `rocket`, `book-open` and `components`, with `headerNav: true` so the header links show the icons too.
+
+With `footerCopyright` on, which is the default for every template, the generated config writes `Copyright © <year> Your Name. Built with zudo-doc.` with `zudo-doc` linked to the zudo-doc site; `--no-footer-copyright` or a feature list without it still turns the copyright off.
 
 The interactive wizard asks "Choose a starter template" after the project name and default language, with Standard preselected; `--template` answers that step. The template supplies the feature defaults, and explicit feature flags or a preset's `features` list still win, so `--template minimal --search` keeps search on. A preset names a template in its `"template"` field, and `--template` overrides it. An unknown identifier fails before any files are written and lists the supported identifiers.
 

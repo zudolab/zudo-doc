@@ -256,7 +256,7 @@ Compared with detail-page headings, compact headings are plain bold text without
 
 ### categoryIcons
 
-To replace the double chevrons on selected top-level categories, add `categoryIcons` to the generated config. The home grid, MDX `<SiteTreeNav />` and linked root rows in the desktop and mobile sidebars share one style.
+To replace the double chevrons on selected top-level categories, add `categoryIcons` to the generated config. The home grid, MDX `<SiteTreeNav />`, linked root rows in the desktop and mobile sidebars, and the sidebar and drawer main menus share one style.
 
 For a walkthrough with a preview of all ten styles and the full subject ID list, see [Category Icons](./category-icons.mdx).
 
@@ -279,9 +279,11 @@ Use the canonical category slug before sidebar grouping. For example, `guides` s
 
 Choose one of `fine-line`, `rounded`, `chisel`, `solid`, `duotone`, `folded`, `pixel`, `reverse`, `copper` or `prism`. Keep the same [subject IDs](https://www.npmjs.com/package/@takazudo/zudo-icons) when switching styles. Unknown IDs and styles fail configuration validation. A slug missing from the current version or locale has no effect.
 
+`headerNav` (default `false`) also draws the icon before a header navigation entry whose own `categoryMatch` names a mapped top-level category. Entries without a mapped `categoryMatch`, including `"!"`, stay text only, and a dropdown parent never takes a child's icon. See [Header navigation icons](./category-icons.mdx#header-navigation-icons).
+
 The default is `false`. Omit the option, set it to `false`, or use an empty map to keep the chevrons and emit no category artwork. Unassigned categories and secondary links retain their chevrons. The build shares one SVG per required subject across trees. The icons follow the link color and leave the disclosure buttons independent.
 
-For a custom host, call `routeCtx.resolveCategoryIcons?.(navDocs, locale, categoryMeta, buildHref)` with the original navigation source. Pass the result and site base to `categoryIconLookup` from `@takazudo/zudo-doc/category-icons`. Use `projectCategoryIcons` on visible tree roots or pass the lookup as the third argument to `toSidebarClientData`. Forward the returned `categoryIcons` prop to the raw island. Keep the routes plugin enabled for asset generation.
+For a custom host, call `routeCtx.resolveCategoryIcons?.(navDocs, locale, categoryMeta, buildHref)` with the original navigation source. Pass the result and site base to `categoryIconLookup` from `@takazudo/zudo-doc/category-icons`. Use `projectCategoryIcons` on visible tree roots or pass the lookup as the third argument to `toSidebarClientData`. Forward the returned `categoryIcons` prop to the raw island. For header icons, pass the resolved result, every header `categoryMatch` and the base to `headerNavCategoryIcons`, and give its return value to `<Header>` as `categoryIcons`; it returns nothing unless `headerNav` is `true`. Keep the routes plugin enabled for asset generation.
 
 ### siteTreeNavIgnore
 

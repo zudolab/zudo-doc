@@ -1,6 +1,6 @@
 ---
 title: カテゴリアイコン
-description: 選んだトップレベルカテゴリの先頭に、サイドバー、ホームのカテゴリグリッド、SiteTreeNavでZudo Iconsの図柄を表示します。
+description: 選んだトップレベルカテゴリの先頭に、サイドバー、ホームのカテゴリグリッド、SiteTreeNav、必要に応じてヘッダーナビゲーションでZudo Iconsの図柄を表示します。
 sidebar_position: 3.3
 tags:
   - customization
@@ -10,7 +10,7 @@ tags:
 
 このサイト自体もこの設定を使っています。Getting Started、Guides、Componentsでは、サイドバーとホームページにRoundedスタイルの `rocket`、`book-open`、`components` アイコンが表示され、それ以外のカテゴリはシェブロンのままです。
 
-これらのアイコンを最初から設定した新しいサイトを作るには、[Icon Navs スターターテンプレート](../getting-started/starter-templates.mdx#icon-navs)を使います。Getting Started、Guides、Components のカテゴリに、同じ Rounded スタイルの `rocket`、`book-open`、`components` の対応付けを書き込みます。スターターテンプレートは次回の `create-zudo-doc` リリースで利用可能になります。
+これらのアイコンを最初から設定した新しいサイトを作るには、[Icon Navs スターターテンプレート](../getting-started/starter-templates.mdx#icon-navs)を使います。Getting Started、Guides、Components のカテゴリに、同じ Rounded スタイルの `rocket`、`book-open`、`components` の対応付けを書き込み、[ヘッダーナビゲーションのアイコン](#ヘッダーナビゲーションのアイコン)も有効にします。スターターテンプレートは次回の `create-zudo-doc` リリースで利用可能になります。
 
 ## アイコンが表示される場所
 
@@ -19,8 +19,10 @@ tags:
 - ホームページのカテゴリグリッド（ `/ja` のようなロケール別ホームページを含む）
 - MDXの [`<SiteTreeNav />`](../components/site-tree-nav.mdx) タグ
 - デスクトップのサイドバーとモバイルのサイドバードロワーにある、リンク付きのトップレベル行（[ノートトレイ](./note-tray.mdx) のルートを含む）
+- モバイルのサイドバードロワーのメインメニューと、デスクトップのサイドバーに表示される同じメインメニュー（**メインメニューに戻る** で表示）。これらのメニューは[ヘッダーナビゲーション](./header-navigation.mdx)の項目を並べたもので、トップレベルの項目は、その項目自身の `categoryMatch` が対応付け済みのカテゴリであればアイコンを表示します。ネストしたドロップダウンの子はシェブロンのままです。
+- ヘッダーナビゲーション本体。`headerNav: true` も設定した場合に限ります。[ヘッダーナビゲーションのアイコン](#ヘッダーナビゲーションのアイコン)を参照してください。
 
-ヘッダーナビゲーション、パンくずリスト、検索結果、`siteTreeNavSecondary` によるホームの補助行は変わりません。補助リンクはシェブロンのままです。
+パンくずリスト、検索結果、`siteTreeNavSecondary` によるホームの補助行は変わりません。補助リンクはシェブロンのままです。
 
 ## 有効にする
 
@@ -42,6 +44,47 @@ export default defineConfig(
 ```
 
 `bySlug` にないカテゴリはシェブロンのままなので、1つか2つのカテゴリから始めて、後から追加できます。
+
+## ヘッダーナビゲーションのアイコン
+
+デフォルトでは、ヘッダーにはアイコンを表示しません。`headerNav: true` を設定すると、[ヘッダーナビゲーション](./header-navigation.mdx)の項目のラベルの前にも 16px のアイコンを表示します。
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    headerNav: [
+      { label: "Getting Started", path: "/docs/getting-started", categoryMatch: "getting-started" },
+      {
+        label: "Learn",
+        path: "/docs/guides",
+        children: [
+          { label: "Guides", path: "/docs/guides", categoryMatch: "guides" },
+          { label: "Components", path: "/docs/components", categoryMatch: "components" },
+        ],
+      },
+      { label: "Reference", path: "/docs/reference", categoryMatch: "reference" },
+    ],
+    categoryIcons: {
+      style: "rounded",
+      headerNav: true,
+      bySlug: {
+        "getting-started": "rocket",
+        guides: "book-open",
+        components: "components",
+      },
+    },
+  }),
+);
+```
+
+項目にアイコンが付くのは、その項目自身の `categoryMatch` を通じてだけです。上の設定では、Getting Started に rocket が、Learn ドロップダウン内の Guides と Components にそれぞれのアイコンが付き、Learn と Reference はテキストだけのままです。
+
+- 値は、`bySlug` にあり、現在のロケールまたはバージョンでアイコンを持つトップレベルカテゴリのスラッグでなければなりません。`categoryMatch` がない項目、対応付けのないスラッグの項目、`"!"` フォールバックの項目はラベルだけを表示します。
+- フラットなリンク、ドロップダウンの親、ドロップダウンの子のいずれにも同じ規則が当てはまります。ドロップダウンの親が子のアイコンを借りることはなく、ドロップダウンのシェブロンもそのままです。
+- ウィンドウが狭く、項目がオーバーフローの「...」メニューに移った場合も、そこでアイコンを保ちます。
+- ほかの場所と同じくアイコンは装飾扱いで、リンクのアクセシブルな名前はラベルのままです。
+
+`headerNav` が影響するのはヘッダーバーだけです。ドロワーとサイドバーのメインメニューは、`headerNav` の有無にかかわらず、`categoryIcons` が有効であれば対応付けたアイコンを表示します。
 
 ## スタイルを選ぶ
 
@@ -153,7 +196,7 @@ isDrawable("book-open"); // true
 
 ## 無効にする
 
-デフォルトは `false` です。オプションを省略する、`false` を設定する、空の `bySlug` を渡す、のいずれでもシェブロンのままとなり、アイコンファイルは出力されません。
+デフォルトは `false` です。オプションを省略する、`false` を設定する、空の `bySlug` を渡す、のいずれでもシェブロンのままとなり、ヘッダーナビゲーションとメニューの項目はすべてテキストだけになり、アイコンファイルは出力されません。
 
 ```ts title="zfb.config.ts"
 export default defineConfig(

@@ -8,6 +8,8 @@ tags:
 
 フッターはすべてのページの下部に表示され、`zfb.config.ts`で`zudoDoc({...})`に渡す`footer`フィールドで設定できます。複数カラムのリンクレイアウトとオプションの著作権テキストをサポートしています。
 
+ウィンドウより短いページでは、フッターはビューポートの下端に配置されるため、ページはスクロールしません。長いページでは、これまでどおりコンテンツの後に続きます。
+
 ## 設定
 
 `footer`フィールドは`FooterConfig`オブジェクトを受け入れます：
@@ -68,6 +70,8 @@ export default defineConfig(
 ```ts
 copyright: `Copyright © ${new Date().getFullYear()} <a href="https://example.com">Your Name</a>. Built with <a href="https://zudo-doc.zudolab.dev/">zudo-doc</a>.`,
 ```
+
+フッターの著作権表示機能をオンにして `create-zudo-doc` で作成したプロジェクト（すべての[スターターテンプレート](../getting-started/starter-templates.mdx#フッターの著作権表示)を含む）は、`Copyright © <year> Your Name. Built with zudo-doc.` から始まり、`zudo-doc` は zudo-doc サイトへのリンクになります。変更するには、生成された `footer.copyright` の値を編集します。
 
 ## カラムの追加
 

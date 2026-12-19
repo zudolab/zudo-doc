@@ -108,9 +108,11 @@ zudo-doc が同梱するカラースキームは `Default Light` と `Default Da
 
 スターターテンプレートは次回の `create-zudo-doc` リリースで利用可能になります（[未リリースの変更](../changelog/create-zudo-doc/unreleased.mdx)を参照）。現在 npm で公開されているバージョンは `--template` を無視します。各テンプレートの比較は[スターターテンプレート](../getting-started/starter-templates.mdx)を参照してください。
 
-- `minimal` は Getting Started ページを 1 つ作成し、すべてのオプション機能をオフにします。
+- `minimal` は Getting Started ページを 1 つ作成し、`footerCopyright` 以外のすべてのオプション機能をオフにします。
 - `standard` は Getting Started、Guides、Components に 10 ページを作成し、それぞれにヘッダーナビゲーションの項目を設け、通常の機能デフォルトを使います。
-- `icon-navs` は `standard` に Rounded スタイルの `categoryIcons`（`rocket`、`book-open`、`components`）を加えたものです。
+- `icon-navs` は `standard` に Rounded スタイルの `categoryIcons`（`rocket`、`book-open`、`components`）を加えたものです。`headerNav: true` も設定するため、ヘッダーのリンクにもアイコンが表示されます。
+
+`footerCopyright` がオンの場合（すべてのテンプレートのデフォルト）、生成される設定に `Copyright © <year> Your Name. Built with zudo-doc.` を書き込み、`zudo-doc` を zudo-doc サイトへのリンクにします。`--no-footer-copyright` を指定するか、これを含まない機能リストを渡せば、著作権表示はオフのままです。
 
 対話型ウィザードは、プロジェクト名とデフォルト言語の後に「Choose a starter template」を尋ね、Standard が最初から選択されています。`--template` はこのステップに答えます。テンプレートは機能のデフォルトを提供しますが、明示的な機能フラグやプリセットの `features` リストが優先されるため、`--template minimal --search` では検索がオンのままになります。プリセットでは `"template"` フィールドでテンプレートを指定でき、`--template` がその値を上書きします。不明な識別子を指定すると、ファイルを書き込む前に失敗し、サポートされている識別子を一覧表示します。
 

@@ -148,6 +148,28 @@ zudoDoc({
 - サイト名が長い場合も、アイコンの隣で省略記号（…）付きで切り詰められ、右側のコントロールはビューポート内に収まります。
 - サイト名の前に先頭の装飾エンブレムを付けるテーマパックでは、アイコン設定中はそのエンブレムが非表示になり、二重に表示されません。
 
+## カテゴリアイコン
+
+ヘッダーのラベルの前にカテゴリアイコンを表示するには、[`categoryIcons`](./category-icons.mdx#ヘッダーナビゲーションのアイコン) に `headerNav: true` を設定します。デフォルトはオフです。項目には、その項目自身の `categoryMatch` が指すカテゴリが `bySlug` で対応付けられている場合に、そのアイコンが付きます。
+
+```ts title="zfb.config.ts"
+zudoDoc({
+  headerNav: [
+    { label: "Getting Started", path: "/docs/getting-started", categoryMatch: "getting-started" },
+    { label: "Reference", path: "/docs/reference", categoryMatch: "reference" },
+  ],
+  categoryIcons: {
+    style: "rounded",
+    headerNav: true,
+    bySlug: { "getting-started": "rocket" },
+  },
+})
+```
+
+この例では Getting Started に rocket が付き、Reference はテキストだけのままです。`categoryMatch` がない項目、対応付けのないスラッグの項目、`"!"` の項目はラベルだけを表示します。ドロップダウンの親と子にも同じ規則が当てはまるため、親が子のアイコンを借りることはありません。ただし、[設定例](#設定)の Learn 項目のように親自身が `categoryMatch` を持つ場合は、そのカテゴリが対応付けられていればそのアイコンが付きます。
+
+モバイルのドロワーのメインメニューは、`headerNav` の有無にかかわらず、`categoryIcons` が有効であればトップレベルの項目に対応付けたアイコンを表示します。
+
 ## ドロップダウンの動作
 
 `children`を持つアイテムはドロップダウンメニューとして表示されます。親アイテム自体は引き続きクリック可能なリンクとして機能し、クリックすると`path`に遷移します。ドロップダウンは関連するサブページへのクイックアクセスを提供します。

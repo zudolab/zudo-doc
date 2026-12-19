@@ -1,6 +1,6 @@
 ---
 title: Category Icons
-description: Put a Zudo Icons drawing in front of selected top-level categories in the sidebar, the home category grid and SiteTreeNav.
+description: Put a Zudo Icons drawing in front of selected top-level categories in the sidebar, the home category grid, SiteTreeNav and, optionally, the header navigation.
 sidebar_position: 3.3
 tags:
   - customization
@@ -10,7 +10,7 @@ By default, each top-level category row in the navigation starts with a double c
 
 This site uses it. Getting Started, Guides and Components show Rounded `rocket`, `book-open` and `components` icons in the sidebar and on the home page, while every other category keeps its chevron.
 
-To start a new site with these icons already set, use the [Icon Navs starter template](../getting-started/starter-templates.mdx#icon-navs). It writes the same Rounded `rocket`, `book-open` and `components` mapping for its Getting Started, Guides and Components categories. Starter templates arrive in the next `create-zudo-doc` release.
+To start a new site with these icons already set, use the [Icon Navs starter template](../getting-started/starter-templates.mdx#icon-navs). It writes the same Rounded `rocket`, `book-open` and `components` mapping for its Getting Started, Guides and Components categories, and also turns on [header navigation icons](#header-navigation-icons). Starter templates arrive in the next `create-zudo-doc` release.
 
 ## Where the icons appear
 
@@ -19,8 +19,10 @@ One setting drives every package-owned navigation tree, and they all use the sam
 - The home page category grid, including locale home pages such as `/ja`.
 - The MDX [`<SiteTreeNav />`](../components/site-tree-nav.mdx) tag.
 - Linked top-level rows in the desktop sidebar and the mobile sidebar drawer, including [note tray](./note-tray.mdx) roots.
+- The main menu of the mobile sidebar drawer, and the same main menu in the desktop sidebar (reached with **Back to main menu**). These menus list your [header navigation](./header-navigation.mdx) entries, and a top-level entry shows the icon when its own `categoryMatch` is a mapped category. Their nested dropdown children keep their chevrons.
+- The header navigation itself, only when you also set `headerNav: true`. See [Header navigation icons](#header-navigation-icons).
 
-Header navigation, breadcrumbs, search results and the secondary home row from `siteTreeNavSecondary` are unchanged. Secondary links keep their chevrons.
+Breadcrumbs, search results and the secondary home row from `siteTreeNavSecondary` are unchanged. Secondary links keep their chevrons.
 
 ## Turn it on
 
@@ -42,6 +44,47 @@ export default defineConfig(
 ```
 
 Categories that are not in `bySlug` keep the chevron, so you can start with one or two categories and add more later.
+
+## Header navigation icons
+
+The icons stay out of the header by default. Set `headerNav: true` to also draw a 16px icon before the label of a [header navigation](./header-navigation.mdx) entry:
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    headerNav: [
+      { label: "Getting Started", path: "/docs/getting-started", categoryMatch: "getting-started" },
+      {
+        label: "Learn",
+        path: "/docs/guides",
+        children: [
+          { label: "Guides", path: "/docs/guides", categoryMatch: "guides" },
+          { label: "Components", path: "/docs/components", categoryMatch: "components" },
+        ],
+      },
+      { label: "Reference", path: "/docs/reference", categoryMatch: "reference" },
+    ],
+    categoryIcons: {
+      style: "rounded",
+      headerNav: true,
+      bySlug: {
+        "getting-started": "rocket",
+        guides: "book-open",
+        components: "components",
+      },
+    },
+  }),
+);
+```
+
+An entry gets an icon only through its own `categoryMatch`. With the config above, Getting Started shows the rocket, the Guides and Components items in the Learn dropdown show theirs, and Learn and Reference stay text only.
+
+- The value must be a top-level category slug that is in `bySlug` and has an icon in the current locale or version. Entries without `categoryMatch`, with an unmapped slug or with the `"!"` fallback show the label alone.
+- This applies to flat links, dropdown parents and dropdown children alike. A dropdown parent never borrows an icon from one of its children, and the dropdown chevron stays as it is.
+- When the window is narrow and entries move into the overflow "..." menu, they keep their icons there.
+- The icon is decorative, like everywhere else: the label stays the accessible name of the link.
+
+`headerNav` affects only the header bar. The drawer and sidebar root menus show mapped icons whenever `categoryIcons` is on, with or without it.
 
 ## Choose a style
 
@@ -153,7 +196,7 @@ The build writes one shared SVG file for each subject that is actually used, und
 
 ## Turn it off
 
-The default is `false`. Leaving the option out, setting it to `false` or passing an empty `bySlug` all keep the chevrons and emit no icon files:
+The default is `false`. Leaving the option out, setting it to `false` or passing an empty `bySlug` all keep the chevrons, leave every header navigation and menu entry text only, and emit no icon files:
 
 ```ts title="zfb.config.ts"
 export default defineConfig(

@@ -148,6 +148,28 @@ zudoDoc({
 - A long site name still truncates with an ellipsis next to the icon, and the right-hand controls stay inside the viewport.
 - Theme packs that add a leading emblem before the site name hide it while an icon is set, so the two never double up.
 
+## Category icons
+
+To show a category icon before a header label, set `headerNav: true` in [`categoryIcons`](./category-icons.mdx#header-navigation-icons). It is off by default. An entry gets the icon of the category its own `categoryMatch` names, when that category is mapped in `bySlug`:
+
+```ts title="zfb.config.ts"
+zudoDoc({
+  headerNav: [
+    { label: "Getting Started", path: "/docs/getting-started", categoryMatch: "getting-started" },
+    { label: "Reference", path: "/docs/reference", categoryMatch: "reference" },
+  ],
+  categoryIcons: {
+    style: "rounded",
+    headerNav: true,
+    bySlug: { "getting-started": "rocket" },
+  },
+})
+```
+
+Here Getting Started shows the rocket and Reference stays text only. Entries without `categoryMatch`, with an unmapped slug or with `"!"` show the label alone. Dropdown parents and children follow the same rule, so a parent never borrows a child's icon. Note that a parent with its own `categoryMatch`, like the Learn item in the [configuration example](#configuration), shows that category's icon when the category is mapped.
+
+The mobile drawer's main menu shows mapped icons for top-level entries whenever `categoryIcons` is on, with or without `headerNav`.
+
 ## Dropdown Behavior
 
 Items with `children` render as dropdown menus. The parent item itself remains a clickable link — clicking it navigates to its `path`. The dropdown provides quick access to related sub-pages.
