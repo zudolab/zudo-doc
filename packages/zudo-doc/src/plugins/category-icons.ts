@@ -19,5 +19,5 @@ export async function prepareCategoryIcons(
       Array.isArray(leaf.viewBox) && leaf.viewBox.join(" ") === "0 0 24 24"))) {
     throw new TypeError("Invalid resolved categoryIcons");
   }
-  return { style: config.style, bySlug: config.bySlug, leaves };
+  return { style: config.style, bySlug: config.bySlug, leaves, ...(config.headerNav === true ? { headerNav: true } : {}) };
 }

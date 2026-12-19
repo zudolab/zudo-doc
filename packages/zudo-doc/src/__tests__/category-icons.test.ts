@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { DEFAULT_SETTINGS, zudoDoc } from "../config.js";
 import { zudoDocPreset } from "../preset.js";
-import { resolveCategoryIcons, selectCategoryIcons } from "../category-icons/index.js";
+import { headerNavCategoryIcons, normalizeCategoryIcons, resolveCategoryIcons, selectCategoryIcons } from "../category-icons/index.js";
+import { assertCategoryIcons } from "../config-assertions/category-icons.js";
 import { prepareCategoryIcons } from "../plugins/category-icons.js";
 import { toSidebarClientData } from "../sidebar/client-data.js";
 import { normalizeSiteTreeNavProps } from "../site-tree-nav/normalize-island-props.js";
@@ -21,6 +22,7 @@ it("rejects malformed author settings in both entrypoints before evaluating acce
   const getter = { get guides() { throw Error("executed"); } };
   for (const categoryIcons of [
     null, true, { style: "unknown", bySlug }, { style, bySlug, extra: 1 },
+    ...[1, "true", null, {}].map(headerNav => ({ style, bySlug, headerNav })),
     ...[[], getter, new Date(), { guides: "unknown" }, { "a/b": "rocket" }, { " ": "rocket" },
       { __link__1: "rocket" }, { constructor: "rocket" }, { ["__proto__"]: "rocket" },
       { [Symbol()]: "rocket" }].map(bySlug => ({ style, bySlug })),
@@ -81,4 +83,28 @@ it("respects direct host opt-out and binds eligibility before a custom tree repl
   context.buildNavTree = () => [];
   expect(context.resolveCategoryIcons?.(docs, "en", undefined, slug => slug)?.bySlug)
     .toEqual({ start: "rocket" });
+});
+
+it("keeps headerNav default-off and resolves header entries only by their own categoryMatch", async () => {
+  for (const headerNav of [true, false, undefined]) {
+    expect(() => assertCategoryIcons({ categoryIcons: { style, bySlug, ...(headerNav === undefined ? {} : { headerNav }) } })).not.toThrow();
+  }
+  const docs: { id: string; data: { title: string; slug?: string } }[] = [
+    { id: "start/index", data: { title: "Start" } },
+    { id: "guides/setup", data: { title: "Setup" } },
+  ];
+  const roots = buildNavTree(docs, "en", undefined, slug => "/" + slug);
+  const off = resolveCategoryIcons(await prepareCategoryIcons({ style, bySlug }), docs, roots);
+  expect(off).not.toHaveProperty("headerNav");
+  expect(headerNavCategoryIcons(off, ["start", "guides"])).toBeUndefined();
+  const on = resolveCategoryIcons(await prepareCategoryIcons({ style, bySlug, headerNav: true }), docs, roots)!;
+  expect(on.headerNav).toBe(true);
+  expect(headerNavCategoryIcons(on, ["start", "!", "page", undefined, "stale", "start-extra"], "/base"))
+    .toEqual({ style, bySlug: { start: "rocket" }, base: "/base" });
+  expect(headerNavCategoryIcons(on, ["!"])).toBeUndefined();
+  // Explicit settings override a stale bank in both directions.
+  expect(normalizeCategoryIcons(on, { style, bySlug })).not.toHaveProperty("headerNav");
+  const bank = await prepareCategoryIcons({ style, bySlug });
+  expect(normalizeCategoryIcons(bank, { style, bySlug, headerNav: true })?.headerNav).toBe(true);
+  expect(JSON.parse(JSON.stringify(on))).toStrictEqual(on);
 });

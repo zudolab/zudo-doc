@@ -291,7 +291,9 @@ export interface ZudoDocConfig {
 
   /**
    * One icon family and explicit canonical top-level category slugs.
-   * Unassigned categories retain the double chevron.
+   * Unassigned categories retain the double chevron. Set `headerNav: true`
+   * to also draw the icon before header navigation entries whose
+   * `categoryMatch` names a mapped top-level category (default `false`).
    * @default false
    */
   categoryIcons?: import("./category-icons/index.js").CategoryIcons;
