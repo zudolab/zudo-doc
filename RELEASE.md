@@ -93,12 +93,12 @@ logged-in npm shell, and no npm token anywhere.
 
 ```sh
 git clone https://github.com/zudolab/zudo-doc.git && cd zudo-doc
-corepack enable            # pnpm version comes from package.json "packageManager"
+mise install               # Node.js and pnpm versions come from mise.toml
 pnpm install --frozen-lockfile
 node scripts/release/release.mjs preflight
 ```
 
-Tools: Node.js 26.15.0 (`.nvmrc`), Corepack/pnpm, `git`, `gh`, `unzip`. `preflight` prints a
+Tools: Node.js 26.15.0 and pnpm 12.29.0 (`mise.toml`), `git`, `gh`, `unzip`. `preflight` prints a
 capability table. It makes only bounded read-only requests (no tag, release, dispatch or
 other mutation to test a permission), and each row states how it was established:
 

@@ -95,7 +95,7 @@ describe("#4528 A2 input selection (real detector, synthetic histories)", () => 
     ["pnpm-lock.yaml", "toolchain"],
     ["pnpm-workspace.yaml", "toolchain"],
     [".npmrc", "toolchain"],
-    [".nvmrc", "toolchain"],
+    ["mise.toml", "toolchain"],
     ["tsconfig.json", "toolchain"],
     ["scripts/parity-html-normalize.mjs", "fixture-contract"],
     ["scripts/__tests__/fixtures/a2-route-reference.json", "fixture-contract"],

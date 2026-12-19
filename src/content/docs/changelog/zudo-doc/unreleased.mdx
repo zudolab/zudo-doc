@@ -4,4 +4,11 @@ description: Changes planned for the next release.
 sidebar_position: 1175
 ---
 
-No unreleased changes yet.
+### Other Changes
+
+- The workspace pins `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` at 10.0.0. The peer floors for `@takazudo/zfb`, `@takazudo/zfb-runtime`, and `@takazudo/zfb-md-wasm` are `^10.0.0`, the caret of that exact pin. `@takazudo/zfb-runtime@10.0.0` requires `@takazudo/zfb` 10.0.0 exactly. `@takazudo/zdtp` stays at 0.11.2 until a zdtp release widens its `@takazudo/zfb` peer for 10.0.0. Its optional peer stays `^0.11.0`.
+- ZFB 10.0.0 is a major release. `zfb build` writes static output under decoded UTF-8 paths. Route URLs, `route_key`, and generated links keep the canonical percent-encoded form. Rebuild, and drop host rules that rewrote requests to encoded on-disk names. Static page filenames containing `?` are rejected. Static page filenames with a leading `:` or any `*` are rejected as route syntax. A `public/` file at exactly a page's output path is skipped with a warning and the page wins. `@takazudo/zfb-runtime` tests a single-segment route regex constraint against the decoded param value, keeps Hono path matching across segments when a constraint can match `/`, canonically encodes wildcard segments mixed with reserved or non-ASCII text, and matches static route segments against the canonical percent-encoded spelling. `@takazudo/zfb-adapter-cloudflare` and `@takazudo/zfb-md-wasm` have no package-specific changes. The four md-wasm WASM digests change because the artifacts embed the release version. The release-contract suite checks the published manifest.
+- `@takazudo/zudo-icons` moves from 0.1.0 to 0.1.1.
+- The workspace pins `@takazudo/mdx-formatter` at 1.3.2.
+- Node.js 26.15.0 and pnpm 12.29.0 are selected by `mise.toml`. CI installs those tools with `jdx/mise-action`. `.nvmrc` is removed.
+- The `cf` 1.2.0 minimum-release-age exception is removed after that release aged past the window (#4919).

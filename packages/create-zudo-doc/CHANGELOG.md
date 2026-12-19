@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Other Changes
+
+- New projects pin the ZFB family to 10.0.0: `@takazudo/zfb`, `@takazudo/zfb-runtime`, `@takazudo/zfb-md-wasm`, and `@takazudo/zfb-adapter-cloudflare` when the MCP preset is selected. ZFB 10.0.0 writes static output under decoded UTF-8 paths. Rebuild after upgrading, and drop host rules that rewrote requests to encoded on-disk names. Static projects need no configuration change beyond that rebuild.
 
 ## [18.0.0] - 2026-12-19
 

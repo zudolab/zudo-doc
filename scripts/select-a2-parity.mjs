@@ -35,7 +35,7 @@ export const A2_INPUTS = [
     category: "toolchain",
     // Release identity, resolved zfb/runtime closure, install and compiler
     // settings (packages/zudo-doc/tsconfig.json extends the root tsconfig).
-    paths: ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", ".nvmrc", "tsconfig.json"],
+    paths: ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "mise.toml", "tsconfig.json"],
   },
   {
     category: "fixture-contract",
