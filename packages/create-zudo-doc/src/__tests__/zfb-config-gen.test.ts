@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { generateZfbConfig, orderDesiredKeys, DEFAULT_MIRROR } from "../zfb-config-gen.js";
+import {
+  generateZfbConfig,
+  orderDesiredKeys,
+  DEFAULT_MIRROR,
+  starterFooterCopyright,
+} from "../zfb-config-gen.js";
 import type { UserChoices } from "../prompts.js";
 import { FEATURES } from "../constants.js";
 
@@ -500,6 +505,17 @@ describe("generateZfbConfig — docSources (claudeCodeDocs / codexDocs)", () => 
   });
 });
 
+describe("starterFooterCopyright", () => {
+  it("links only the zudo-doc name to the documentation site", () => {
+    const html = starterFooterCopyright(2031);
+    expect(html).toBe(
+      'Copyright © 2031 Your Name. Built with <a href="https://zudo-doc.zudolab.dev/">zudo-doc</a>.',
+    );
+    expect(html.match(/<a\b/g)).toHaveLength(1);
+    expect(html.replace(/<a [^>]*>zudo-doc<\/a>/, "")).not.toMatch(/[<>]/);
+  });
+});
+
 describe("generateZfbConfig — footer (footerNavGroup / footerCopyright / footerTaglist)", () => {
   it("emits footer.links when footerNavGroup is enabled", () => {
     const result = generateZfbConfig({
@@ -516,8 +532,10 @@ describe("generateZfbConfig — footer (footerNavGroup / footerCopyright / foote
       ...baseChoices,
       features: ["footerCopyright"],
     });
-    expect(result).toContain("copyright:");
-    expect(result).toContain("Built with zudo-doc.");
+    const year = new Date().getFullYear();
+    expect(result).toContain(
+      `copyright: "Copyright © ${year} Your Name. Built with <a href=\\"https://zudo-doc.zudolab.dev/\\">zudo-doc</a>.",`,
+    );
   });
 
   it("emits footer.taglist when footerTaglist is enabled", () => {
@@ -896,3 +914,20 @@ describe("generateZfbConfig — contentSignals", () => {
   });
 });
 
+
+describe("generateZfbConfig — starter template category icons", () => {
+  it("Icon Navs emits headerNav: true inside categoryIcons, after the headerNav array", () => {
+    const result = generateZfbConfig({ ...baseChoices, template: "icon-navs" });
+    expect(result).toContain(
+      `    categoryIcons: {\n      style: "rounded",\n      bySlug: {\n        "getting-started": "rocket",\n        guides: "book-open",\n        components: "components",\n      },\n      headerNav: true,\n    },\n`,
+    );
+    expect(result.indexOf("    headerNav: [")).toBeLessThan(result.indexOf("    categoryIcons: {"));
+    for (const slug of ["getting-started", "guides", "components"]) {
+      expect(result).toContain(`categoryMatch: "${slug}"`);
+    }
+  });
+
+  it.each(["standard", "minimal"] as const)("%s emits no categoryIcons", (template) => {
+    expect(generateZfbConfig({ ...baseChoices, template })).not.toContain("categoryIcons");
+  });
+});

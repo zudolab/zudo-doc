@@ -589,11 +589,24 @@ describe("starter template", () => {
     expect(STARTER_TEMPLATES.find((option) => option.recommended)?.id).toBe("standard");
   });
 
-  it("Minimal turns every feature off; Standard and Icon Navs keep the ordinary defaults", () => {
+  it("Minimal keeps only the footer copyright; Standard and Icon Navs keep the ordinary defaults", () => {
     const ordinary = FEATURES.filter((f) => f.default).map((f) => f.value);
-    expect(templateDefaultFeatures("minimal")).toEqual([]);
+    expect(templateDefaultFeatures("minimal")).toEqual(["footerCopyright"]);
     expect(templateDefaultFeatures("standard")).toEqual(ordinary);
     expect(templateDefaultFeatures("icon-navs")).toEqual(ordinary);
+  });
+
+  it("the Minimal command enables only the footer copyright, and turning it off is explicit", () => {
+    const minimal = buildCliCommand(
+      makeState({ template: "minimal", features: templateDefaultFeatures("minimal") }),
+    );
+    for (const feature of FEATURES) {
+      const flag = feature.value === "footerCopyright" ? `--${feature.cliFlag}` : `--no-${feature.cliFlag}`;
+      expect(minimal, feature.value).toContain(` ${flag} `);
+    }
+    const off = buildCliCommand(makeState({ template: "minimal", features: [] }));
+    expect(off).toContain(" --no-footer-copyright ");
+    expect(buildJson(makeState({ template: "minimal", features: [] })).features).toEqual([]);
   });
 
   it("rejects an unknown template id", () => {

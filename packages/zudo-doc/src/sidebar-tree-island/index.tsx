@@ -24,7 +24,6 @@ import {
   CONNECTOR_OFFSET,
   connectorLeft,
   ConnectorLines,
-  CategoryLinkIcon,
   renderCategoryMarker,
 } from "../tree-nav-shared/index.js";
 import { ChevronRight, ChevronLeft, Search, FocusFrame, RestoreArrow, Signpost } from "../icons/index.js";
@@ -138,8 +137,10 @@ function useActiveSlug(
 
 function RootMenuItemEntry({
   item,
+  categoryIcons,
 }: {
   item: ReadonlySignal<SidebarRootMenuItem>;
+  categoryIcons?: CategoryIconLookup;
 }) {
   const expanded = signal(false);
   const hasChildren = computed(() => !!item.value.children?.length);
@@ -150,7 +151,7 @@ function RootMenuItemEntry({
           href={computed(() => item.value.href ?? "")}
           class="flex flex-1 items-center gap-hsp-xs px-hsp-sm py-vsp-xs text-small font-semibold text-fg hover:text-accent hover:underline break-words"
         >
-          <CategoryLinkIcon class="w-[14px]" />
+          {renderCategoryMarker(categoryIcons, item.value.categorySlug ?? "", 14)}
           <span rawHtml={computed(() => smartBreakToHtml(item.value.label))} />
         </a>
         <Show when={hasChildren}>
@@ -385,7 +386,7 @@ export function SidebarTree({
   );
   const menu = (
     <For each={computed(() => rootMenuItems ?? [])} by={(item) => item.href}>
-      {(item) => <RootMenuItemEntry item={item} />}
+      {(item) => <RootMenuItemEntry item={item} categoryIcons={categoryIcons} />}
     </For>
   );
   return (
@@ -466,7 +467,7 @@ export function SidebarTree({
           )}
         >
           {() => (
-            <nav>
+            <nav data-zd-category-assets={categoryAssetList(categoryIcons)}>
               {menu}
               {footer}
             </nav>
@@ -475,7 +476,7 @@ export function SidebarTree({
       )}
     >
       {() => (
-        <nav>
+        <nav data-zd-category-assets={categoryAssetList(categoryIcons)}>
           <button
             type="button"
             on:click={() => {

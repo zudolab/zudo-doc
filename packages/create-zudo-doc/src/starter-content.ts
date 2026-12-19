@@ -397,6 +397,7 @@ export default defineConfig(
         guides: "book-open",
         components: "components",
       },
+      headerNav: true,
     },
   }),
 );
@@ -627,7 +628,7 @@ Set \`siteName\`. It appears in the header and in page titles.
 
 \`headerNav\` lists the links in the header. \`categoryMatch\` ties each link to a category directory, so the sidebar shows that category's pages.
 
-\`categoryIcons\` puts an icon in front of top-level categories on the home page, in the sidebar, and in the site tree. To enable it, add the setting with one \`style\` and a \`bySlug\` map from category directory to icon name. To change an icon, edit its name; to change the look of every icon, change \`style\` to one of ${ICON_STYLES}. To remove the icons, delete the setting.
+\`categoryIcons\` puts an icon in front of top-level categories on the home page, in the sidebar, and in the site tree. To enable it, add the setting with one \`style\` and a \`bySlug\` map from category directory to icon name. To change an icon, edit its name; to change the look of every icon, change \`style\` to one of ${ICON_STYLES}. Add \`headerNav: true\` to also show each icon in the header link whose \`categoryMatch\` names that category. To remove the icons, delete the setting.
 
 ## Example
 
@@ -913,7 +914,7 @@ sidebar_position: 3
 
 \`headerNav\` はヘッダーのリンクを並べます。\`categoryMatch\` で各リンクをカテゴリーのディレクトリに結び付けると、サイドバーにそのカテゴリーのページが表示されます。
 
-\`categoryIcons\` は、ホームページ、サイドバー、サイトツリーでトップレベルのカテゴリーの前にアイコンを表示します。有効にするには、1 つの \`style\` と、カテゴリーのディレクトリ名からアイコン名への \`bySlug\` を指定します。アイコンを変えるには名前を書き換え、すべてのアイコンの見た目を変えるには \`style\` を ${ICON_STYLES} のいずれかに変更します。アイコンをなくすには設定を削除します。
+\`categoryIcons\` は、ホームページ、サイドバー、サイトツリーでトップレベルのカテゴリーの前にアイコンを表示します。有効にするには、1 つの \`style\` と、カテゴリーのディレクトリ名からアイコン名への \`bySlug\` を指定します。アイコンを変えるには名前を書き換え、すべてのアイコンの見た目を変えるには \`style\` を ${ICON_STYLES} のいずれかに変更します。\`headerNav: true\` を加えると、そのカテゴリーを \`categoryMatch\` に指定したヘッダーのリンクにもアイコンを表示します。アイコンをなくすには設定を削除します。
 
 ## 設定例
 

@@ -39,8 +39,8 @@ const STANDARD_DOC_SLUGS = [
 
 /**
  * Category slugs the icon-navs template decorates (create-zudo-doc
- * src/templates.ts); the verifier expects one icon per slug on the home grid
- * and in the sidebar, and none at all in the other demos.
+ * src/templates.ts); the verifier expects one icon per slug in the header nav,
+ * on the home grid and in the sidebar, and none at all in the other demos.
  */
 const ICON_NAV_SLUGS = ["components", "getting-started", "guides"];
 
@@ -55,16 +55,40 @@ function demo(id, extra) {
 }
 
 export const DEMOS = Object.freeze([
-  demo("minimal", { docSlugs: ["getting-started"], docHistory: false, categoryIconSlugs: [] }),
-  demo("standard", { docSlugs: STANDARD_DOC_SLUGS, docHistory: true, categoryIconSlugs: [] }),
+  demo("minimal", {
+    docSlugs: ["getting-started"],
+    docHistory: false,
+    categoryIconSlugs: [],
+    headerNavIconSlugs: [],
+  }),
+  demo("standard", {
+    docSlugs: STANDARD_DOC_SLUGS,
+    docHistory: true,
+    categoryIconSlugs: [],
+    headerNavIconSlugs: [],
+  }),
   demo("icon-navs", {
     docSlugs: STANDARD_DOC_SLUGS,
     docHistory: true,
     categoryIconSlugs: ICON_NAV_SLUGS,
+    headerNavIconSlugs: ICON_NAV_SLUGS,
   }),
 ]);
 
 export const DEMO_IDS = DEMOS.map((entry) => entry.id);
+
+/**
+ * The starter footer copyright every template emits (create-zudo-doc
+ * src/zfb-config-gen.ts starterFooterCopyright): only the framework name links.
+ */
+export const FOOTER_COPYRIGHT_LINK = Object.freeze({
+  href: "https://zudo-doc.zudolab.dev/",
+  text: "zudo-doc",
+});
+
+export function expectedFooterCopyrightText(year) {
+  return `Copyright © ${year} Your Name. Built with ${FOOTER_COPYRIGHT_LINK.text}.`;
+}
 
 /** Pairs whose rendered doc content must be identical (Icon Navs only adds icons). */
 export const CONTENT_PARITY_PAIRS = [["standard", "icon-navs"]];

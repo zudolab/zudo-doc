@@ -1,6 +1,6 @@
 import { projectCategoryIcons, type CategoryIconLookup } from "../category-icons/index.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
-import type { SidebarNavNode, SidebarNavigationContext } from "./types.js";
+import type { SidebarNavNode, SidebarNavigationContext, SidebarRootMenuItem } from "./types.js";
 
 /** Navigation data needed by the native sidebar islands, without server prose. */
 export type SidebarClientNode = Omit<SidebarNavNode, "description" | "cover" | "coverHref" | "children"> & {
@@ -39,15 +39,22 @@ const nodeFields = {
  * retain descriptions; custom island hosts can opt into this same projection.
  * Validate before selecting fields so discarded data cannot conceal invalid
  * transport values. Preserve the opaque scope ID and editorial topology.
+ * Pass the root menu so its mapped `categorySlug`s join the sparse lookup.
  */
 export function toSidebarClientData(
   nodes: SidebarNavNode[],
   navigation?: SidebarNavigationContext,
   categoryIcons?: CategoryIconLookup,
+  rootMenuItems?: readonly SidebarRootMenuItem[],
 ): { nodes: SidebarClientNode[]; navigation?: SidebarClientNavigation; categoryIcons?: CategoryIconLookup } {
   const source = normalizeIslandData({ nodes, navigation, categoryIcons });
   const icons = projectCategoryIcons(source.categoryIcons,
     [...source.nodes, ...(source.navigation?.roots ?? [])], true);
+  const rootIcons = projectCategoryIcons(source.categoryIcons, (rootMenuItems ?? [])
+    .flatMap(({ categorySlug }) => typeof categorySlug === "string" ? [{ slug: categorySlug, children: [] }] : []));
+  const lookup = rootIcons
+    ? { ...rootIcons, bySlug: { ...icons?.bySlug, ...rootIcons.bySlug } }
+    : icons;
   function project(node: SidebarNavNode): SidebarClientNode {
     const result: Record<string, unknown> = {};
     for (const key of Object.keys(nodeFields) as Array<keyof SidebarNavNode>) {
@@ -59,7 +66,7 @@ export function toSidebarClientData(
     return result as SidebarClientNode;
   }
   return {
-    ...(icons ? { categoryIcons: icons } : {}),
+    ...(lookup ? { categoryIcons: lookup } : {}),
     nodes: source.nodes.map(project),
     ...(source.navigation ? {
       navigation: {

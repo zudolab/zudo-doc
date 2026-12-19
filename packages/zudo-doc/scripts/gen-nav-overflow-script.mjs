@@ -287,7 +287,7 @@ function extractNavActiveFunctions(context, transformSync) {
   return { pathMatchesNavPathSrc, computeActiveNavPathSrc };
 }
 
-// The fourteen class-token arrays nav-overflow-script.ts used to import
+// The fifteen class-token arrays nav-overflow-script.ts used to import
 // directly from nav-class-tokens.ts (see that module's header comment for
 // the SSR ↔ runtime lockstep rationale, zudolab/zudo-doc#3023).
 const NAV_CLASS_TOKEN_NAMES = [
@@ -305,9 +305,10 @@ const NAV_CLASS_TOKEN_NAMES = [
   "NAV_MENU_PLAIN_ACTIVE_SUFFIX",
   "NAV_MENU_CHILD_ACTIVE",
   "NAV_MENU_CHILD_INACTIVE",
+  "NAV_MENU_ICON_ROW",
 ];
 
-/** Extract the fourteen real class-token arrays from nav-class-tokens.ts. */
+/** Extract the fifteen real class-token arrays from nav-class-tokens.ts. */
 function extractNavClassTokens(context, transformSync) {
   const outputText = transpile(context.navClassTokensSource, transformSync);
   const exportsObj = executeCommonJs(outputText, "nav-class-tokens.ts");
@@ -394,6 +395,7 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
     NAV_MENU_PLAIN_ACTIVE_SUFFIX,
     NAV_MENU_CHILD_ACTIVE,
     NAV_MENU_CHILD_INACTIVE,
+    NAV_MENU_ICON_ROW,
   } = extractNavClassTokens(context, transformSync);
   const afterNavigateEventLiteral = JSON.stringify(
     extractAfterNavigateEvent(context, transformSync),
@@ -464,6 +466,18 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
   // `initNavOverflow` skips `applyActiveNav` while `document.readyState ===
   // "loading"` and re-inits once on DOMContentLoaded, when the band is in the
   // DOM. Do not "simplify" either half away.
+  //
+  // Category icons in overflow rows (zudolab/zudo-doc#4954)
+  // -------------------------------------------------------
+  // With the opt-in `categoryIcons.headerNav`, header.tsx draws a decorative
+  // `svg[data-zd-category-icon]` as the first child of a mapped nav anchor.
+  // Overflow rows are rebuilt from `textContent`, which carries the label
+  // only (the icon's <use> has no text), so the accessible name stays the
+  // label. withCategoryIcon() then copies just that decorative node — never
+  // the chevron or any other child — and swaps the row's display token for
+  // NAV_MENU_ICON_ROW, the same tokens header.tsx uses for a mapped dropdown
+  // child. The chevron lookup in applyActiveNav excludes the icon, so active
+  // repaints never recolour it; it inherits currentColor like the label.
   // ---------------------------------------------------------------------
   return /* javascript */ `(function () {
   var cleanupNavOverflow = null;
@@ -580,7 +594,7 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
           }
         });
         topActive = parentMatch || anyChild;
-        var svg = topA ? topA.querySelector("svg") : null;
+        var svg = topA ? topA.querySelector("svg:not([data-zd-category-icon])") : null;
         if (svg) {
           if (topActive) { svg.classList.add(${clsArgs(NAV_CHEVRON_ACTIVE)}); svg.classList.remove(${clsArgs(NAV_CHEVRON_INACTIVE)}); }
           else { svg.classList.add(${clsArgs(NAV_CHEVRON_INACTIVE)}); svg.classList.remove(${clsArgs(NAV_CHEVRON_ACTIVE)}); }
@@ -629,6 +643,15 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
     }
 
     var controller = new AbortController();
+
+    // Decorative category icon copy for an overflow row (#4954).
+    function withCategoryIcon(row, source) {
+      var icon = source.querySelector(":scope > svg[data-zd-category-icon]");
+      if (!icon) return;
+      row.classList.remove("block");
+      row.classList.add(${clsArgs(NAV_MENU_ICON_ROW)});
+      row.insertBefore(icon.cloneNode(true), row.firstChild);
+    }
 
     function update() {
       items.forEach(function (el) { el.style.display = ""; });
@@ -707,6 +730,7 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
                 currentCloneAssigned = true;
               }
             }
+            withCategoryIcon(a, parentLink);
             li.appendChild(a);
             moreMenu.appendChild(li);
           }
@@ -723,6 +747,7 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
               a.setAttribute("aria-current", "page");
               currentCloneAssigned = true;
             }
+            withCategoryIcon(a, child);
             li.appendChild(a);
             moreMenu.appendChild(li);
           });
@@ -740,6 +765,7 @@ export function buildNavOverflowScript(context = resolveGenerationContext()) {
               currentCloneAssigned = true;
             }
           }
+          withCategoryIcon(a2, anchor);
           li2.appendChild(a2);
           moreMenu.appendChild(li2);
         }

@@ -104,6 +104,22 @@ describe("buildRootMenuItems", () => {
   ) =>
     `${versioned && version ? `/v/${version}` : ""}${lang && lang !== "en" ? `/${lang}` : ""}${path}`;
 
+  it("carries categorySlug only for a top-level entry's own mapped categoryMatch (#4949)", () => {
+    const headerNav: NavDataPrepHeaderNavItem[] = [
+      { label: "Start", path: "/docs/start/", categoryMatch: "start" },
+      { label: "Rest", path: "/docs/rest/", categoryMatch: "!" },
+      { label: "Plain", path: "/docs/plain/", categoryMatch: "plain" },
+      { label: "Menu", path: "/docs/menu/", children: [{ label: "Kid", path: "/docs/start/", categoryMatch: "start" }] },
+    ];
+    const icons = { style: "rounded" as const, bySlug: { start: "rocket" as const, "!": "book" as const, menu: "book" as const } };
+    const items = buildRootMenuItems("en", undefined, headerNav, t, navHref, icons);
+    expect(items.map((item) => item.categorySlug)).toEqual(["start", undefined, undefined, undefined]);
+    expect(items[3]?.children?.[0]).toEqual({ label: "Kid", href: "/docs/start/" });
+    expect(buildRootMenuItems("en", undefined, headerNav, t, navHref))
+      .toEqual(items.map(({ categorySlug: _, ...item }) => item));
+    expect(JSON.stringify(buildRootMenuItems("en", undefined, headerNav, t, navHref))).not.toContain("categorySlug");
+  });
+
   it("uses labelKey via t() when present", () => {
     const items = buildRootMenuItems(
       "ja",

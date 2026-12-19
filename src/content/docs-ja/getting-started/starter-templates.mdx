@@ -22,7 +22,7 @@ zudo-doc には 3 つのスターターテンプレートがあります。ど�
 
 ![Minimal テンプレートから作成したサイトのホームページ。Getting Started カテゴリが 1 つだけある](/img/starter-templates/minimal.webp)
 
-Minimal は Getting Started ページを 1 つ作成し、検索やドキュメント履歴を含むすべてのオプション機能をオフにします。必要な機能だけを `--search` などの CLI フラグで追加するか、後から `zfb.config.ts` で追加してください。
+Minimal は Getting Started ページを 1 つ作成します。フッターの著作権表示だけを残し、検索やドキュメント履歴を含むほかのオプション機能はすべてオフにします。必要な機能だけを `--search` などの CLI フラグで追加するか、後から `zfb.config.ts` で追加してください。著作権表示も外すには `--no-footer-copyright` を指定します。
 
 ```bash
 pnpm create zudo-doc my-docs --template minimal
@@ -48,9 +48,9 @@ pnpm create zudo-doc my-docs --template standard
 
 Standard テンプレートをもとに、各カテゴリに個性的なアイコンを付けます。サイトのナビゲーション全体でアイコンがどのように表示されるかを確認できます。
 
-![Icon Navs テンプレートから作成したサイトのホームページ。カテゴリ名の前にロケット、本、コンポーネントのアイコンがある](/img/starter-templates/icon-navs.webp)
+![Icon Navs テンプレートから作成したサイトのホームページ。ヘッダーとカテゴリグリッドのカテゴリ名の前にロケット、本、コンポーネントのアイコンがある](/img/starter-templates/icon-navs.webp)
 
-Icon Navs のページと機能は Standard と同じです。加えて、Rounded スタイルの [`categoryIcons`](../guides/category-icons.mdx) を設定します。Getting Started には `rocket`、Guides には `book-open`、Components には `components` を使います。アイコンはホームページのカテゴリグリッドとサイドバーに表示されます。
+Icon Navs のページと機能は Standard と同じです。加えて、Rounded スタイルの [`categoryIcons`](../guides/category-icons.mdx) を設定します。Getting Started には `rocket`、Guides には `book-open`、Components には `components` を使います。さらに `headerNav: true` も設定するため、アイコンはホームページのカテゴリグリッド、サイドバー、モバイルのドロワーのメインメニューに加えて、ヘッダーの Getting Started、Guides、Components のリンクの前にも表示されます。
 
 ```bash
 pnpm create zudo-doc my-docs --template icon-navs
@@ -64,10 +64,22 @@ pnpm create zudo-doc my-docs --template icon-navs
 | --- | --- | --- | --- |
 | スターターページ | 1 | 10 | 10 |
 | カテゴリ | Getting Started | Getting Started、Guides、Components | Getting Started、Guides、Components |
-| オプション機能 | すべてオフ | 通常のデフォルト | 通常のデフォルト |
-| カテゴリアイコン | なし | なし | Rounded アイコン |
+| オプション機能 | フッターの著作権表示以外はすべてオフ | 通常のデフォルト | 通常のデフォルト |
+| カテゴリアイコン | なし | なし | Rounded アイコン（ヘッダーを含む） |
 | 向いている用途 | 既存コンテンツの移行 | zudo-doc を試す | アイコン中心のナビゲーション |
 | ライブデモ | [Minimal デモ](https://zudo-doc-demo-minimal.zudolab.dev/) | [Standard デモ](https://zudo-doc-demo-standard.zudolab.dev/) | [Icon Navs デモ](https://zudo-doc-demo-icon-navs.zudolab.dev/) |
+
+## フッターの著作権表示
+
+3 つのテンプレートはすべて、各ページの末尾に同じフッターの行を表示します。生成される `zfb.config.ts` は、スキャフォールドした年を書き込み、`zudo-doc` を zudo-doc サイトへのリンクにします。
+
+```ts title="zfb.config.ts"
+footer: {
+  copyright: "Copyright © 2026 Your Name. Built with <a href=\"https://zudo-doc.zudolab.dev/\">zudo-doc</a>.",
+},
+```
+
+`Your Name` を自分の名前に置き換えるか、[フッターガイド](../guides/footer.mdx#設定-copyright)の説明に従って行全体を編集してください。
 
 ## テンプレートと他の選択の組み合わせ
 

@@ -11,6 +11,8 @@ export type StarterContentKind = "minimal" | "standard";
 export interface StarterCategoryIcons {
   style: "rounded";
   bySlug: Record<string, string>;
+  /** Also show each mapped category's icon on its header nav entry. */
+  headerNav?: true;
 }
 
 export interface StarterTemplate {
@@ -34,8 +36,11 @@ export const DEFAULT_WIZARD_TEMPLATE: TemplateId = "standard";
 export const TEMPLATE_GUIDE_URL =
   "https://zudo-doc.zudolab.dev/docs/getting-started/starter-templates/";
 
-const MINIMAL_FEATURE_OVERRIDES: Partial<Record<string, boolean>> =
-  Object.fromEntries(FEATURES.map((feature) => [feature.value, false]));
+/** Minimal keeps only the footer copyright; every other optional feature is off. */
+const MINIMAL_FEATURE_OVERRIDES: Partial<Record<string, boolean>> = {
+  ...Object.fromEntries(FEATURES.map((feature) => [feature.value, false])),
+  footerCopyright: true,
+};
 
 export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
   {
@@ -68,6 +73,7 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
         guides: "book-open",
         components: "components",
       },
+      headerNav: true,
     },
   },
 ];

@@ -83,6 +83,8 @@ async function generate(
   }
 }
 
+const EXPECTED_COPYRIGHT = `Copyright © ${new Date().getFullYear()} Your Name. Built with <a href="https://zudo-doc.zudolab.dev/">zudo-doc</a>.`;
+
 const STANDARD_DOCS = [
   "components/admonitions.mdx",
   "components/index.mdx",
@@ -111,9 +113,13 @@ describe("template registry", () => {
     expect(validateTemplate(3)).toMatch(/Unknown template 3/);
   });
 
-  it("turns every optional feature off for minimal", () => {
-    expect(Object.values(templateFeatureDefaults("minimal")).every((v) => v === false)).toBe(true);
-    expect(templateDefaultFeatureList("minimal")).toEqual([]);
+  it("turns every optional feature except the footer copyright off for minimal", () => {
+    const defaults = templateFeatureDefaults("minimal");
+    expect(defaults.footerCopyright).toBe(true);
+    for (const [feature, on] of Object.entries(defaults)) {
+      if (feature !== "footerCopyright") expect(on, feature).toBe(false);
+    }
+    expect(templateDefaultFeatureList("minimal")).toEqual(["footerCopyright"]);
   });
 
   it("keeps the ordinary defaults for standard, icon-navs and an omitted template", () => {
@@ -130,6 +136,7 @@ describe("template registry", () => {
     expect(icons["icon-navs"]).toEqual({
       style: "rounded",
       bySlug: { "getting-started": "rocket", guides: "book-open", components: "components" },
+      headerNav: true,
     });
   });
 });
@@ -257,7 +264,7 @@ describe("wizard template step", () => {
     promptMocks.select.mockResolvedValueOnce("minimal");
     promptMocks.multiselect.mockResolvedValueOnce([]);
     await runPrompts(prefilled);
-    expect(promptMocks.multiselect.mock.calls[0]![0].initialValues).toEqual([]);
+    expect(promptMocks.multiselect.mock.calls[0]![0].initialValues).toEqual(["footerCopyright"]);
   });
 
   it("fills unspecified features from the template while explicit flags win", async () => {
@@ -266,7 +273,7 @@ describe("wizard template step", () => {
       template: "minimal",
       features: { search: true },
     });
-    expect(choices.features).toEqual(["search"]);
+    expect(choices.features.sort()).toEqual(["footerCopyright", "search"]);
     expect(promptMocks.select).not.toHaveBeenCalled();
   });
 
@@ -290,7 +297,7 @@ describe("generated projects", () => {
     expect(config).not.toContain("categoryIcons");
   });
 
-  it("Minimal: one page, optional features off, no category icons", async () => {
+  it("Minimal: one page, optional features off except the copyright, no category icons", async () => {
     const dir = await generate("min-docs", { template: "minimal" });
     expect(await listDocs(dir)).toEqual(["getting-started/index.mdx"]);
     const config = await fs.readFile(path.join(dir, "zfb.config.ts"), "utf8");
@@ -300,14 +307,27 @@ describe("generated projects", () => {
     expect(config).not.toContain("sidebarResizer");
     // Theme toggle only = the package default, so nothing is emitted.
     expect(config).not.toContain("headerRightItems");
+    expect(config).toContain(`footer: {\n      links: [],\n      copyright: ${JSON.stringify(EXPECTED_COPYRIGHT)},\n    },`);
+    for (const off of ["llmsTxt", "docTags", "taglist", "noindex", "imageEnlarge", "versions", "title: \"Docs\""]) {
+      expect(config, off).not.toContain(off);
+    }
     const pkg = await fs.readJson(path.join(dir, "package.json"));
     expect(pkg.dependencies.diff).toBeUndefined();
   });
 
-  it("Minimal: an explicit feature list still wins", async () => {
+  it("Minimal: an explicit feature list still wins, including dropping the copyright", async () => {
     const dir = await generate("min-search", { template: "minimal", features: ["search"] });
     const config = await fs.readFile(path.join(dir, "zfb.config.ts"), "utf8");
     expect(config).toMatch(/component: "search"/);
+    expect(config).not.toContain("copyright");
+    expect(config).not.toContain("footer:");
+  });
+
+  it.each(TEMPLATE_IDS)("%s emits the shared footer copyright", async (template) => {
+    const dir = await generate(`copy-${template}`, { template });
+    const config = await fs.readFile(path.join(dir, "zfb.config.ts"), "utf8");
+    expect(config).toContain(`copyright: ${JSON.stringify(EXPECTED_COPYRIGHT)},`);
+    expect(config.match(/<a /g)).toHaveLength(1);
   });
 
   it("Standard: ten pages, three header categories, site description, no icons", async () => {
@@ -338,8 +358,12 @@ describe("generated projects", () => {
     const stdConfig = await fs.readFile(path.join(std, "zfb.config.ts"), "utf8");
     const iconConfig = await fs.readFile(path.join(icon, "zfb.config.ts"), "utf8");
     expect(iconConfig).toContain(
-      `categoryIcons: {\n      style: "rounded",\n      bySlug: {\n        "getting-started": "rocket",\n        guides: "book-open",\n        components: "components",\n      },\n    },`,
+      `categoryIcons: {\n      style: "rounded",\n      bySlug: {\n        "getting-started": "rocket",\n        guides: "book-open",\n        components: "components",\n      },\n      headerNav: true,\n    },`,
     );
+    // Every mapped slug is also a header entry's own categoryMatch.
+    for (const slug of ["getting-started", "guides", "components"]) {
+      expect(iconConfig).toContain(`categoryMatch: "${slug}"`);
+    }
     const withoutIcons = iconConfig.replace(/    categoryIcons: \{[\s\S]*?\n    \},\n/, "");
     expect(withoutIcons).toBe(stdConfig);
   });
@@ -412,5 +436,19 @@ describe("CLI precedence (real entry point)", () => {
     const config = await fs.readFile(path.join(dir, "mini/zfb.config.ts"), "utf8");
     expect(config).toMatch(/component: "search"/);
     expect(config).not.toContain("sidebarResizer");
+    expect(config).toContain(`copyright: ${JSON.stringify(EXPECTED_COPYRIGHT)},`);
+    runCli(dir, ["nocopy", "--yes", "--template", "minimal", "--no-footer-copyright", "--no-install", "--no-git"]);
+    const noCopy = await fs.readFile(path.join(dir, "nocopy/zfb.config.ts"), "utf8");
+    expect(noCopy).not.toContain("copyright");
+    expect(noCopy).not.toContain("footer:");
+  }, 60_000);
+
+  it("a preset features list without footerCopyright drops the Minimal copyright", async () => {
+    const dir = await tmpDir();
+    const preset = path.join(dir, "preset.json");
+    await fs.writeJson(preset, { template: "minimal", features: [] });
+    runCli(dir, ["site", "--preset", preset, "--no-install", "--no-git"]);
+    const config = await fs.readFile(path.join(dir, "site/zfb.config.ts"), "utf8");
+    expect(config).not.toContain("copyright");
   }, 60_000);
 });

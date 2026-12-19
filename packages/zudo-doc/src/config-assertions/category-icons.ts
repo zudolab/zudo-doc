@@ -27,8 +27,9 @@ export function assertCategoryIcons(settings: object): void {
   if (value === false || value === undefined) return;
   const icons = fields(value, "categoryIcons");
   for (const key of Object.keys(icons)) {
-    if (key !== "style" && key !== "bySlug") fail("categoryIcons." + key);
+    if (key !== "style" && key !== "bySlug" && key !== "headerNav") fail("categoryIcons." + key);
   }
+  if ("headerNav" in icons && typeof icons.headerNav !== "boolean") fail("categoryIcons.headerNav");
   if (!isFamily(icons.style)) fail("categoryIcons.style");
   for (const [slug, id] of Object.entries(fields(icons.bySlug, "categoryIcons.bySlug"))) {
     if (!isCategorySlug(slug) || !isDrawable(id)) fail("categoryIcons.bySlug." + slug);

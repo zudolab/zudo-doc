@@ -333,7 +333,10 @@ export const STARTER_TEMPLATES: readonly StarterTemplateOption[] = [
     label: "Minimal",
     hint: "A single page to start from scratch.",
     recommended: false,
-    featureOverrides: Object.fromEntries(FEATURES.map((feature) => [feature.value, false])),
+    featureOverrides: {
+      ...Object.fromEntries(FEATURES.map((feature) => [feature.value, false])),
+      footerCopyright: true,
+    },
   },
   {
     id: "standard",

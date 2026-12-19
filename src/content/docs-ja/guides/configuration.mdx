@@ -256,7 +256,7 @@ HTTP/HTTPS のリンクと画像に対応し、リンクは `mailto:` と `tel:`
 
 ### categoryIcons
 
-トップレベルのカテゴリごとに二重山括弧のマーカーを変更するには、生成した設定ファイルに `categoryIcons` を追加します。ホームの一覧、MDX の `<SiteTreeNav />`、デスクトップとモバイルのサイドバーの最上位リンクで同じスタイルを使います。
+トップレベルのカテゴリごとに二重山括弧のマーカーを変更するには、生成した設定ファイルに `categoryIcons` を追加します。ホームの一覧、MDX の `<SiteTreeNav />`、デスクトップとモバイルのサイドバーの最上位リンク、サイドバーとドロワーのメインメニューで同じスタイルを使います。
 
 全10スタイルのプレビューとサブジェクトIDの一覧を含む解説は、[カテゴリアイコン](./category-icons.mdx)を参照してください。
 
@@ -279,9 +279,11 @@ export default defineConfig(
 
 スタイルは `fine-line`、`rounded`、`chisel`、`solid`、`duotone`、`folded`、`pixel`、`reverse`、`copper`、`prism` から 1 つ選びます。スタイルを切り替えても [アイコン ID](https://www.npmjs.com/package/@takazudo/zudo-icons) はそのまま使えます。未知の ID やスタイルは設定の検証時にエラーになります。現在のバージョンや言語に存在しないスラッグは無視されます。
 
+`headerNav`（既定値 `false`）を設定すると、ヘッダーナビゲーションの項目のうち、その項目自身の `categoryMatch` が対応付け済みのトップレベルカテゴリを指すものにもアイコンを付けます。対応付けのない `categoryMatch` の項目（`"!"` を含む）はテキストだけのままで、ドロップダウンの親が子のアイコンを使うこともありません。[ヘッダーナビゲーションのアイコン](./category-icons.mdx#ヘッダーナビゲーションのアイコン)を参照してください。
+
 既定値は `false` です。設定を省略するか、`false` または空のマップを指定すると、従来のマーカーが残り、カテゴリ用の SVG は出力されません。未指定のカテゴリと補助リンクも従来の表示を保ちます。ビルドでは必要なアイコンごとに 1 つの SVG を出力し、複数のツリーで共有します。アイコンはリンクの色に従い、開閉ボタンは独立して操作できます。
 
-独自のホストでは、元のナビゲーションデータを使って `routeCtx.resolveCategoryIcons?.(navDocs, locale, categoryMeta, buildHref)` を呼び出します。その結果とサイトのベースパスを `@takazudo/zudo-doc/category-icons` の `categoryIconLookup` に渡します。ツリーでは表示するルートに `projectCategoryIcons` を適用し、サイドバーでは対応表を `toSidebarClientData` の第 3 引数に渡します。返された `categoryIcons` をアイランドに渡してください。アセット生成にはルートプラグインを使います。
+独自のホストでは、元のナビゲーションデータを使って `routeCtx.resolveCategoryIcons?.(navDocs, locale, categoryMeta, buildHref)` を呼び出します。その結果とサイトのベースパスを `@takazudo/zudo-doc/category-icons` の `categoryIconLookup` に渡します。ツリーでは表示するルートに `projectCategoryIcons` を適用し、サイドバーでは対応表を `toSidebarClientData` の第 3 引数に渡します。返された `categoryIcons` をアイランドに渡してください。ヘッダーのアイコンには、解決した結果、ヘッダーのすべての `categoryMatch`、ベースパスを `headerNavCategoryIcons` に渡し、その戻り値を `<Header>` の `categoryIcons` に渡します。`headerNav` が `true` でない場合は何も返しません。アセット生成にはルートプラグインを使います。
 
 ### siteTreeNavIgnore
 

@@ -21,6 +21,7 @@ import { themeToggleLabels } from "../theme-toggle/labels.js";
 import { SidebarToggle } from "../sidebar-toggle-island/index.js";
 import { toSidebarClientData } from "../sidebar/client-data.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
+import { headerNavCategoryIcons } from "../category-icons/index.js";
 import type { ChromeContext } from "../factory-context/index.js";
 import type { HeaderBrandConfig, Settings } from "../settings.js";
 import { buildGitHubRepoUrl as buildGitHubRepoUrlBase } from "../github-helpers/index.js";
@@ -106,6 +107,7 @@ export interface HeaderWithDefaultsSettings {
       label: string;
       labelKey?: string;
       path: string;
+      categoryMatch?: string;
       versioned?: boolean;
     }>;
   }>;
@@ -146,6 +148,22 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
   const buildGitHubRepoUrl = (): string | null =>
     buildGitHubRepoUrlBase((ctx.settings as { githubUrl?: string | false }).githubUrl);
   const getUnavailableVersions = deriveGetUnavailableVersions(ctx);
+  const headerCategoryMatches = settings.headerNav.flatMap((item) => [
+    item.categoryMatch,
+    ...(item.children ?? []).map((child) => child.categoryMatch),
+  ]);
+
+  // Settings drop `categoryIcons` once the bank is prepared, so the opt-in is
+  // read from the locale/version-resolved bank, never from settings.
+  function headerCategoryIcons(lang: string, currentVersion: string | undefined) {
+    if (!ctx.resolveCategoryIcons || !headerCategoryMatches.some(Boolean)) return;
+    const { navDocs, categoryMeta } = ctx.loadNavSourceDocs(lang, currentVersion);
+    return headerNavCategoryIcons(
+      ctx.resolveCategoryIcons(navDocs, lang, categoryMeta, (slug, loc) => ctx.docsUrl(slug, loc)),
+      headerCategoryMatches,
+      ctx.settings.base,
+    );
+  }
 
   /**
    * Default-bearing host wrapper around v2's `<Header>` shell.
@@ -199,6 +217,10 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
     // Wrap SidebarToggle in Island so the SSG output carries the full tree
     // HTML AND the data-zfb-island="SidebarToggle" marker for client-side
     // hydration. See detailed comment in host's _header-with-defaults.tsx.
+    const drawerCategoryIcons = defaultSidebar?.categoryIcons ?? sidebarIcons(lang, currentVersion);
+    const drawerRootMenuItems = drawerCategoryIcons
+      ? buildRootMenuItems(lang, currentVersion, drawerCategoryIcons)
+      : rootMenuItems;
     const sidebarToggle = hideSidebarToggle
       ? false
       : Island({
@@ -206,10 +228,9 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
         children: (
           <SidebarToggle
             {...normalizeIslandData({
-              ...toSidebarClientData(sidebarNodes, defaultSidebar?.navigation,
-                defaultSidebar ? defaultSidebar.categoryIcons : sidebarIcons(lang, currentVersion)),
+              ...toSidebarClientData(sidebarNodes, defaultSidebar?.navigation, drawerCategoryIcons, drawerRootMenuItems),
               currentSlug,
-              rootMenuItems,
+              rootMenuItems: drawerRootMenuItems,
               backToMenuLabel,
               locale: lang,
               localeLinks,
@@ -355,6 +376,7 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
         siteName={settings.siteName}
         headerBrand={settings.headerBrand}
         headerNav={settings.headerNav}
+        categoryIcons={headerCategoryIcons(lang, currentVersion)}
         headerRightItems={headerRightItems}
         headerRightComponents={ctx.hostBindings.headerRightComponents}
         colorModeEnabled={Boolean(settings.colorMode)}

@@ -62,6 +62,16 @@ export const NAV_CHILD_INACTIVE: readonly string[] = [
   "focus-visible:text-accent",
 ];
 
+// ── Category-icon row layout (opt-in `categoryIcons.headerNav`) ──────────
+// Replaces the `block` display token on a dropdown child (header.tsx) and on
+// an overflow menu row (generated script) that carries a leading category
+// icon. Unmapped rows keep `block` and their exact unchanged class string.
+export const NAV_MENU_ICON_ROW: readonly string[] = [
+  "flex",
+  "items-center",
+  "gap-x-hsp-xs",
+];
+
 // ── Overflow "···" menu row recipes ──────────────────────────────────────
 // Assembled at runtime by update() in nav-overflow-script.ts. These are menu
 // rows (indented, their own padding/weight), NOT header-bar items, so they

@@ -64,6 +64,8 @@ export interface SidebarNavNode {
 export interface SidebarRootMenuItem {
   label: string;
   href: string;
+  /** Header entry's own `categoryMatch`, present only when it maps to a category icon. */
+  categorySlug?: string;
   children?: SidebarRootMenuItem[];
 }
 

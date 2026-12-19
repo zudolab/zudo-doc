@@ -6,6 +6,7 @@ import {
   NAV_CHILD_INACTIVE,
   NAV_MENU_CHILD_ACTIVE,
   NAV_MENU_CHILD_INACTIVE,
+  NAV_MENU_ICON_ROW,
   NAV_MENU_PARENT,
   NAV_MENU_PARENT_ACTIVE_SUFFIX,
   NAV_MENU_PLAIN,
@@ -51,6 +52,10 @@ describe("nav-class-tokens — pinned lockstep values", () => {
     expect(join(NAV_CHILD_INACTIVE)).toBe(
       "text-fg hover:text-accent focus-visible:text-accent",
     );
+  });
+
+  it("category-icon row layout", () => {
+    expect(join(NAV_MENU_ICON_ROW)).toBe("flex items-center gap-x-hsp-xs");
   });
 
   it("overflow menu recipes compose to the exact runtime strings", () => {
@@ -137,6 +142,13 @@ describe("NAV_OVERFLOW_SCRIPT emits the shared tokens verbatim", () => {
     );
     expect(NAV_OVERFLOW_SCRIPT).toContain(
       ': "block pl-hsp-xl pr-hsp-md py-vsp-2xs text-small text-fg hover:bg-accent/10 hover:text-accent hover:underline focus-visible:underline focus-visible:text-accent";',
+    );
+  });
+
+  it("category-icon overflow row swaps the block display token", () => {
+    expect(NAV_OVERFLOW_SCRIPT).toContain('row.classList.remove("block");');
+    expect(NAV_OVERFLOW_SCRIPT).toContain(
+      'row.classList.add("flex", "items-center", "gap-x-hsp-xs");',
     );
   });
 });

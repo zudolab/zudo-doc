@@ -7,3 +7,16 @@ sidebar_position: 1174
 ### Breaking Changes
 
 - The generated logo mark (`logo: "auto"`), the `zudo-doc eject logo` output and the automatic favicon (`favicon: "auto"`) now draw their glyph from Zudo Icons (the rounded family of `@takazudo/zudo-icons`) instead of eight hand-drawn glyphs. The glyph is one of 16 fixed subjects (`book-open`, `bookmark`, `braces`, `circuit`, `code`, `compass`, `components`, `cube`, `file-text`, `globe`, `layers`, `lightbulb`, `message`, `rocket`, `terminal`, `tree`), still chosen deterministically from `siteName`. An existing site's automatic mark can change subject and appearance after the upgrade; there is no compatibility mode. To keep the current mark, run `zudo-doc eject logo` on your current version **before** upgrading: it writes `public/img/logo.svg` and pins `logo` to it. The automatic favicon follows the same subject; to keep the old favicon, ship a real favicon file and point `favicon` at it. Ejected logos, custom `logo` paths, `logo: false`, `home.image` and explicit favicon settings are unaffected ([#4958](https://github.com/zudolab/zudo-doc/issues/4958)).
+
+### Features
+
+- `categoryIcons.headerNav` (default `false`) also draws a 16px category icon before a header navigation label. An entry resolves its icon only through its own `categoryMatch`, so flat links, dropdown parents, dropdown children and overflow menu rows show an icon only when that slug is a mapped top-level category. Unmapped and `"!"` entries stay text only, a dropdown parent never borrows a child's icon, and chevrons are unchanged. With the option off, the header markup is unchanged. See [Header navigation icons](../../guides/category-icons.mdx#header-navigation-icons) ([#4954](https://github.com/zudolab/zudo-doc/issues/4954)).
+- With `categoryIcons` on, the main menu of the mobile sidebar drawer and the desktop sidebar's main menu show the mapped icon for top-level entries whose own `categoryMatch` is mapped, independent of `headerNav`. Dropdown children keep their chevrons ([#4949](https://github.com/zudolab/zudo-doc/issues/4949)).
+
+### Bug Fixes
+
+- Short doc pages no longer scroll by the footer's height: the footer now sits at the bottom of the viewport when the content is shorter than the window, and follows the content on longer pages. The sticky desktop table of contents uses a maximum height with its own scrolling instead of a fixed viewport height, and the 404 body fills the content area instead of a fixed `60vh` ([#4955](https://github.com/zudolab/zudo-doc/issues/4955)).
+
+### Other Changes
+
+- The inline nav-overflow script changed to carry header category icons into overflow menu rows. Sites whose Content Security Policy pins that script by hash must update the hash ([#4954](https://github.com/zudolab/zudo-doc/issues/4954)).

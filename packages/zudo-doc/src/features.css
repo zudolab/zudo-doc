@@ -337,6 +337,27 @@ pre.hi-root .line .highlighted-word {
   max-width: 80rem;
 }
 
+/* 404 body fills the content region the layout already grows to the viewport,
+ * instead of a viewport-relative min-height that overflowed once the header,
+ * paddings and footer were added (#4955). The doc shell's <main> is stretched
+ * by its flex parents; this makes its article a growing column on this page
+ * only, so ordinary pages keep their block margin collapsing. Without :has()
+ * the body simply sits at the top of the region. */
+main:has(> article > .zd-not-found) {
+  display: flex;
+  flex-direction: column;
+}
+
+main:has(> article > .zd-not-found) > article {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.zd-not-found {
+  flex-grow: 1;
+}
+
 /* Wide band — opt-in full-width content layout (the `wide` frontmatter flag or
  * the `contentWide` DocLayout prop set `data-zd-wide` on the band). Widens the
  * reading column past the standard cap so grid-heavy / dashboard pages (e.g. the

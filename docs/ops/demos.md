@@ -38,7 +38,8 @@ zudo-doc-demos/
 
 - The exact HTML page set: the home page, `404.html`, and the doc pages listed in `config.mjs`. Minimal has 1 doc page; Standard and Icon Navs have the same 10.
 - Standard and Icon Navs content parity, when both are built: identical MDX sources, identical `llms-full.txt` and `search-index.json`, and the same page set.
-- Category icon SVGs appear only in Icon Navs: one per category on the home grid and in the sidebar, and every `<use href>` sprite resolves.
+- Category icon SVGs and `/_zd/category-icons/` assets appear only in Icon Navs. Each icon is assigned to its own region (header nav, home grid, desktop sidebar, mobile drawer, page content), so one region can't satisfy another's check. Every Icon Navs page has exactly the three mapped icons in the header nav, the home grid has one per category, each category's sidebar shows its icon, and every `<use href>` sprite resolves.
+- Every page of every demo has exactly one footer copyright, `Copyright © <current year> Your Name. Built with zudo-doc.`, whose only link is `zudo-doc` → `https://zudo-doc.zudolab.dev/`.
 - Every root-relative `href`/`src`/`srcset` in every page, and every CSS `url()`, resolves in `dist/` with Workers `auto-trailing-slash` semantics.
 - Every DocHistory island has its `doc-history/<slug>.json`. Minimal has no DocHistory islands.
 - No canonical or `og:url` points at another host.

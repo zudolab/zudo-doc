@@ -5,15 +5,23 @@ import { toRouteSlug } from "../slug/index.js";
 
 export type CategoryIcons = false | {
   readonly style: Family;
+  /** Also draw mapped icons before header navigation labels. @default false */
+  readonly headerNav?: boolean;
   readonly bySlug: Readonly<Record<string, Drawable>>;
 };
 
 /** Only this sparse lookup travels to islands. Never attach it to persisted nodes. */
-export type CategoryIconLookup = Exclude<CategoryIcons, false> & { readonly base?: string };
+export type CategoryIconLookup = {
+  readonly style: Family;
+  readonly bySlug: Readonly<Record<string, Drawable>>;
+  readonly base?: string;
+};
 
 /** Server-side candidates. Project against the native forest before selecting a view. */
 export interface PreparedCategoryIcons extends CategoryIconLookup {
   readonly leaves: readonly Leaf[];
+  /** Server-only opt-in; settings drop `categoryIcons` once a bank is prepared. */
+  readonly headerNav?: true;
 }
 
 export function isCategorySlug(slug: string): boolean {
@@ -33,7 +41,9 @@ export function normalizeCategoryIcons(
   if (settings === false || !input) return;
   const bank = normalizeIslandData(input);
   if (!isFamily(bank.style) || !Array.isArray(bank.leaves)) return;
-  return selectCategoryIcons(bank, settings === undefined ? bank : normalizeIslandData(settings));
+  const view = settings === undefined ? bank : normalizeIslandData(settings);
+  const { headerNav: _, ...rest } = bank;
+  return selectCategoryIcons(view.headerNav === true ? { ...rest, headerNav: true } : rest, view);
 }
 
 /** Bind to the unmodified locale/version source, before custom grouping or scoping. */
@@ -71,7 +81,10 @@ export function selectCategoryIcons(
       bySlug[slug] = id;
     }
   }
-  if (leaves.size) return { style: bank.style, bySlug, leaves: [...leaves.values()] };
+  if (leaves.size) return {
+    style: bank.style, bySlug, leaves: [...leaves.values()],
+    ...(bank.headerNav === true ? { headerNav: true as const } : {}),
+  };
 }
 
 /** Pass visible roots for home/MDX. Sidebars also need off-screen focus ancestors. */
@@ -113,6 +126,22 @@ export function categoryMarkerHref(icons: CategoryIconLookup | undefined, slug: 
   const base = icons.base ?? "";
   if (typeof base !== "string" || (base && !/^\/(?!\/)[^?#\\\s\x00-\x1f]*$/.test(base))) return;
   return `${base.replace(/\/+$/, "")}/_zd/category-icons/${categoryAssetKey(icons.style, id)}#glyph`;
+}
+
+/**
+ * Header entries resolve only through their own exact `categoryMatch`, against
+ * the eligible canonical lookup. `"!"`, unmapped matches and the opt-out yield
+ * nothing, so callers render the label alone.
+ */
+export function headerNavCategoryIcons(
+  bank: PreparedCategoryIcons | undefined,
+  categoryMatches: readonly (string | undefined)[],
+  base?: string,
+): CategoryIconLookup | undefined {
+  if (bank?.headerNav !== true) return;
+  return projectCategoryIcons(categoryIconLookup(bank, base),
+    categoryMatches.filter((slug): slug is string => typeof slug === "string" && slug !== "!")
+      .map(slug => ({ slug, children: [] })));
 }
 
 /** Drop the prepared server geometry before crossing the island boundary. */
