@@ -114,9 +114,10 @@ describe("PresetGenerator island", () => {
     await change(select(root, "Starter template"), "minimal");
     expect(featureBox("Full-text search").checked).toBe(false);
     expect(featureBox("Document history").checked).toBe(false);
+    expect(featureBox("Footer copyright").checked).toBe(true);
     await change(featureBox("Full-text search"), true);
     const minimal = await generate(root);
-    expect(minimal.json()).toMatchObject({ template: "minimal", features: ["search"] });
+    expect(minimal.json()).toMatchObject({ template: "minimal", features: ["footerCopyright", "search"] });
     await change(minimal.dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')!, true);
     expect(minimal.dialog.querySelector("code")?.textContent).toContain("--template minimal --color-scheme-mode");
     minimal.dialog.querySelector<HTMLButtonElement>("button:last-child")!.click(); await flushAll();
