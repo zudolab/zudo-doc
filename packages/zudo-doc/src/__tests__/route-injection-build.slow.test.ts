@@ -1759,6 +1759,17 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // back reproduces the previous reference hashes. Raw HTML moves
   // islands-e9838f4c.js -> islands-95cddae8.js; styles-cd577930.css is
   // unchanged. Evidence: docs/findings/release-17.1.1-a2-causal-review.md.
+  // 2026-12-19 re-baseline (starter nav/footer epic #4953, PR #4960): local
+  // capture at bcf15d17 vs 3727076b. Raw lengths 57252/69019/80328 ->
+  // 57799/69564/80878. Every normalized change is intended: body
+  // `min-h-screen` -> `flex min-h-dvh flex-col`, content wrapper `+ flex grow
+  // flex-col`, row `min-h-[calc(100vh_-_3.5rem)]` -> `grow` (#4955); 404
+  // `min-h-[60vh]` -> `zd-not-found` (#4955); desktop TOC `h-[calc(100vh..)]`
+  // -> `max-h-[calc(100dvh..)]` on coverage only (#4955); the inline
+  // nav-overflow script gains withCategoryIcon and a chevron selector that
+  // skips category icons (#4954); data-zfb-build -> c83b74913b90a833. The
+  // fixture sets no categoryIcons, so no icon markup renders.
+  // Evidence: docs/findings/4953-a2-causal-review.md.
   it("parity: /404.html normalized-HTML sha256 is stable (stub-defaults path)", () => {
     const html = readBuiltHtml(fixtureDir, "404.html");
     expect(sha256Html(html)).toBe(a2Reference["404.html"]);
