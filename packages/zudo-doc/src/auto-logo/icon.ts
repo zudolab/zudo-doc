@@ -16,16 +16,18 @@
 // (color-schemes-defaults) converted to sRGB, so the icon matches the
 // site's default light theme.
 //
-// Import graph: shapes.ts / shapes-square.ts / render-shape.ts only — no
-// `.tsx`, no preact — so a plain node script (the Wave-2 Playwright
+// Import graph: shapes.ts / shapes-square.ts / glyph-geometry.ts /
+// render-shape.ts and the 16 static Zudo Icons leaf modules — no `.tsx`, no
+// zudo-react — so a plain node script (the Wave-2 Playwright
 // rasterizer, #3287) can import the compiled `dist/auto-logo/icon.js`
 // directly, the same deep-import pattern eject-logo uses for
 // `dist/auto-logo/standalone.js`. Enforced by
 // `__tests__/standalone-eval-graph.test.ts`.
 
-import { GLYPH_SHAPES, pickGlyphName, type ShapePrimitive } from "./shapes.js";
+import { pickGlyphName, type ShapePrimitive } from "./shapes.js";
 import { SQUARE_SIZE, SQUARE_PLATE_SHAPES } from "./shapes-square.js";
-import { escapeAttr, renderShape as renderShapeWith } from "./render-shape.js";
+import { buildGlyphGroup } from "./glyph-geometry.js";
+import { renderShape as renderShapeWith } from "./render-shape.js";
 
 /** Icon plate color — light plate, pinned by #3286. */
 export const ICON_BG = "#ffffff";
@@ -55,7 +57,6 @@ function renderShape(shape: ShapePrimitive): string {
  */
 export function renderAutoLogoIconSvg(seed: string): string {
   const glyphName = pickGlyphName(seed);
-  const glyphShapes = GLYPH_SHAPES[glyphName]!;
   const { plate, innerFrame, rays, disc, glyphTransform } = SQUARE_PLATE_SHAPES;
 
   // Paint order matches the live component: opaque plate -> inner frame
@@ -67,7 +68,7 @@ export function renderAutoLogoIconSvg(seed: string): string {
     renderShape(innerFrame) +
     rays.map(renderShape).join("") +
     renderShape(disc) +
-    `<g transform="${escapeAttr(glyphTransform)}">${glyphShapes.map(renderShape).join("")}</g>` +
+    renderShape(buildGlyphGroup(glyphName, glyphTransform)) +
     `</svg>`
   );
 }

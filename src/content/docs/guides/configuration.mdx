@@ -356,6 +356,8 @@ Default: `""`
 
 Home-hero logo. `"auto"` (the default) renders a generated deterministic SVG seeded by `siteName` — a framed "decorated plate" mark that adapts to light/dark automatically, so a fresh project gets a presentable hero with no asset work. Set a path string (e.g. `"/img/logo.svg"`) to render your own asset as a theme-adaptive CSS mask, or `false` to hide the logo block entirely.
 
+The glyph on the plate is a [Zudo Icons](https://www.npmjs.com/package/@takazudo/zudo-icons) icon from the rounded family, picked from a fixed list of 16 subjects (`book-open`, `bookmark`, `braces`, `circuit`, `code`, `compass`, `components`, `cube`, `file-text`, `globe`, `layers`, `lightbulb`, `message`, `rocket`, `terminal`, `tree`) by hashing `siteName`. The same `siteName` always gets the same subject, but the list and the icon artwork belong to the package, so an automatic mark can change when you upgrade `@takazudo/zudo-doc` — the switch from the earlier hand-drawn glyphs to Zudo Icons was such a change. To keep the mark you have now, run `zudo-doc eject logo` on your current version **before** upgrading.
+
 Run `npx zudo-doc eject logo` to materialize the generated mark as a real file: it writes `public/img/logo.svg` and flips this field to `"/img/logo.svg"`, so you own an editable asset — tweak it, replace it, or reuse it elsewhere (e.g. for OGP) — instead of the request-time generated default. See [Customizing → Rung 5](../reference/customizing.mdx#rung-5-—-ejecting-a-component) for the CLI flags.
 
 `logo: ""` throws a `TypeError` at config resolution instead of silently rendering a CSS mask of an empty path — pass `false` to hide the logo, or omit the field for the default.
@@ -422,7 +424,7 @@ favicon: "/icon.png", // one link, type="image/png"
 favicon: false,       // no favicon links at all
 ```
 
-`favicon: "auto"` needs no asset files at all: it emits one SVG favicon as an inline `data:` URL, generated deterministically from `siteName` with the same seeded glyph as [`logo: "auto"`](#identity-and-urls-logo), so the hero logo and the browser-tab icon show the same mark. The favicon variant is a square, opaque, fixed light-palette plate — a tab icon cannot follow the page's color mode the way the masked hero logo does.
+`favicon: "auto"` needs no asset files at all: it emits one SVG favicon as an inline `data:` URL, generated deterministically from `siteName` with the same seeded glyph as [`logo: "auto"`](#identity-and-urls-logo), so the hero logo and the browser-tab icon show the same mark. The favicon variant is a square, opaque, fixed light-palette plate — a tab icon cannot follow the page's color mode the way the masked hero logo does. Because it follows the same Zudo Icons subject, the automatic favicon changes whenever the generated logo does; `zudo-doc eject logo` does not cover the favicon, so to keep a particular favicon across upgrades ship a real favicon file and point `favicon` at it.
 
 <Note>
 

@@ -1,8 +1,10 @@
 // auto-logo/render-shape.ts — shared ShapePrimitive → SVG-string serializer
 // for the two dependency-free string renderers (standalone.ts's luminance
 // mask and icon.ts's direct paint). Imports only shapes.ts types — no
-// `.tsx`, no preact — so both renderers stay importable from plain node/CLI
-// scripts (enforced by __tests__/standalone-eval-graph.test.ts).
+// `.tsx`, no zudo-react — so both renderers stay importable from plain node/CLI
+// scripts (enforced by __tests__/standalone-eval-graph.test.ts). A `g`
+// primitive serializes recursively, so nested glyph groups keep their
+// transforms and opacity.
 
 import type { ShapePrimitive } from "./shapes.js";
 
@@ -23,5 +25,9 @@ export function renderShape(shape: ShapePrimitive, colors: Record<string, string
       return `${key}="${escapeAttr(String(resolved))}"`;
     })
     .join(" ");
+  if (shape.children) {
+    const open = attrs ? `<${shape.el} ${attrs}>` : `<${shape.el}>`;
+    return `${open}${shape.children.map((child) => renderShape(child, colors)).join("")}</${shape.el}>`;
+  }
   return `<${shape.el} ${attrs} />`;
 }
