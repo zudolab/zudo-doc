@@ -723,6 +723,7 @@ export const survivorAllowlist: readonly SurvivorClassification[] = [
       "^src/__tests__/",
       "^src/content/docs(-ja)?/guides/(deployment|doc-history)\\.mdx$",
       "^src/content/docs(-ja)?/reference/doc-history-server\\.mdx$",
+      "^scripts/demos/build\\.mjs$",
     ],
     reason: "The environment switch keeps generated, fixture, and asset-metadata builds independent of Git history.",
   },
