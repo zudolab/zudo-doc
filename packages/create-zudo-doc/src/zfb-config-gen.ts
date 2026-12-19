@@ -172,6 +172,17 @@ function serializeValue(value: unknown, indent: number): string {
   throw new Error(`zfb-config-gen: cannot serialize value ${String(value)}`);
 }
 
+export const ZUDO_DOC_SITE_URL = "https://zudo-doc.zudolab.dev/";
+
+/**
+ * Starter footer copyright. `footer.copyright` is trusted config rendered as
+ * raw HTML, so only this fixed anchor is markup; nothing user-supplied is
+ * interpolated.
+ */
+export function starterFooterCopyright(year: number): string {
+  return `Copyright © ${year} Your Name. Built with <a href="${ZUDO_DOC_SITE_URL}">zudo-doc</a>.`;
+}
+
 // ---------------------------------------------------------------------------
 // Desired-config builder — mirrors every user-choice → settings mapping the
 // old settings-gen.ts had, but as a plain object instead of emitted lines.
@@ -341,7 +352,7 @@ function buildDesiredConfig(
         : [],
     };
     if (choices.features.includes("footerCopyright")) {
-      footer.copyright = `Copyright © ${new Date().getFullYear()} Your Name. Built with zudo-doc.`;
+      footer.copyright = starterFooterCopyright(new Date().getFullYear());
     }
     if (choices.features.includes("footerTaglist")) {
       footer.taglist = { enabled: true, groupBy: "group" };
