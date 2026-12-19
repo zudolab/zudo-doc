@@ -212,11 +212,11 @@ export function generateCLAUDEFile(
   lines.push(`### Built-in MDX components`);
   lines.push(``);
   lines.push(
-    `\`@takazudo/zudo-doc\` ships a few **globally-available MDX components** — usable in any \`.mdx\` file with **no import**. The seeded \`getting-started/index.mdx\` already uses one:`,
+    `\`@takazudo/zudo-doc\` ships a few **globally-available MDX components** — usable in any \`.mdx\` file with **no import**. The most useful ones:`,
   );
   lines.push(``);
   lines.push(
-    `- \`<CategoryNav category="..." />\` — a card-grid list of the pages in a docs category (this is the one seeded into \`getting-started/index.mdx\`).`,
+    `- \`<CategoryNav category="..." />\` — a card-grid list of the pages in a docs category.`,
   );
   lines.push(
     `- \`<CategoryTreeNav category="..." />\` — the same listing as a compact nested tree, better for deeper hierarchies.`,

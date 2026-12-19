@@ -5,6 +5,12 @@ import { resolveLocalePlan } from "./locale-plan.js";
 import { capitalize, getLangLabel } from "./utils.js";
 import { CONTENT_SIGNAL_FIELDS } from "./preset.js";
 import { DOC_SOURCE_NAV_LABELS, resolveDocSources } from "./doc-sources.js";
+import { getStarterTemplate } from "./templates.js";
+import {
+  STANDARD_CATEGORIES,
+  STANDARD_SITE_DESCRIPTION,
+  starterLang,
+} from "./starter-content.js";
 
 /**
  * Programmatically generate the ONE `zfb.config.ts` a scaffolded project
@@ -50,6 +56,8 @@ export const DEFAULT_MIRROR: Record<string, unknown> = {
   themePackSwitcher: false,
   themePacks: undefined,
   siteName: "Docs",
+  siteDescription: "",
+  categoryIcons: false,
   minifyHtml: true,
   defaultLocale: "en",
   locales: {},
@@ -178,6 +186,12 @@ function buildDesiredConfig(
   // siteName is ALWAYS emitted (locked spec — the one field you almost
   // always set, and the clearest anchor in a near-empty config file).
   desired.siteName = capitalize(choices.projectName.replace(/-/g, " "));
+  const template = choices.template ? getStarterTemplate(choices.template) : undefined;
+  const standardContent = template?.content === "standard";
+  desired.siteDescription = standardContent
+    ? STANDARD_SITE_DESCRIPTION[starterLang(localePlan.defaultLang)]
+    : "";
+  desired.categoryIcons = template?.categoryIcons ?? false;
 
   // ── Color scheme ──────────────────────────────────────────────────────
   if (choices.colorSchemeMode === "single") {
@@ -338,13 +352,22 @@ function buildDesiredConfig(
   }
 
   // ── Header nav / header-right ────────────────────────────────────────
-  const headerNav: Array<Record<string, unknown>> = [
-    {
-      label: "Getting Started",
-      path: "/docs/getting-started",
-      categoryMatch: "getting-started",
-    },
-  ];
+  // Standard and Icon Navs give every starter category a header entry, so
+  // each category also gets its own sidebar scope (and mobile drawer tree).
+  const headerNav: Array<Record<string, unknown>> = standardContent
+    ? STANDARD_CATEGORIES.map((category) => ({
+        label: category.label,
+        labelKey: category.labelKey,
+        path: `/docs/${category.slug}`,
+        categoryMatch: category.slug,
+      }))
+    : [
+        {
+          label: "Getting Started",
+          path: "/docs/getting-started",
+          categoryMatch: "getting-started",
+        },
+      ];
   // Each docSources entry gets an unversioned header link to its mount; the
   // categoryMatch equals the mount so the source's top-level route segment
   // groups under its own nav scope.
@@ -422,6 +445,7 @@ const FIELD_ORDER = [
   "themePackSwitcher",
   "themePacks",
   "siteName",
+  "siteDescription",
   "home",
   "defaultLocale",
   "locales",
@@ -456,6 +480,7 @@ const FIELD_ORDER = [
   "defaultLocaleOnlyPrefixes",
   "footer",
   "headerNav",
+  "categoryIcons",
   "headerRightItems",
   "minifyHtml",
   "adapter",

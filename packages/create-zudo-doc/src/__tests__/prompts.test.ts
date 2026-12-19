@@ -26,6 +26,7 @@ describe("runPrompts — theme pack", () => {
     const choices = await runPrompts({
       projectName: "my-docs",
       defaultLang: "en",
+      template: null,
       colorSchemeMode: "single",
       singleScheme: "Default Dark",
       features: {},
@@ -60,6 +61,7 @@ describe("runPrompts — agent export and MCP", () => {
     const choices = await runPrompts({
       projectName: "my-docs",
       defaultLang: "en",
+      template: null,
       colorSchemeMode: "single",
       singleScheme: "Default Dark",
       themePack: "classic",
@@ -87,6 +89,7 @@ describe("runPrompts — agent export and MCP", () => {
       runPrompts({
         projectName: "my-docs",
         defaultLang: "en",
+        template: null,
         colorSchemeMode: "single",
         singleScheme: "Default Dark",
         themePack: "classic",
@@ -113,6 +116,7 @@ describe("runPrompts — retired Tauri features", () => {
     await runPrompts({
       projectName: "my-docs",
       defaultLang: "en",
+      template: null,
       colorSchemeMode: "single",
       singleScheme: "Default Dark",
       themePack: "classic",

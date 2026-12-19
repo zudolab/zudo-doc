@@ -9,6 +9,7 @@ import {
 import type { PartialChoices } from "./prompts.js";
 import { validateProjectName } from "./utils.js";
 import { resolveLocalePlan } from "./locale-plan.js";
+import { validateTemplate, type TemplateId } from "./templates.js";
 
 /**
  * Header-right item shapes accepted in v1 of preset support. Mirrors
@@ -344,6 +345,8 @@ export interface PresetJson {
   projectName?: string;
   defaultLang?: string;
   additionalLangs?: string[];
+  /** Starter template: "minimal", "standard" or "icon-navs". */
+  template?: TemplateId;
   colorSchemeMode?: "single" | "light-dark";
   singleScheme?: string;
   lightScheme?: string;
@@ -401,6 +404,10 @@ export function validatePreset(json: unknown): string | null {
     }
     const nameError = validateProjectName(p.projectName);
     if (nameError) return `Invalid projectName: ${nameError}`;
+  }
+  if (p.template !== undefined) {
+    const err = validateTemplate(p.template, "template");
+    if (err) return `${err} (in preset)`;
   }
   if (p.features !== undefined && !Array.isArray(p.features)) {
     return `"features" must be an array in preset`;
@@ -502,6 +509,7 @@ export function presetToChoices(json: PresetJson): PartialChoices {
 
   if (json.projectName) choices.projectName = json.projectName;
   if (json.defaultLang) choices.defaultLang = json.defaultLang;
+  if (json.template !== undefined) choices.template = json.template;
   if (json.additionalLangs !== undefined) {
     choices.additionalLangs = resolveLocalePlan({
       defaultLang: json.defaultLang ?? "en",
