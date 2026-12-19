@@ -5,7 +5,8 @@
 // mask block rendering against a missing asset. When `settings.logo` is
 // `"auto"` (the default), `HomePageView` renders this component instead: a
 // "decorated plate" SVG — plate + thin inner frame + diagonal corner rays +
-// centered disc + a line-art glyph — generated purely from the site name.
+// centered disc + a Zudo Icons glyph (rounded family, one of 16 subjects in
+// glyphs.ts) — chosen purely from the site name.
 // Same seed always produces the same logo; no stored asset, no client JS.
 //
 // Color contract: the plate fills `var(--color-bg)` so the tile interior is
@@ -17,9 +18,9 @@
 // `plate-rays-icon` variant picked from the design prototype (cclogs
 // `auto-logo-gen`).
 //
-// Glyph shapes + plate geometry live in ./shapes.ts as plain data, shared
-// with the dependency-free standalone SVG builder (./standalone.ts, epic
-// #3047) so the two renderers cannot drift.
+// Plate geometry lives in ./shapes.ts and glyph geometry is converted by
+// ./glyph-geometry.ts, both as plain data shared with the dependency-free
+// string builders (./standalone.ts, ./icon.ts) so the renderers cannot drift.
 
 import { h } from "@takazudo/zfb/zudo-react";
 import type { Description } from "@takazudo/zfb/zudo-react";
@@ -31,11 +32,11 @@ import {
   INNER_FRAME_SHAPE,
   RAY_SHAPES,
   DISC_SHAPE,
-  GLYPH_SHAPES,
   GLYPH_TRANSFORM,
   pickGlyphName,
   type ShapePrimitive,
 } from "./shapes.js";
+import { buildGlyphGroup } from "./glyph-geometry.js";
 
 export { pickGlyphName };
 export { renderAutoLogoStandaloneSvg } from "./standalone.js";
@@ -49,17 +50,17 @@ export interface AutoLogoProps {
   class?: string;
 }
 
-function renderShape({ el, attrs }: ShapePrimitive, key?: number): Description {
-  return h(el, key !== undefined ? { ...attrs, key } : attrs);
+function renderShape({ el, attrs, children }: ShapePrimitive, key?: number): Description {
+  const props = key !== undefined ? { ...attrs, key } : attrs;
+  return children ? h(el, props, ...children.map((child, i) => renderShape(child, i))) : h(el, props);
 }
 
 /**
  * Generated "decorated plate" logo — plate + frame + corner rays + disc +
- * seeded line-art glyph. Server-rendered, deterministic per seed.
+ * seeded Zudo Icons glyph. Server-rendered, deterministic per seed.
  */
 export function AutoLogo({ seed, class: className }: AutoLogoProps): JSX.Element {
   const glyphName = pickGlyphName(seed);
-  const glyphShapes = GLYPH_SHAPES[glyphName]!;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} fill="currentColor" class={className} data-auto-logo={glyphName} aria-hidden="true">
@@ -67,7 +68,7 @@ export function AutoLogo({ seed, class: className }: AutoLogoProps): JSX.Element
       {renderShape(INNER_FRAME_SHAPE)}
       {RAY_SHAPES.map((ray, i) => renderShape(ray, i))}
       {renderShape(DISC_SHAPE)}
-      <g transform={GLYPH_TRANSFORM}>{glyphShapes.map((shape, i) => renderShape(shape, i))}</g>
+      {renderShape(buildGlyphGroup(glyphName, GLYPH_TRANSFORM))}
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SQUARE_SIZE, SQUARE_DISC_R, SQUARE_PLATE_SHAPES } from "../shapes-square.js";
-import { H, INSET, W, DISC_R } from "../shapes.js";
+import { H, INSET, W, DISC_R, GLYPH_SCALE_FACTOR } from "../shapes.js";
 
 // Data-level checks for the square recomposition (#3286) — the square plate
 // must be the same visual system as the rect logo, rebuilt for W=H from the
@@ -61,13 +61,16 @@ describe("SQUARE_PLATE_SHAPES geometry", () => {
     });
   });
 
-  it("glyph transform centers the scaled 100×100 glyph box on the disc", () => {
+  it("glyph transform centers the uniformly scaled 24×24 glyph box on the disc", () => {
     const match = /^translate\(([-\d.]+), ([-\d.]+)\) scale\(([-\d.]+)\)$/.exec(SQUARE_PLATE_SHAPES.glyphTransform);
     expect(match, "glyphTransform should be a translate+scale pair").not.toBeNull();
     const [, tx, ty, scale] = match!;
+    expect(SQUARE_PLATE_SHAPES.glyphScale).toBeCloseTo((SQUARE_DISC_R * 2 * GLYPH_SCALE_FACTOR) / 24, 12);
     expect(Number(scale)).toBeCloseTo(SQUARE_PLATE_SHAPES.glyphScale, 9);
-    expect(Number(tx)).toBeCloseTo(CENTER - 50 * SQUARE_PLATE_SHAPES.glyphScale, 9);
-    expect(Number(ty)).toBeCloseTo(CENTER - 50 * SQUARE_PLATE_SHAPES.glyphScale, 9);
+    expect(Number(tx)).toBeCloseTo(CENTER - 12 * SQUARE_PLATE_SHAPES.glyphScale, 9);
+    expect(Number(ty)).toBeCloseTo(CENTER - 12 * SQUARE_PLATE_SHAPES.glyphScale, 9);
+    // the 24×24 box corners stay inside the disc
+    expect(Math.hypot(12, 12) * SQUARE_PLATE_SHAPES.glyphScale).toBeLessThan(SQUARE_DISC_R);
   });
 
   it("preserves the rect logo's disc/short-side ratio ≈ 0.65 (pinned by #3286)", () => {

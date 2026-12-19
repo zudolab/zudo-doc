@@ -51,6 +51,8 @@ const DIST_FILES_FOR_CLI = [
   "config/component-tokens.js",
   "auto-logo/standalone.js",
   "auto-logo/shapes.js",
+  "auto-logo/glyphs.js",
+  "auto-logo/glyph-geometry.js",
   "auto-logo/render-shape.js",
   "plugins/internal/img-src-check/index.js",
 ];

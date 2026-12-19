@@ -4,6 +4,10 @@ description: Changes planned for the next release.
 sidebar_position: 1174
 ---
 
+### Breaking Changes
+
+- The generated logo mark (`logo: "auto"`), the `zudo-doc eject logo` output and the automatic favicon (`favicon: "auto"`) now draw their glyph from Zudo Icons (the rounded family of `@takazudo/zudo-icons`) instead of eight hand-drawn glyphs. The glyph is one of 16 fixed subjects (`book-open`, `bookmark`, `braces`, `circuit`, `code`, `compass`, `components`, `cube`, `file-text`, `globe`, `layers`, `lightbulb`, `message`, `rocket`, `terminal`, `tree`), still chosen deterministically from `siteName`. An existing site's automatic mark can change subject and appearance after the upgrade; there is no compatibility mode. To keep the current mark, run `zudo-doc eject logo` on your current version **before** upgrading: it writes `public/img/logo.svg` and pins `logo` to it. The automatic favicon follows the same subject; to keep the old favicon, ship a real favicon file and point `favicon` at it. Ejected logos, custom `logo` paths, `logo: false`, `home.image` and explicit favicon settings are unaffected ([#4958](https://github.com/zudolab/zudo-doc/issues/4958)).
+
 ### Features
 
 - `categoryIcons.headerNav` (default `false`) also draws a 16px category icon before a header navigation label. An entry resolves its icon only through its own `categoryMatch`, so flat links, dropdown parents, dropdown children and overflow menu rows show an icon only when that slug is a mapped top-level category. Unmapped and `"!"` entries stay text only, a dropdown parent never borrows a child's icon, and chevrons are unchanged. With the option off, the header markup is unchanged. See [Header navigation icons](../../guides/category-icons.mdx#header-navigation-icons) ([#4954](https://github.com/zudolab/zudo-doc/issues/4954)).

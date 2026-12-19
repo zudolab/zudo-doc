@@ -3,8 +3,12 @@ import { describe, it, expect } from "vitest";
 import { renderSsr as render } from "../../__tests__/helpers/zudo-react.js";
 import { AutoLogo, pickGlyphName } from "../index.js";
 import {
-  GLYPH_NAMES,
-  GLYPH_SHAPES,
+  CX,
+  CY,
+  DISC_R,
+  GLYPH_SCALE,
+  GLYPH_SCALE_FACTOR,
+  GLYPH_TRANSFORM,
   PLATE_SHAPE,
   INNER_FRAME_SHAPE,
   RAY_SHAPES,
@@ -25,6 +29,12 @@ describe("AutoLogo", () => {
     const a = render(<AutoLogo seed="zudo-doc" />);
     const b = render(<AutoLogo seed="zudo-doc" />);
     expect(a).toBe(b);
+  });
+
+  it("marks the root with the selected Zudo Icons subject", () => {
+    expect(render(<AutoLogo seed="zudo-doc" />)).toContain('data-auto-logo="layers"');
+    expect(render(<AutoLogo seed="ドキュメント" />)).toContain('data-auto-logo="layers"');
+    expect(render(<AutoLogo seed="📚 Docs" />)).toContain('data-auto-logo="rocket"');
   });
 
   it("different seeds can produce different glyphs (sanity over a name pool)", () => {
@@ -91,31 +101,29 @@ describe("shapes.ts color contract", () => {
     }
     expect(DISC_SHAPE.attrs["fill"]).toBe(INK);
   });
+});
 
-  // A single seeded render only exercises one glyph — assert the color roles
-  // at the data level so all 8 are covered.
-  it("declares exactly the 8 known glyphs", () => {
-    expect(GLYPH_NAMES).toHaveLength(8);
-    expect(new Set(GLYPH_NAMES)).toEqual(
-      new Set(["book", "doc", "bookmark", "compass", "terminal", "bulb", "chat", "layers"]),
-    );
+describe("rect plate glyph placement", () => {
+  it("centers the 24×24 source box on the disc with one uniform scale", () => {
+    expect(GLYPH_SCALE).toBeCloseTo((DISC_R * 2 * GLYPH_SCALE_FACTOR) / 24, 12);
+    const match = /^translate\(([-\d.]+), ([-\d.]+)\) scale\(([-\d.]+)\)$/.exec(GLYPH_TRANSFORM);
+    expect(match, "glyph transform should be one translate + one uniform scale").not.toBeNull();
+    const [, tx, ty, scale] = match!.map(Number);
+    expect(scale).toBeCloseTo(GLYPH_SCALE, 12);
+    // box center (12, 12) lands on the disc center
+    expect(tx! + 12 * scale!).toBeCloseTo(CX, 9);
+    expect(ty! + 12 * scale!).toBeCloseTo(CY, 9);
   });
 
-  it.each(GLYPH_NAMES)("%s glyph: every painted fill/stroke is the knockout token", (name) => {
-    const shapes = GLYPH_SHAPES[name]!;
-    expect(shapes.length).toBeGreaterThan(0);
+  it("keeps the whole 24×24 box corner inside the disc", () => {
+    expect(Math.hypot(12, 12) * GLYPH_SCALE).toBeLessThan(DISC_R);
+  });
 
-    let painted = 0;
-    for (const [i, shape] of shapes.entries()) {
-      for (const attr of ["fill", "stroke"] as const) {
-        const value = shape.attrs[attr];
-        if (value === undefined || value === "none") continue;
-        expect(value, `${name}[${i}].${attr}`).toBe(KO);
-        painted++;
-      }
-    }
-    // guards against a glyph whose primitives carry no color attrs at all,
-    // which would make the loop above pass vacuously
-    expect(painted, `${name} should paint at least one fill/stroke`).toBeGreaterThan(0);
+  it("renders the transformed glyph group in the live SVG", () => {
+    const html = render(<AutoLogo seed="zudo-doc" />);
+    expect(html).toContain(`<g transform="${GLYPH_TRANSFORM}">`);
+    // the retired 100×100 glyph box scale (68 / 100 × 1.05)
+    expect(html).not.toContain("scale(0.714");
   });
 });
+
