@@ -26,7 +26,7 @@ instead of editing the generated markdown directly.
 
 ## Starter Templates
 
-Starter templates require a `create-zudo-doc` release newer than 17.1.0. Choose one in the wizard (Standard is preselected) or with `--template`:
+Starter templates require a `create-zudo-doc` release newer than 17.1.1. Choose one in the wizard (Standard is preselected) or with `--template`:
 
 | Template | `--template` | What you get |
 |----------|--------------|--------------|
