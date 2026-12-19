@@ -96,3 +96,42 @@ describe("native sidebar transport boundaries", () => {
     expect((Header({ sidebarNodes: invalid, hideSidebarToggle: true }) as Description).props["sidebarToggle"]).toBe(false);
   });
 });
+
+describe("mobile drawer root menu category icons (#4949)", () => {
+  const headerNav = [
+    { label: "Getting Started", path: "/docs/getting-started/", categoryMatch: "getting-started" },
+    { label: "Guides", path: "/docs/guides/", categoryMatch: "guides",
+      children: [{ label: "Kid", path: "/docs/start/", categoryMatch: "getting-started" }] },
+    { label: "Components", path: "/docs/components/", categoryMatch: "!" },
+  ];
+  const resolveCategoryIcons = () => ({ style: "rounded" as const, leaves: [],
+    bySlug: { "getting-started": "rocket" as const, components: "book" as const, extra: "book" as const } });
+  const drawer = (icons: boolean) => {
+    const ctx = makeFakeChromeContext({ settings: { headerNav },
+      ...(icons ? { overrides: { resolveCategoryIcons } as never } : {}) });
+    return renderSsr((createHeaderWithDefaults(ctx)({}) as Description).props["sidebarToggle"] as Description);
+  };
+
+  it("renders only the entry's own mapped icon, ships a sparse lookup, and declares its asset", () => {
+    const html = drawer(true);
+    const props = decode(html);
+    expect(props.rootMenuItems.map((item: { categorySlug?: string }) => item.categorySlug))
+      .toEqual(["getting-started", undefined, undefined]);
+    expect(props.categoryIcons).toEqual({ style: "rounded", bySlug: { "getting-started": "rocket" }, base: "/" });
+    expect(html.match(/data-zd-category-icon="[^"]*"/g)).toEqual(['data-zd-category-icon="getting-started"']);
+    expect(html).toContain('data-zd-category-assets="rounded/rocket.svg"');
+  });
+
+  it("keeps island props and root menu markup free of icon data when categoryIcons is off", () => {
+    const html = drawer(false);
+    const props = decode(html);
+    expect(props.rootMenuItems).toEqual([
+      { label: "Getting Started", href: "/docs/getting-started/" },
+      { label: "Guides", href: "/docs/guides/", children: [{ label: "Kid", href: "/docs/start/" }] },
+      { label: "Components", href: "/docs/components/" },
+    ]);
+    expect(props).not.toHaveProperty("categoryIcons");
+    expect(html).not.toContain("data-zd-category");
+    expect(html).not.toContain("categorySlug");
+  });
+});

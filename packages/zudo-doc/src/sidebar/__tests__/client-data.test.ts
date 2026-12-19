@@ -52,3 +52,21 @@ describe("minimal sidebar transport", () => {
     },
   );
 });
+
+describe("root menu category icons (#4949)", () => {
+  const icons = { style: "rounded" as const, bySlug: { notes: "rocket" as const, guides: "book" as const, unused: "book" as const }, base: "/" };
+  it("adds only mapped root-menu slugs to the sparse lookup", () => {
+    const actual = toSidebarClientData([leaf], undefined, icons,
+      [{ label: "Guides", href: "/g/", categorySlug: "guides" }, { label: "Other", href: "/o/" }]);
+    expect(actual.categoryIcons).toEqual({ style: "rounded", bySlug: { guides: "book" }, base: "/" });
+  });
+  it("returns the node-only projection without root menu items", () => {
+    const tree = [{ ...leaf, slug: "notes" }];
+    expect(toSidebarClientData(tree, undefined, icons).categoryIcons)
+      .toEqual({ style: "rounded", bySlug: { notes: "rocket" }, base: "/" });
+    expect(toSidebarClientData(tree, undefined, icons, [{ label: "Guides", href: "/g/", categorySlug: "guides" }]).categoryIcons)
+      .toEqual({ style: "rounded", bySlug: { notes: "rocket", guides: "book" }, base: "/" });
+    expect(toSidebarClientData(tree, undefined, undefined, [{ label: "Guides", href: "/g/", categorySlug: "guides" }]).categoryIcons)
+      .toBeUndefined();
+  });
+});
