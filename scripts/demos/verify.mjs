@@ -335,30 +335,32 @@ function report(checks) {
 function main() {
   const outRoot = resolveOutRoot();
   const demos = demosFromArgv();
-  let failed = false;
+  const results = demos.map((entry) => ({ entry, checks: verifyDemo(entry, outRoot) }));
+  for (const { checks } of results) report(checks);
+  const parity = checkParity(outRoot, new Set(demos.map((entry) => entry.id)));
+  for (const checks of parity) report(checks);
 
-  for (const entry of demos) {
-    const checks = verifyDemo(entry, outRoot);
-    report(checks);
+  // Stamp only when every selected demo AND parity passed: deploy.mjs trusts
+  // any stamp it finds, so a partial run must leave none behind.
+  const failed = [...results.map((r) => r.checks), ...parity].some(
+    (checks) => checks.failures.length > 0,
+  );
+  for (const { entry, checks } of results) {
     const paths = demoPaths(outRoot, entry.id);
-    if (checks.failures.length === 0) {
-      const manifest = readJson(paths.manifest);
-      writeJson(paths.verifiedStamp, {
-        template: entry.id,
-        verifiedAt: new Date().toISOString(),
-        distSha256: hashTree(paths.distDir),
-        wranglerConfigSha256: sha256File(paths.wranglerConfig),
-        checks: checks.passed.length,
-        files: checks.files,
-        source: manifest.source,
-      });
-    } else {
-      failed = true;
+    if (failed) {
+      rmSync(paths.verifiedStamp, { force: true });
+      continue;
     }
-  }
-  for (const checks of checkParity(outRoot, new Set(demos.map((entry) => entry.id)))) {
-    report(checks);
-    if (checks.failures.length) failed = true;
+    const manifest = readJson(paths.manifest);
+    writeJson(paths.verifiedStamp, {
+      template: entry.id,
+      verifiedAt: new Date().toISOString(),
+      distSha256: hashTree(paths.distDir),
+      wranglerConfigSha256: sha256File(paths.wranglerConfig),
+      checks: checks.passed.length,
+      files: checks.files,
+      source: manifest.source,
+    });
   }
   process.exit(failed ? 1 : 0);
 }

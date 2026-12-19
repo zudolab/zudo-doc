@@ -73,9 +73,31 @@ jobs:
           TARGET: ${{ inputs.template || 'all' }}
         run: node scripts/demos/select-targets.mjs "$TARGET"
 
+  # Standard vs Icon Navs parity can only be checked with both demos built,
+  # and a single-template leg cannot see it. This gate builds and verifies all
+  # three (parity included) before any leg may deploy.
+  verify-all:
+    name: Verify all demos (incl. parity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          dest: ~/setup-pnpm-${{ github.job }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate, build and verify all demos
+        run: pnpm demos:generate all && pnpm demos:build all && pnpm demos:verify all
+
   deploy:
     name: Deploy ${{ matrix.template }} demo
-    needs: [select]
+    needs: [select, verify-all]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
