@@ -1,0 +1,90 @@
+# Starter-template demo verification (#4943, epic #4940).
+#
+# Generates the three starter-template demos through the PACKED
+# create-zudo-doc (scripts/demos/generate.mjs), builds them, and verifies the
+# built output (scripts/demos/verify.mjs): exact page sets, Standard/Icon Navs
+# content parity, category icons only in Icon Navs, 404 page, asset/link
+# resolution, strict typecheck, doc-history JSON, hosting files and a
+# credential-free `wrangler deploy --dry-run`. Runbook: docs/ops/demos.md.
+#
+# No secrets and no live demo domains are used. Path-filtered, so it is
+# deliberately NOT listed in .required-checks-manifest (that manifest tracks
+# pr-checks.yml jobs only, and a path-filtered check cannot be required).
+# The trusted deploy lives in demos-deploy.yml, separate from the showcase.
+
+name: Starter Demos Verify
+
+on:
+  pull_request:
+    branches:
+      - main
+      - 'base/**'
+    # Keep in sync with demos-deploy.yml (asserted by
+    # scripts/__tests__/demos-workflows.test.ts).
+    paths:
+      - 'packages/zudo-doc/**'
+      - 'packages/doc-history-server/**'
+      - 'packages/create-zudo-doc/**'
+      - 'scripts/demos/**'
+      - 'scripts/ensure-workspace-build.mjs'
+      - 'scripts/check-switcher-scripts-drift.sh'
+      - 'scripts/check-search-widget-drift.sh'
+      - 'scripts/check-nav-overflow-script-drift.sh'
+      - 'scripts/generate-changelog.ts'
+      - 'scripts/generate-changelog-redirects.mjs'
+      - '.github/workflows/demos-verify.yml'
+      - '.github/workflows/demos-deploy.yml'
+      - '.github/actions/setup-node-pnpm/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+
+concurrency:
+  group: demos-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Starter Demos (generate, build, verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Demo output goes to $RUNNER_TEMP/zudo-doc-demos (scripts/demos/config.mjs
+    # resolveOutRoot), outside the checkout and its pnpm workspace.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          dest: ~/setup-pnpm-${{ github.job }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # All three in one job: packing happens once and the Standard/Icon Navs
+      # parity check needs both builds side by side.
+      - name: Generate demos (packed initializer)
+        run: pnpm demos:generate all
+
+      - name: Build demos
+        run: pnpm demos:build all
+
+      - name: Verify demos
+        run: pnpm demos:verify all
+
+      - name: Upload demo manifests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: starter-demo-manifests
+          path: |
+            ${{ runner.temp }}/zudo-doc-demos/*/demo-manifest.json
+            ${{ runner.temp }}/zudo-doc-demos/*/verified.json
+            ${{ runner.temp }}/zudo-doc-demos/*/wrangler.jsonc
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,149 @@
+# Trusted deploy of the hosted starter-template demos (#4943, epic #4940).
+#
+# Each template gets its own matrix leg (fail-fast off, per-template
+# concurrency), so one demo failing never blocks another — and this workflow
+# is fully separate from the showcase deploy (main-deploy.yml): different
+# file, concurrency groups, Workers and API token.
+#
+# A leg generates its demo through the PACKED create-zudo-doc, builds and
+# verifies it (scripts/demos/*), and only then deploys exactly the verified
+# dist/ (deploy.mjs checks the verify stamp's digest). The Wrangler config is
+# generated from scripts/demos/config.mjs: static assets only, no bindings,
+# workers_dev/preview_urls off, and no routes, so custom domains attached by
+# the operator survive every redeploy. Runbook: docs/ops/demos.md.
+
+name: Starter Demos Deploy
+
+on:
+  push:
+    branches:
+      - main
+    # Keep in sync with demos-verify.yml (asserted by
+    # scripts/__tests__/demos-workflows.test.ts).
+    paths:
+      - 'packages/zudo-doc/**'
+      - 'packages/doc-history-server/**'
+      - 'packages/create-zudo-doc/**'
+      - 'scripts/demos/**'
+      - 'scripts/ensure-workspace-build.mjs'
+      - 'scripts/check-switcher-scripts-drift.sh'
+      - 'scripts/check-search-widget-drift.sh'
+      - 'scripts/check-nav-overflow-script-drift.sh'
+      - 'scripts/generate-changelog.ts'
+      - 'scripts/generate-changelog-redirects.mjs'
+      - '.github/workflows/demos-verify.yml'
+      - '.github/workflows/demos-deploy.yml'
+      - '.github/actions/setup-node-pnpm/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+  workflow_dispatch:
+    inputs:
+      template:
+        description: Demo to deploy (all, or one starter template)
+        type: choice
+        default: all
+        # Must equal ["all", ...DEMO_IDS] from scripts/demos/config.mjs
+        # (asserted by scripts/__tests__/demos-workflows.test.ts).
+        options:
+          - all
+          - minimal
+          - standard
+          - icon-navs
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Select demo targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Pure-Node (built-ins only): the runner image's Node is enough.
+      - name: Resolve matrix from scripts/demos/config.mjs
+        id: select
+        env:
+          TARGET: ${{ inputs.template || 'all' }}
+        run: node scripts/demos/select-targets.mjs "$TARGET"
+
+  deploy:
+    name: Deploy ${{ matrix.template }} demo
+    needs: [select]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    # One deploy per Worker at a time; never cancel one already running.
+    concurrency:
+      group: starter-demo-deploy-${{ matrix.template }}
+      cancel-in-progress: false
+    # Demo output goes to $RUNNER_TEMP/zudo-doc-demos (scripts/demos/config.mjs
+    # resolveOutRoot), outside the checkout and its pnpm workspace.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          dest: ~/setup-pnpm-${{ github.job }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate demo (packed initializer)
+        run: pnpm demos:generate "$TEMPLATE"
+        env:
+          TEMPLATE: ${{ matrix.template }}
+
+      - name: Build demo
+        run: pnpm demos:build "$TEMPLATE"
+        env:
+          TEMPLATE: ${{ matrix.template }}
+
+      - name: Verify demo
+        run: pnpm demos:verify "$TEMPLATE"
+        env:
+          TEMPLATE: ${{ matrix.template }}
+
+      # The only place the demo credentials are referenced. CF_ZUDO_DOC_DEMOS_TOKEN
+      # is a token scoped to the demo Workers — never the production token.
+      - name: Deploy verified output
+        run: pnpm demos:deploy "$TEMPLATE"
+        env:
+          TEMPLATE: ${{ matrix.template }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_ZUDO_DOC_DEMOS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Record failure in job summary
+        if: failure()
+        env:
+          TEMPLATE: ${{ matrix.template }}
+          WORKER: ${{ matrix.worker }}
+          URL: ${{ matrix.url }}
+        run: |
+          {
+            echo "### ❌ Starter demo \`$TEMPLATE\` was not deployed"
+            echo ""
+            echo "Worker \`$WORKER\` → $URL kept its previous version."
+            echo "See the failing step's log; recovery steps are in docs/ops/demos.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/zudo-doc-demos/$TEMPLATE/demo-manifest.json" ]; then
+            {
+              echo ""
+              echo '<details><summary>demo-manifest.json</summary>'
+              echo ""
+              echo '```json'
+              cat "$RUNNER_TEMP/zudo-doc-demos/$TEMPLATE/demo-manifest.json"
+              echo '```'
+              echo '</details>'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
