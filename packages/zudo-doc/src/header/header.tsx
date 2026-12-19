@@ -46,6 +46,7 @@ import {
   NAV_CHEVRON_INACTIVE,
   NAV_CHILD_ACTIVE,
   NAV_CHILD_INACTIVE,
+  NAV_MENU_ICON_ROW,
   NAV_MORE_INACTIVE,
   NAV_TOP_ACTIVE,
   NAV_TOP_INACTIVE,
@@ -60,6 +61,12 @@ import type {
   Locale,
 } from "./types.js";
 import { GitHub as GitHubIcon } from "../icons/index.js";
+import {
+  categoryAssetList,
+  categoryMarkerHref,
+  projectCategoryIcons,
+  type CategoryIconLookup,
+} from "../category-icons/index.js";
 import type { HeaderBrandConfig } from "../settings.js";
 
 /**
@@ -182,6 +189,14 @@ export interface HeaderProps {
   headerNav: HeaderNavItem[];
 
   /**
+   * Sparse category-icon lookup for header-nav entries (the
+   * `categoryIcons.headerNav` opt-in, resolved by `headerNavCategoryIcons`).
+   * An entry draws a decorative icon only through its own exact
+   * `categoryMatch`; omitted renders the nav exactly as without icons.
+   */
+  categoryIcons?: CategoryIconLookup;
+
+  /**
    * Header-right items, **already filtered** by the host via
    * `filterHeaderRightItems` (see `./right-items.ts`). The renderer no
    * longer re-checks `settings.colorMode` / `locales.length` etc — if
@@ -277,6 +292,7 @@ export function Header(props: HeaderProps): JSX.Element {
     siteName,
     headerBrand,
     headerNav,
+    categoryIcons,
     headerRightItems,
     headerRightComponents,
     colorModeEnabled,
@@ -300,6 +316,12 @@ export function Header(props: HeaderProps): JSX.Element {
   const matchPath = pathForMatch(pathWithoutVersion, lang, i18n.defaultLocale);
 
   const activeNavPath = computeActiveNavPath(headerNav, matchPath);
+  const navIcons = projectCategoryIcons(
+    categoryIcons,
+    headerNav.flatMap((item) => [item, ...(item.children ?? [])])
+      .flatMap(({ categoryMatch }) =>
+        categoryMatch && categoryMatch !== "!" ? [{ slug: categoryMatch, children: [] }] : []),
+  );
   // Direct `<Header>` consumers and raw route payloads bypass the config-time
   // `assertValidHeaderBrand`, so a malformed value degrades to "no icon".
   const brandIcon = headerBrand && typeof headerBrand.icon === "string" && headerBrand.icon !== ""
@@ -436,6 +458,7 @@ export function Header(props: HeaderProps): JSX.Element {
         aria-label="Main"
         class="relative ml-hsp-xl hidden min-w-0 flex-1 items-center gap-x-hsp-2xs whitespace-nowrap lg:flex"
         data-header-nav
+        data-zd-category-assets={categoryAssetList(navIcons)}
       >
         {headerNav.map((item) => renderNavItem(
           item,
@@ -445,6 +468,7 @@ export function Header(props: HeaderProps): JSX.Element {
           currentVersion,
           urlHelpers,
           i18n,
+          navIcons,
         ))}
 
         <div class="relative shrink-0" data-nav-more style="display:none">
@@ -523,6 +547,7 @@ function renderNavItem(
   currentVersion: string | undefined,
   urlHelpers: HeaderUrlHelpers,
   i18n: HeaderI18n,
+  icons: CategoryIconLookup | undefined,
 ): Child {
   // Category matching (the page's resolved big category) is the primary
   // signal; URL-path matching stays as a secondary fallback so items that
@@ -533,6 +558,7 @@ function renderNavItem(
     isNavItemActive(item, activeNavPath);
   const href = urlHelpers.navHref(item.path, lang, currentVersion, item.versioned);
   const label = item.labelKey ? i18n.t(item.labelKey, lang) : item.label;
+  const icon = renderHeaderCategoryIcon(icons, item.categoryMatch);
 
   if (item.children && item.children.length > 0) {
     return (
@@ -554,6 +580,7 @@ function renderNavItem(
               : NAV_TOP_INACTIVE.join(" "),
           ].join(" ")}
         >
+          {icon}
           {label}
           <svg
             class={[
@@ -583,16 +610,19 @@ function renderNavItem(
               const childActive =
                 isNavItemActiveByCategory(child, activeCategory) ||
                 activeNavPath === child.path;
+              const childIcon = renderHeaderCategoryIcon(icons, child.categoryMatch);
               return (
                 <a
                   href={childHref}
                   data-nav-category={child.categoryMatch}
                   data-active={childActive ? "" : undefined}
                   class={[
-                    "block px-hsp-md py-vsp-2xs text-small hover:bg-accent/10 hover:underline focus-visible:underline",
+                    childIcon ? NAV_MENU_ICON_ROW.join(" ") : "block",
+                    "px-hsp-md py-vsp-2xs text-small hover:bg-accent/10 hover:underline focus-visible:underline",
                     childActive ? NAV_CHILD_ACTIVE.join(" ") : NAV_CHILD_INACTIVE.join(" "),
                   ].join(" ")}
                 >
+                  {childIcon}
                   {childLabel}
                 </a>
               );
@@ -611,13 +641,31 @@ function renderNavItem(
       data-nav-item
       class={[
         "px-hsp-md py-vsp-2xs text-small font-medium transition-colors duration-0 shrink-0",
+        ...(icon ? ["inline-flex items-center gap-x-hsp-xs"] : []),
         isActive
           ? NAV_TOP_ACTIVE.join(" ")
           : NAV_TOP_INACTIVE.join(" "),
       ].join(" ")}
     >
+      {icon}
       {label}
     </a>
+  );
+}
+
+/** Decorative 16px icon before a header-nav label; null leaves the label alone. */
+function renderHeaderCategoryIcon(
+  icons: CategoryIconLookup | undefined,
+  slug: string | undefined,
+): Child {
+  if (!icons || !slug || slug === "!") return null;
+  const href = categoryMarkerHref(icons, slug);
+  if (!href) return null;
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none"
+      class="shrink-0" aria-hidden="true" focusable="false" data-zd-category-icon={slug}>
+      <use href={href} />
+    </svg>
   );
 }
 

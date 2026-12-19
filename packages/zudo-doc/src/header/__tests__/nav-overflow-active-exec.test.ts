@@ -12,11 +12,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NAV_OVERFLOW_SCRIPT } from "../nav-overflow-script.js";
 import {
+  NAV_CHEVRON_ACTIVE,
+  NAV_MENU_ICON_ROW,
   NAV_MORE_ACTIVE,
   NAV_MORE_INACTIVE,
   NAV_TOP_ACTIVE,
 } from "../nav-class-tokens.js";
 import { CURRENT_PATH_DATASET_KEY } from "../../current-path/index.js";
+import { renderSsr } from "../../__tests__/helpers/zudo-react.js";
+import { Header } from "../header.js";
+import type { CategoryIconLookup } from "../../category-icons/index.js";
 
 let originalOffsetWidth: PropertyDescriptor | undefined;
 let originalClientWidth: PropertyDescriptor | undefined;
@@ -199,6 +204,58 @@ function appendOverflowControls(
   nav.appendChild(container);
   return { container, menu, toggle };
 }
+
+/**
+ * Mounts the real SSR header nav (#4954) so the overflow assertions run
+ * against header.tsx's own icon markup rather than a hand-copied shape.
+ */
+function mountSsrNav(categoryIcons: CategoryIconLookup | undefined, clientWidth: number) {
+  const html = renderSsr(Header({
+    lang: "en",
+    currentPath: "/learn/",
+    persistKey: "header-en",
+    siteName: "S",
+    headerNav: [
+      { label: "Docs", path: "/docs/", categoryMatch: "docs" },
+      {
+        label: "Learn",
+        path: "/learn/",
+        categoryMatch: "learn",
+        children: [
+          { label: "Getting Started", path: "/learn/getting-started/", categoryMatch: "getting-started" },
+          { label: "Advanced", path: "/learn/advanced/" },
+        ],
+      },
+      { label: "Blog", path: "/blog/", categoryMatch: "blog" },
+      { label: "About", path: "/about/" },
+    ],
+    categoryIcons,
+    headerRightItems: [],
+    colorModeEnabled: false,
+    hasLocales: false,
+    hasVersions: false,
+    githubRepoUrl: null,
+    githubLabel: "GitHub",
+    urlHelpers: { withBase: (p) => p, stripBase: (p) => p, navHref: (p) => p },
+    i18n: { defaultLocale: "en", locales: ["en"], t: (k) => k },
+  }));
+  document.body.innerHTML = /<nav aria-label="Main"[\s\S]*?<\/nav>/.exec(html)![0];
+  const nav = document.querySelector<HTMLElement>("[data-header-nav]")!;
+  nav.dataset.testClientWidth = String(clientWidth);
+  nav.querySelectorAll<HTMLElement>(":scope > [data-nav-item]").forEach((item) => {
+    item.dataset.testWidth = "100";
+  });
+  document.querySelector<HTMLElement>("[data-nav-more]")!.dataset.testWidth = "40";
+  return {
+    nav,
+    menu: document.querySelector<HTMLUListElement>("[data-nav-more-menu]")!,
+  };
+}
+
+const HEADER_ICONS: CategoryIconLookup = {
+  style: "rounded",
+  bySlug: { docs: "book", learn: "graduation-cap", "getting-started": "rocket", blog: "newspaper" },
+};
 
 function findMenuLink(menu: HTMLElement, pathname: string): HTMLAnchorElement | undefined {
   return Array.from(menu.querySelectorAll<HTMLAnchorElement>("a")).find(
@@ -573,5 +630,66 @@ describe("NAV_OVERFLOW_SCRIPT — executed in jsdom (applyActiveNav)", () => {
     expectMoreToggleState(toggle, false);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(container.style.display).toBe("none");
+  });
+  it("copies each collapsed entry's own category icon once, before a label-only name", () => {
+    setLocation("/learn/");
+    const { menu } = mountSsrNav(HEADER_ICONS, 150);
+
+    new Function(NAV_OVERFLOW_SCRIPT)();
+
+    const rows = (): HTMLAnchorElement[] => Array.from(menu.querySelectorAll("a"));
+    const snapshot = () => rows().map((row) => ({
+      text: row.textContent,
+      icons: Array.from(row.querySelectorAll("svg")).map((svg) => svg.getAttribute("data-zd-category-icon")),
+      firstIsIcon: row.firstElementChild?.matches("svg[data-zd-category-icon]") ?? false,
+      display: row.classList.contains("block") ? "block" : row.classList.contains("flex") ? "flex" : "none",
+    }));
+    const expected = [
+      { text: "Learn", icons: ["learn"], firstIsIcon: true, display: "flex" },
+      { text: "Getting Started", icons: ["getting-started"], firstIsIcon: true, display: "flex" },
+      { text: "Advanced", icons: [], firstIsIcon: false, display: "block" },
+      { text: "Blog", icons: ["blog"], firstIsIcon: true, display: "flex" },
+      { text: "About", icons: [], firstIsIcon: false, display: "block" },
+    ];
+    expect(snapshot()).toEqual(expected);
+    for (const icon of menu.querySelectorAll("svg")) {
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(icon.getAttribute("focusable")).toBe("false");
+    }
+    for (const row of rows().filter((r) => r.classList.contains("flex"))) {
+      for (const token of NAV_MENU_ICON_ROW) expect(row.classList.contains(token)).toBe(true);
+    }
+
+    // Resizing rebuilds the menu from scratch: no duplicated icons or rows.
+    const resize = resizeCallbacks[resizeCallbacks.length - 1]!;
+    resize([], {} as ResizeObserver);
+    resize([], {} as ResizeObserver);
+    expect(snapshot()).toEqual(expected);
+  });
+
+  it("repaints the dropdown chevron, never the leading category icon", () => {
+    setLocation("/learn/");
+    const { nav } = mountSsrNav(HEADER_ICONS, 1000);
+
+    new Function(NAV_OVERFLOW_SCRIPT)();
+
+    const parent = nav.querySelector<HTMLAnchorElement>('[data-nav-item-dropdown] > a')!;
+    const [icon, chevron] = Array.from(parent.querySelectorAll("svg"));
+    expect(parent.getAttribute("aria-current")).toBe("page");
+    expect(icon?.getAttribute("data-zd-category-icon")).toBe("learn");
+    expect(icon?.getAttribute("class")).toBe("shrink-0");
+    for (const token of NAV_CHEVRON_ACTIVE) expect(chevron?.classList.contains(token)).toBe(true);
+    expect(parent.textContent).toBe("Learn");
+  });
+
+  it("leaves rows text-only when the nav carries no category icons", () => {
+    setLocation("/learn/");
+    const { menu } = mountSsrNav(undefined, 150);
+
+    new Function(NAV_OVERFLOW_SCRIPT)();
+
+    expect(menu.querySelectorAll("a")).toHaveLength(5);
+    expect(menu.querySelector("svg")).toBeNull();
+    for (const row of menu.querySelectorAll("a")) expect(row.classList.contains("block")).toBe(true);
   });
 });
