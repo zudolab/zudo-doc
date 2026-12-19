@@ -38,7 +38,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
-      - '.nvmrc'
+      - 'mise.toml'
 
 concurrency:
   group: demos-verify-${{ github.event.pull_request.number }}
