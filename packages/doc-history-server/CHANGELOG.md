@@ -6,9 +6,13 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.0.0] - 2026-12-19
+
 ### Other Changes
 
-- No package-specific changes. The next lockstep release follows the workspace ZFB 10.0.0 pin.
+- No package-specific changes.
 
 ## [18.0.0] - 2026-12-19
 
