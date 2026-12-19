@@ -68,6 +68,7 @@ export const AUTHORED_CLASSES = new Set([
   "zd-mermaid-toolbar",
   "zd-mermaid-transform",
   "zd-mermaid-viewport",
+  "zd-not-found",
   "zd-preview-shadow",
   "zd-section-cue-card",
   "zd-section-cue-desc",

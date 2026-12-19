@@ -1358,6 +1358,21 @@ pre.hi-root .line .highlighted-word {
   max-width: 80rem;
 }
 
+main:has( > article > .zd-not-found) {
+  display: flex;
+  flex-direction: column;
+}
+
+main:has( > article > .zd-not-found) > article {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.zd-not-found {
+  flex-grow: 1;
+}
+
 .zd-doc-content-band[data-zd-wide], html[data-sidebar-hidden] .zd-doc-content-band[data-zd-wide] {
   max-width: clamp(50rem, 92.5vw, 120rem);
 }
@@ -2954,6 +2969,9 @@ html:has([data-language-menu][open]) {
 .flex-1 {
   flex: 1 1 0%;
 }
+.grow {
+  flex-grow: 1;
+}
 .shrink-0 {
   flex-shrink: 0;
 }
@@ -3141,6 +3159,9 @@ html:has([data-language-menu][open]) {
 .max-h-\[calc\(100dvh_-_2rem\)\] {
   max-height: calc(100dvh - 2rem);
 }
+.max-h-\[calc\(100dvh_-_3\.5rem\)\] {
+  max-height: calc(100dvh - 3.5rem);
+}
 .max-h-full {
   max-height: 100%;
 }
@@ -3192,14 +3213,8 @@ html:has([data-language-menu][open]) {
 .min-h-\[44px\] {
   min-height: 44px;
 }
-.min-h-\[60vh\] {
-  min-height: 60vh;
-}
-.min-h-\[calc\(100vh_-_3\.5rem\)\] {
-  min-height: calc(100vh - 3.5rem);
-}
-.min-h-screen {
-  min-height: 100vh;
+.min-h-dvh {
+  min-height: 100dvh;
 }
 .min-w-0 {
   min-width: 0;

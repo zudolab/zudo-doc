@@ -25,7 +25,10 @@
  */
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
-test.use({ viewport: { width: 1280, height: 900 } });
+// Short enough that every source page, including Getting Started and Guides,
+// has a real scroll range to the footer: since #4955 a page that fits the
+// viewport ends with the footer on its bottom edge and cannot scroll at all.
+test.use({ viewport: { width: 1280, height: 600 } });
 
 const SHORT = { path: "/docs/getting-started", label: "Getting Started", heading: "Getting Started" };
 const GUIDES = { path: "/docs/guides", label: "Guides", heading: "Guides" };

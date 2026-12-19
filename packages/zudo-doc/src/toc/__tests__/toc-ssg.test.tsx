@@ -76,3 +76,13 @@ describe("Toc — SSG HTML presence", () => {
     expect(html).not.toContain('href="#too-deep"');
   });
 });
+
+describe("Toc — viewport-bounded height (zudolab/zudo-doc#4955)", () => {
+  it("caps the sticky desktop TOC with max-height instead of a fixed viewport height", () => {
+    const html = renderSsr(<Toc headings={SAMPLE_HEADINGS} title="On this page" />);
+    const navClass = /<nav[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(/\s+/) ?? [];
+    expect(navClass).toEqual(expect.arrayContaining(["sticky", "self-start", "max-h-[calc(100dvh_-_3.5rem)]"]));
+    expect(navClass.some((c) => c.startsWith("h-"))).toBe(false);
+    expect(html).toMatch(/<ul[^>]*class="[^"]*overflow-y-auto/);
+  });
+});
