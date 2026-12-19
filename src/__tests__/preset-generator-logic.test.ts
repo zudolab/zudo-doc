@@ -8,6 +8,10 @@ import {
   INITIAL_HEADER_RIGHT_ITEMS,
   DEFAULT_META_TAGS,
   DEFAULT_CONTENT_SIGNALS,
+  DEFAULT_TEMPLATE,
+  STARTER_TEMPLATES,
+  TEMPLATE_IDS,
+  templateDefaultFeatures,
   type FormState,
   type HeaderRightItemSpec,
   type MetaTagsFormState,
@@ -369,6 +373,7 @@ describe("default generator state — regression: matches target JSON (#4007)", 
       projectName: "my-docs",
       defaultLang: "en",
       additionalLangs: "",
+      template: DEFAULT_TEMPLATE,
       colorSchemeMode: "light-dark",
       singleScheme: "Default Dark",
       lightScheme: "Default Light",
@@ -376,7 +381,7 @@ describe("default generator state — regression: matches target JSON (#4007)", 
       defaultMode: "dark",
       respectPrefersColorScheme: true,
       themePack: "graphite",
-      features: FEATURES.filter((f) => f.default).map((f) => f.value),
+      features: templateDefaultFeatures(DEFAULT_TEMPLATE),
       cjkFriendly: true,
       packageManager: "pnpm",
       headerRightItems: [...INITIAL_HEADER_RIGHT_ITEMS],
@@ -409,6 +414,7 @@ describe("default generator state — regression: matches target JSON (#4007)", 
     expect(rest).toEqual({
       projectName: "my-docs",
       defaultLang: "en",
+      template: "standard",
       colorSchemeMode: "light-dark",
       lightScheme: "Default Light",
       darkScheme: "Default Dark",
@@ -574,5 +580,36 @@ describe("retired Tauri features", () => {
     const json = buildJson(makeState({ features: all, additionalLangs: "ja" }));
     expect(JSON.stringify(json)).not.toMatch(/tauri/i);
     expect(buildCliCommand(makeState({ features: [] }))).not.toMatch(/tauri/i);
+  });
+});
+
+describe("starter template", () => {
+  it("the generator starts on Standard, like the wizard", () => {
+    expect(DEFAULT_TEMPLATE).toBe("standard");
+    expect(STARTER_TEMPLATES.find((option) => option.recommended)?.id).toBe("standard");
+  });
+
+  it("Minimal turns every feature off; Standard and Icon Navs keep the ordinary defaults", () => {
+    const ordinary = FEATURES.filter((f) => f.default).map((f) => f.value);
+    expect(templateDefaultFeatures("minimal")).toEqual([]);
+    expect(templateDefaultFeatures("standard")).toEqual(ordinary);
+    expect(templateDefaultFeatures("icon-navs")).toEqual(ordinary);
+  });
+
+  it("rejects an unknown template id", () => {
+    expect(() => templateDefaultFeatures("fancy" as never)).toThrow(/Unknown starter template/);
+  });
+
+  it.each(TEMPLATE_IDS)("buildJson emits template %s", (template) => {
+    expect(buildJson(makeState({ template }))).toHaveProperty("template", template);
+  });
+
+  it.each(TEMPLATE_IDS)("buildCliCommand emits --template %s", (template) => {
+    expect(buildCliCommand(makeState({ template }))).toContain(` --template ${template} `);
+  });
+
+  it("an unset template writes neither the JSON field nor the flag", () => {
+    expect(buildJson(makeState())).not.toHaveProperty("template");
+    expect(buildCliCommand(makeState())).not.toContain("--template");
   });
 });

@@ -1,0 +1,73 @@
+---
+title: スターターテンプレート
+description: Minimal、Standard、Icon Navs の各スターターテンプレートを比較し、テンプレートからサイトを作成します。
+sidebar_position: 2.2
+---
+
+## スターターテンプレートを選ぶ
+
+zudo-doc には 3 つのスターターテンプレートがあります。どれを選んでも、自由にカスタマイズできる動作するドキュメントサイトが作成されます。
+
+選ぶ前に、下でそれぞれのレイアウト、ナビゲーション、サンプルコンテンツを比較してください。
+
+<Note title="次回の create-zudo-doc リリースで利用可能">
+
+スターターテンプレートは次回の `create-zudo-doc` リリースに含まれ、[未リリースの変更](../changelog/create-zudo-doc/unreleased.mdx)に記載されています。現在 npm で公開されているバージョンは `--template` を無視し、従来のスターターページを作成します。
+
+</Note>
+
+## Minimal
+
+1 つのドキュメントから始めて、構成を自分で組み立てます。移行したい既存のコンテンツがある場合に最適です。
+
+![Minimal テンプレートから作成したサイトのホームページ。Getting Started カテゴリが 1 つだけある](/img/starter-templates/minimal.webp)
+
+Minimal は Getting Started ページを 1 つ作成し、検索やドキュメント履歴を含むすべてのオプション機能をオフにします。必要な機能だけを `--search` などの CLI フラグで追加するか、後から `zfb.config.ts` で追加してください。
+
+```bash
+pnpm create zudo-doc my-docs --template minimal
+```
+
+## Standard（推奨）
+
+ガイド、コード例、インタラクティブなコンポーネントを含む小さなドキュメントサイトから始めます。zudo-doc の仕組みを試すのに適しています。
+
+![Standard テンプレートから作成したサイトのホームページ。Getting Started、Guides、Components の各カテゴリがある](/img/starter-templates/standard.webp)
+
+Standard は 3 つのカテゴリ（Getting Started、Guides、Components）に 10 ページを作成し、カテゴリごとにヘッダーナビゲーションの項目を設けます。全文検索、サイドバーフィルター、ドキュメント履歴など、通常の機能デフォルトをそのまま使います。対話型ウィザードではこのテンプレートが最初から選択されています。
+
+```bash
+pnpm create zudo-doc my-docs --template standard
+```
+
+## Icon Navs
+
+Standard テンプレートをもとに、各カテゴリに個性的なアイコンを付けます。サイトのナビゲーション全体でアイコンがどのように表示されるかを確認できます。
+
+![Icon Navs テンプレートから作成したサイトのホームページ。カテゴリ名の前にロケット、本、コンポーネントのアイコンがある](/img/starter-templates/icon-navs.webp)
+
+Icon Navs のページと機能は Standard と同じです。加えて、Rounded スタイルの [`categoryIcons`](../guides/category-icons.mdx) を設定します。Getting Started には `rocket`、Guides には `book-open`、Components には `components` を使います。アイコンはホームページのカテゴリグリッドとサイドバーに表示されます。
+
+```bash
+pnpm create zudo-doc my-docs --template icon-navs
+```
+
+## テンプレートの比較
+
+| | Minimal | Standard | Icon Navs |
+| --- | --- | --- | --- |
+| スターターページ | 1 | 10 | 10 |
+| カテゴリ | Getting Started | Getting Started、Guides、Components | Getting Started、Guides、Components |
+| オプション機能 | すべてオフ | 通常のデフォルト | 通常のデフォルト |
+| カテゴリアイコン | なし | なし | Rounded アイコン |
+| 向いている用途 | 既存コンテンツの移行 | zudo-doc を試す | アイコン中心のナビゲーション |
+
+## テンプレートと他の選択の組み合わせ
+
+テンプレートは、最初のコンテンツと機能のデフォルトを提供します。その他の選択はそのまま適用されます。
+
+- 明示的な機能の選択はテンプレートのデフォルトより優先されます。たとえば `--template minimal --search` は、検索をオンにした Minimal サイトを作成します。
+- JSON プリセットでは `"template"` フィールドでテンプレートを指定できます。`--template` フラグはプリセットの値より優先されます。
+- ウィザードでテンプレートを選ぶと、機能ピッカーはそのテンプレートのデフォルトから始まります。
+
+テンプレートが書き込む設定はすべて、生成される `zfb.config.ts` の通常のフィールドなので、スキャフォールド後に変更できます。フラグの詳しい挙動は [CLI リファレンス](../reference/create-zudo-doc.mdx#オプション-スターターテンプレート)を、テンプレートを含むプリセットの作成には [セットアッププリセットジェネレーター](./setup-preset-generator.mdx)を参照してください。

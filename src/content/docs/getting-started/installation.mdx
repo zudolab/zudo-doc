@@ -25,7 +25,9 @@ reason. Use interactive questions if available, otherwise a numbered list.
 Accept free-form answers or “not sure,” and group related questions.
 
 Recommend a simple starting configuration and keep ordinary defaults unless my
-needs require changes. Once the essential answers are clear, summarize the
+needs require changes. If the CLI's --help lists --template, recommend a
+starter template: Minimal when I am migrating existing content, otherwise
+Standard. Once the essential answers are clear, summarize the
 choices and continue through routine setup.
 
 Use the published create-zudo-doc CLI, checking its version and --help.
@@ -78,6 +80,12 @@ pnpm create zudo-doc my-docs --lang ja --scheme "Default Dark" --no-i18n --pm pn
 
 See the [CLI reference](../reference/create-zudo-doc.mdx) for all available flags.
 
+The next `create-zudo-doc` release adds [starter templates](./starter-templates.mdx): Minimal, Standard and Icon Navs. They are listed in the [unreleased changes](../changelog/create-zudo-doc/unreleased.mdx) and are not on npm yet. Once released, choose one with `--template`:
+
+```bash
+pnpm create zudo-doc my-docs --template standard
+```
+
 The CLI walks you through the following options:
 
 ### Project Name
@@ -108,6 +116,16 @@ pnpm create zudo-doc my-docs --lang en --additional-langs ja,de --yes
 
 An omitted or blank list leaves the scaffold single-language. A non-empty explicit list is normalized, validated for safe locale path segments, and implies i18n; it is the complete list rather than a request for one fixed locale. The scaffold seeds English placeholder prose for arbitrary non-Japanese locales, which you can translate after installation.
 
+### Starter Template
+
+With a `create-zudo-doc` release that includes [starter templates](./starter-templates.mdx), the wizard next asks you to **Choose a starter template**. Standard is preselected:
+
+- **Minimal** — a single page with every optional feature off.
+- **Standard (recommended)** — a small site with Getting Started, Guides and Components categories.
+- **Icon Navs** — Standard with an icon in front of each category.
+
+The template sets the starting content and the feature defaults shown later in the feature picker. Passing `--template` skips this step.
+
 ### Color Scheme Mode
 
 Choose how your site handles color schemes:
@@ -121,7 +139,7 @@ zudo-doc ships exactly these two schemes, sharing one set of OKLCH ramps — the
 
 ### Features
 
-Use the interactive picker to choose optional modules for search and sidebar tools, Claude and Codex resources and skills, design and navigation controls, versioning and document history, tags and changelogs, desktop wrappers, and indexing. Internationalization is configured by the primary language plus the **Additional language codes** field; a non-empty additional list enables it automatically. Built-in full-text/word-match search, sidebar filtering, image enlarge, dynamic page transitions, and footer copyright are selected by default.
+Use the interactive picker to choose optional modules for search and sidebar tools, Claude and Codex resources and skills, design and navigation controls, versioning and document history, tags and changelogs, desktop wrappers, and indexing. Internationalization is configured by the primary language plus the **Additional language codes** field; a non-empty additional list enables it automatically. Built-in full-text/word-match search, sidebar filtering, image enlarge, dynamic page transitions, and footer copyright are selected by default. With a starter template, the picker starts from that template's defaults instead; Minimal starts with nothing selected.
 
 For the complete feature list, defaults, and non-interactive flags, see the [CLI reference](../reference/create-zudo-doc.mdx#options-features).
 
@@ -189,7 +207,7 @@ Never commit the `dist/` directory to source control. It is already excluded via
 
 ## Project Structure
 
-A freshly scaffolded project is deliberately small — around a dozen files:
+A freshly scaffolded project is deliberately small — around a dozen files. This tree shows the output without a starter template; a template changes only the pages under `src/content/docs/` (see [Starter Templates](./starter-templates.mdx)):
 
 ```
 my-docs/

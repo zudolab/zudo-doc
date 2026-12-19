@@ -100,6 +100,22 @@ Independently of the color scheme, the scaffold can start a project on any bundl
 
 `--changelog-packages core,cli` implies `--changelog` and scaffolds a multi-package changelog layout.
 
+### Starter Template
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--template <id>` | Starter template: `minimal`, `standard` or `icon-navs` | wizard: `standard` |
+
+Starter templates arrive in the next `create-zudo-doc` release (see the [unreleased changes](../changelog/create-zudo-doc/unreleased.mdx)); the version currently on npm ignores `--template`. Compare the templates in [Starter Templates](../getting-started/starter-templates.mdx).
+
+- `minimal` seeds one Getting Started page and turns every optional feature off.
+- `standard` seeds ten pages in Getting Started, Guides and Components, each with a header navigation entry, and keeps the ordinary feature defaults.
+- `icon-navs` is `standard` plus Rounded `categoryIcons`: `rocket`, `book-open` and `components`.
+
+The interactive wizard asks "Choose a starter template" after the project name and default language, with Standard preselected; `--template` answers that step. The template supplies the feature defaults, and explicit feature flags or a preset's `features` list still win, so `--template minimal --search` keeps search on. A preset names a template in its `"template"` field, and `--template` overrides it. An unknown identifier fails before any files are written and lists the supported identifiers.
+
+Without a template, `--yes` and `--preset` runs keep their earlier output: three Getting Started pages with the ordinary feature defaults.
+
 ### Color Scheme
 
 | Flag | Description | Default |
@@ -164,7 +180,7 @@ The `tauri` and `tauriDev` features are retired (see [Retired Tauri Desktop Mode
 |------|-------------|
 | `--preset <path>` | Load settings from a JSON preset file (use `"-"` for stdin) |
 
-The `--preset` flag accepts the JSON output from the [Setup Preset Generator](../getting-started/setup-preset-generator.mdx). When a preset is loaded, all prompts are skipped (same as `--yes`). Individual CLI flags override preset values. In particular, `--additional-langs ja,de` replaces (rather than appends to) a preset's `additionalLangs` list. A non-empty explicit list enables i18n even if the preset or CLI also contains `--no-i18n`; the CLI prints a warning when it overrides that explicit disable.
+The `--preset` flag accepts the JSON output from the [Setup Preset Generator](../getting-started/setup-preset-generator.mdx). When a preset is loaded, all prompts are skipped (same as `--yes`). Individual CLI flags override preset values, including `--template` over a preset's `"template"` field. In particular, `--additional-langs ja,de` replaces (rather than appends to) a preset's `additionalLangs` list. A non-empty explicit list enables i18n even if the preset or CLI also contains `--no-i18n`; the CLI prints a warning when it overrides that explicit disable.
 
 ### Agent export and MCP choices
 
@@ -254,6 +270,14 @@ pnpm create zudo-doc
 pnpm create zudo-doc my-docs --yes
 ```
 
+### Starting from a starter template
+
+```bash
+pnpm create zudo-doc my-docs --template standard --yes
+```
+
+Creates the Standard starter site without prompts. See [Starter Templates](../getting-started/starter-templates.mdx) for the other templates.
+
 ### Scaffolding into a subdirectory
 
 ```bash
@@ -309,7 +333,7 @@ pnpm create zudo-doc my-docs \
 
 ## Programmatic API
 
-The package also exports a programmatic API. The options object accepts the same fields as the JSON preset, plus `install` and `git` options. The programmatic API defaults both to `false`. There is no `destination` option — the destination path is a CLI-level concept, so here `projectName` doubles as the directory name, resolved against the current working directory.
+The package also exports a programmatic API. The options object accepts the same fields as the JSON preset, plus `install` and `git` options. The programmatic API defaults both to `false`. There is no `destination` option — the destination path is a CLI-level concept, so here `projectName` doubles as the directory name, resolved against the current working directory. The optional `template` field takes the same identifiers as `--template`; when `features` is omitted, the template's feature defaults apply, and an explicit `features` list always wins.
 
 ```ts
 import { createZudoDoc } from "create-zudo-doc";

@@ -26,6 +26,18 @@ The generated dialog can show both representations of the same hydrated form sta
 
 Use the **as CLI command** checkbox to copy the equivalent `--lang en --additional-langs ja,de --i18n` flags. The CLI list replaces a preset's list when both are supplied; it does not append to it. See the [i18n guide](../guides/i18n.mdx) for legacy boolean inference and the explicit `--no-i18n` warning.
 
+## Starter template
+
+The **Starter template** select offers Minimal, Standard (recommended) and Icon Navs, in the same order as the CLI wizard, and starts on Standard. Choosing a template resets the Features checkboxes to that template's defaults, the same way `create-zudo-doc` resolves them: Minimal clears every feature, while Standard and Icon Navs select the ordinary defaults. You can then adjust individual features.
+
+The JSON preset gets a `"template"` field and the CLI command a `--template` flag. Because the generated output always lists every feature choice explicitly, your feature checkboxes are kept as they are when the preset is used; the template supplies the starter pages, header navigation and, for Icon Navs, the category icons. Presets made before templates existed have no `"template"` field and still import. Compare the templates in [Starter Templates](./starter-templates.mdx).
+
+<Note>
+
+Starter templates arrive in the next `create-zudo-doc` release. Until then, the published CLI ignores the `"template"` field and the `--template` flag and creates its earlier starter pages; your other choices still apply.
+
+</Note>
+
 ## Color Scheme
 
 The generator ships exactly two bundled color schemes — `Default Light` and `Default Dark` — sharing one set of OKLCH ramps. In **Single scheme** mode, the dropdown lets you pick either one. In **Light & Dark (toggle)** mode, the pairing is fixed to `Default Light` / `Default Dark` — there is no scheme dropdown to pick a different pairing, only the default-mode and respect-system-preference options.

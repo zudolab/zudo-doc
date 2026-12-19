@@ -17,7 +17,12 @@ import {
   SUPPORTED_LANGS,
   HEADER_RIGHT_LABELS,
   THEME_PACKS,
+  STARTER_TEMPLATES,
+  STARTER_TEMPLATES_DOC_PATH,
+  DEFAULT_TEMPLATE,
+  templateDefaultFeatures,
   validateAdditionalLangs,
+  type TemplateId,
   type ContentSignalChoice,
   type FormState,
   type HeaderRightItemSpec,
@@ -223,7 +228,8 @@ export default function PresetGenerator() {
   const defaultMode = signal<FormState["defaultMode"]>("dark");
   const respectPrefersColorScheme = signal(true);
   const themePack = signal("graphite");
-  const features = signal(FEATURES.filter((feature) => feature.default).map((feature) => feature.value));
+  const template = signal<TemplateId>(DEFAULT_TEMPLATE);
+  const features = signal(templateDefaultFeatures(DEFAULT_TEMPLATE));
   const cjkFriendly = signal(true);
   const packageManager = signal("pnpm");
   const headerRightItems = signal<HeaderRightItemSpec[]>([...INITIAL_HEADER_RIGHT_ITEMS]);
@@ -247,6 +253,7 @@ export default function PresetGenerator() {
   const additionalLangsError = computed(() => validateAdditionalLangs(additionalLangs.value, defaultLang.value));
   const currentState = computed<FormState>(() => ({
     projectName: projectName.value, defaultLang: defaultLang.value, additionalLangs: additionalLangs.value,
+    template: template.value,
     colorSchemeMode: colorSchemeMode.value, singleScheme: singleScheme.value,
     lightScheme: lightScheme.value, darkScheme: darkScheme.value, defaultMode: defaultMode.value,
     respectPrefersColorScheme: respectPrefersColorScheme.value, themePack: themePack.value,
@@ -338,6 +345,32 @@ export default function PresetGenerator() {
             </p>
           )}</Show>
         </div>
+      </section>
+
+      {/* Starter template — after languages, matching the wizard order */}
+      <section>
+        <SectionHeading>Starter Template</SectionHeading>
+        <select
+          modelValue={template}
+          on:change={(event) => {
+            const next = (event.currentTarget as HTMLSelectElement).value as TemplateId;
+            template.value = next;
+            features.value = templateDefaultFeatures(next);
+          }}
+          aria-label="Starter template"
+          class={inputClass}
+        >
+          {STARTER_TEMPLATES.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.recommended ? `${option.label} (recommended)` : option.label}
+            </option>
+          ))}
+        </select>
+        <p class="mt-vsp-2xs text-caption text-muted">
+          {computed(() => STARTER_TEMPLATES.find((option) => option.id === template.value)?.hint ?? "")}{" "}
+          Choosing a template resets the Features checkboxes to its defaults.{" "}
+          <a href={STARTER_TEMPLATES_DOC_PATH} target="_blank" rel="noopener" class="text-accent underline">Compare the templates</a>.
+        </p>
       </section>
 
       {/* Color Scheme Mode */}

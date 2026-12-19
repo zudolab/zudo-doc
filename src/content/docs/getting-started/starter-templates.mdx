@@ -1,0 +1,73 @@
+---
+title: Starter Templates
+description: Compare the Minimal, Standard and Icon Navs starter templates and create a site from one.
+sidebar_position: 2.2
+---
+
+## Choose a starter template
+
+zudo-doc includes three starter templates. Each one creates a working documentation site that you can customize freely.
+
+Compare their layouts, navigation, and sample content below before choosing one.
+
+<Note title="Available in the next create-zudo-doc release">
+
+Starter templates are part of the next `create-zudo-doc` release and are listed in the [unreleased changes](../changelog/create-zudo-doc/unreleased.mdx). The version currently published on npm ignores `--template` and creates its earlier starter pages.
+
+</Note>
+
+## Minimal
+
+Start with a single document and build your own structure. Ideal if you already have content to migrate.
+
+![The home page of a site created from the Minimal template, with one Getting Started category](/img/starter-templates/minimal.webp)
+
+Minimal creates one Getting Started page and turns every optional feature off, including search and document history. Add only the features you need with CLI flags such as `--search`, or later in `zfb.config.ts`.
+
+```bash
+pnpm create zudo-doc my-docs --template minimal
+```
+
+## Standard (recommended)
+
+Start with a small documentation site containing guides, code examples, and interactive components. A good choice for exploring how zudo-doc works.
+
+![The home page of a site created from the Standard template, with Getting Started, Guides and Components categories](/img/starter-templates/standard.webp)
+
+Standard creates ten pages in three categories, each with its own header navigation entry: Getting Started, Guides and Components. It keeps the ordinary feature defaults, such as full-text search, the sidebar filter and document history. The interactive wizard preselects this template.
+
+```bash
+pnpm create zudo-doc my-docs --template standard
+```
+
+## Icon Navs
+
+Start with the Standard template and give each category a distinctive icon. Explore how icons appear throughout the site navigation.
+
+![The home page of a site created from the Icon Navs template, with rocket, book and components icons before the category names](/img/starter-templates/icon-navs.webp)
+
+Icon Navs has the same pages and features as Standard. It also sets [`categoryIcons`](../guides/category-icons.mdx) with the Rounded style: `rocket` for Getting Started, `book-open` for Guides and `components` for Components. The icons appear in the home page category grid and the sidebar.
+
+```bash
+pnpm create zudo-doc my-docs --template icon-navs
+```
+
+## Compare the templates
+
+| | Minimal | Standard | Icon Navs |
+| --- | --- | --- | --- |
+| Starter pages | 1 | 10 | 10 |
+| Categories | Getting Started | Getting Started, Guides, Components | Getting Started, Guides, Components |
+| Optional features | All off | Ordinary defaults | Ordinary defaults |
+| Category icons | None | None | Rounded icons |
+| Best for | Migrating existing content | Exploring zudo-doc | Icon-led navigation |
+
+## How a template combines with other choices
+
+A template supplies starting content and feature defaults. Your other choices still apply:
+
+- Explicit feature choices win over the template defaults. For example, `--template minimal --search` creates the Minimal site with search turned on.
+- A JSON preset can name a template in its `"template"` field. A `--template` flag overrides the preset value.
+- After you choose a template in the wizard, the feature picker starts with that template's defaults.
+
+Every setting a template writes is an ordinary field in the generated `zfb.config.ts`, so you can change it after scaffolding. See the [CLI reference](../reference/create-zudo-doc.mdx#options-starter-template) for the full flag behavior and the [Setup Preset Generator](./setup-preset-generator.mdx) to build a preset that includes a template.
