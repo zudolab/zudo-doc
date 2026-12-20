@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Bug Fixes
+
+- The published Wind manifest (`@takazudo/zudo-doc/wind.json`) no longer lists `container`. zudo-doc never used that class; the candidate came from an unrelated string value, and it made every host build emit Wind's unlayered `.container` width rules, which overrode a host's own `.container`. Hosts that set `wind.authoredClasses: { container: true }` only to suppress this can drop that setting ([#4968](https://github.com/zudolab/zudo-doc/issues/4968)).
 
 ## [19.0.0] - 2026-12-19
 

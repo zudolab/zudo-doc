@@ -3008,24 +3008,6 @@ html:has([data-language-menu][open]) {
 .row-start-2 {
   grid-row-start: 2;
 }
-.container {
-  width: 100%;
-}
-@media (min-width: 640px) {
-  .container {
-    max-width: 640px;
-  }
-}
-@media (min-width: 1024px) {
-  .container {
-    max-width: 1024px;
-  }
-}
-@media (min-width: 1280px) {
-  .container {
-    max-width: 1280px;
-  }
-}
 .place-items-center {
   place-items: center;
 }
