@@ -4,7 +4,7 @@
 // does not prove a consumer whose config ends in `plugins: []` and whose
 // install never saw the optional peers. This file `npm pack`s the package and
 // `pnpm install`s that tarball into temp projects outside the repo, with the
-// published ZFB 10.0.0 family pinned and optional peers either absent or
+// published ZFB 10.0.1 family pinned and optional peers either absent or
 // installed on purpose.
 //
 // Ports 4791–4793 stay clear of the showcase dev servers (4321/4322) and the
@@ -27,7 +27,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PKG_ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const ZFB = "10.0.0";
+const ZFB = "10.0.1";
 const ZDTP = "0.11.3";
 const OPTIONAL_PEERS = ["diff", "katex", "@takazudo/zdtp"] as const;
 const DOCS_MARKER = "PLUGIN-FREE-MARKER: docs-rendered";
@@ -121,6 +121,8 @@ function writeConsumer(dir: string, tarball: string, options: ConsumerOptions): 
     join(dir, "pnpm-workspace.yaml"),
     [
       "minimumReleaseAge: 0",
+      "trustPolicyExclude:",
+      '  - "@takazudo/*"',
       "autoInstallPeers: false",
       "allowBuilds:",
       "  esbuild: true",

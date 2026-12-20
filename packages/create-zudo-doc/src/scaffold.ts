@@ -517,7 +517,8 @@ export async function scaffold(choices: UserChoices): Promise<void> {
   // limitation), so the gate is disabled outright rather than excluded
   // per-package. pnpm 12 reads non-auth settings from this file only
   // (.npmrc is auth/registry only) and approves install scripts through
-  // allowBuilds. trustPolicyExclude keeps undici-types@6.21.0 installable
+  // allowBuilds. Match the workspace's @takazudo scope rule, including the
+  // locally built Darwin carriers. Keep undici-types@6.21.0 installable
   // under trustPolicy=no-downgrade: that exact release dropped the provenance
   // attestation its predecessors carried (pnpm/pnpm#8889). The exclusion is
   // pinned to the known-safe version so a later undici-types bump is reviewed.
@@ -535,7 +536,8 @@ export async function scaffold(choices: UserChoices): Promise<void> {
       "# pnpm 11 and later default minimumReleaseAge to 1440min; the exclude matcher can't match this project's peer-nested lockfile keys (upstream pnpm bug), so disable the gate outright.\n" +
         "minimumReleaseAge: 0\n" +
         "# pnpm 12 reads trust and build settings here. .npmrc is auth and registry only.\n" +
-        "trustPolicyExclude:\n  - undici-types@6.21.0\n" +
+        "# Keep the inherited trust mode. First-party packages include locally built ZFB Darwin carriers.\n" +
+        'trustPolicyExclude:\n  - "@takazudo/*"\n  - undici-types@6.21.0\n' +
         "allowBuilds:\n" +
         buildApprovals.map((name) => `  ${name}: true\n`).join(""),
     );
@@ -596,7 +598,7 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 10.0.0 package
+    // @takazudo/zfb-<platform>); pinned to the exact stable 10.0.1 package
     // family. 10.0.0 writes static output under decoded UTF-8 paths.
     // 9.0.0 previews Cloudflare
     // adapter projects from the packaged Build Output through Workerd
@@ -622,7 +624,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^10.0.0. Linux
+    // watchDirectories on addVirtualModule. Peers are ^10.0.1. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -941,11 +943,11 @@ function generatePackageJson(
     // changes. The four md-wasm WASM digests change with the embedded version.
     // 10.0.0 writes static output under decoded UTF-8 paths. Route URLs stay
     // percent-encoded. Rebuild and drop host rules that rewrote requests to
-    // encoded on-disk names. zfb-runtime's peer is the exact 10.0.0 zfb pin,
+    // encoded on-disk names. zfb-runtime's peer is the exact 10.0.1 zfb pin,
     // so the family moves together. Static scaffolds need no config migration.
-    "@takazudo/zfb": "10.0.0",
-    "@takazudo/zfb-runtime": "10.0.0",
-    "@takazudo/zfb-md-wasm": "10.0.0",
+    "@takazudo/zfb": "10.0.1",
+    "@takazudo/zfb-runtime": "10.0.1",
+    "@takazudo/zfb-md-wasm": "10.0.1",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1011,7 +1013,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "10.0.0";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "10.0.1";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.3";
