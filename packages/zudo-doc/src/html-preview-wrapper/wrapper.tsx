@@ -30,7 +30,8 @@ function HtmlPreviewReservation({
  * timing while preserving the server-rendered controls and iframe. Visible mode
  * uses zfb's skip-SSR fallback path: static output contains only an inert
  * nonzero reservation, while the real serializable inner props remain on the
- * island marker for native visible scheduling and client mount.
+ * island marker for native visible scheduling and client mount. Manual mode
+ * hydrates the server-rendered shell and leaves activation to the reader.
  *
  * The public export name and signature are unchanged from before the
  * zudolab/zudo-doc#1925 fix, so existing consumers that register
@@ -40,7 +41,13 @@ function HtmlPreviewReservation({
 export function HtmlPreviewWrapper(
   props: HtmlPreviewWrapperProps,
 ): Child {
-  const { loading = "eager", ...innerProps } = props;
+  const { loading = props.globalConfig?.loading ?? "eager", ...rest } = props;
+  // Automatic scheduling belongs to this wrapper. Preserve its original
+  // transport, except when the inner component needs an explicit override
+  // to suppress a site-wide manual default.
+  const innerProps = loading === "manual" || props.globalConfig?.loading === "manual"
+    ? { ...rest, loading }
+    : rest;
 
   if (loading === "visible") {
     const rendered = Island({

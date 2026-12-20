@@ -1,5 +1,6 @@
 // Barrel for the html-preview-wrapper topic — HtmlPreviewWrapper component
 // and the full html-preview stack.
+export type { HtmlPreviewLoading } from "../settings.js";
 export {
   HtmlPreviewWrapperInner,
 } from "./html-preview-wrapper.js";

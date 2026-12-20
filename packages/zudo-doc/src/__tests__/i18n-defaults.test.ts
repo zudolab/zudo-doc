@@ -56,6 +56,11 @@ describe("defaultTranslations", () => {
       "htmlPreview.source.show",
       "htmlPreview.source.hide",
       "htmlPreview.iframe.title",
+      "htmlPreview.playback.run",
+      "htmlPreview.playback.stop",
+      "htmlPreview.playback.loading",
+      "htmlPreview.playback.ready",
+      "htmlPreview.playback.stopped",
     ];
 
     expect(keys.every((key) => defaultTranslations.en?.[key])).toBe(true);
@@ -68,6 +73,11 @@ describe("defaultTranslations", () => {
       "htmlPreview.source.show": "Show code",
       "htmlPreview.source.hide": "Hide code",
       "htmlPreview.iframe.title": "Preview",
+      "htmlPreview.playback.run": "Run",
+      "htmlPreview.playback.stop": "Stop",
+      "htmlPreview.playback.loading": "Loading…",
+      "htmlPreview.playback.ready": "Ready to run",
+      "htmlPreview.playback.stopped": "Stopped",
     });
     expect(defaultTranslations.ja).toMatchObject({
       "htmlPreview.viewport.mobile": "モバイル",
@@ -77,6 +87,11 @@ describe("defaultTranslations", () => {
       "htmlPreview.source.show": "コードを表示",
       "htmlPreview.source.hide": "コードを非表示",
       "htmlPreview.iframe.title": "プレビュー",
+      "htmlPreview.playback.run": "実行",
+      "htmlPreview.playback.stop": "停止",
+      "htmlPreview.playback.loading": "読み込み中…",
+      "htmlPreview.playback.ready": "実行できます",
+      "htmlPreview.playback.stopped": "停止しました",
     });
   });
 

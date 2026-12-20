@@ -258,8 +258,22 @@ its own sidebar-tree data prep and does not receive this prop.
 | `./site-tree-nav` | Site tree navigation component; its `SiteTreeNavDeps.categoryIgnore` and `initiallyCollapsedCategorySlugs` fields are optional (omitted means nothing is hidden or collapsed) |
 | `./doc-card-nav` | Server-side selected-document cards: `createDocCardNavWrapper`, `resolveDocCards`, `reportDocCardDiagnostics`, `isCanonicalDocSlug` |
 | `./category-list` | Category-driven document listing (cards / two-column list): `createCategoryListWrapper`, `createCategoryListRenderer`, `resolveCategoryList`, `CategoryListView`, `assertValidCategoryListOptions`, and the `CategoryListOptions` types. Registered as the `<CategoryList>` MDX component and the `category-list` `home.sections` type |
-| `./html-preview-wrapper` | HTML preview wrapper component |
+| `./html-preview-wrapper` | `HtmlPreviewWrapper`, `HtmlPreviewWrapperInner`, `HtmlPreviewLoading` and the low-level preview components |
 | `./design-token-panel-bootstrap` | Design token panel bootstrap wiring |
+
+### HTML preview loading (`./html-preview-wrapper`)
+
+The MDX `HtmlPreview` binding uses `HtmlPreviewWrapper`. Its `loading` prop takes precedence over `htmlPreview.loading` in `zudoDoc()` (or `globalConfig.loading` for direct wrapper callers). The exported `HtmlPreviewLoading` type has three values.
+
+| Mode | Server output | When the iframe loads |
+|---|---|---|
+| `"eager"` (default) | Complete preview | During page parsing. Controls hydrate when visible. |
+| `"visible"` | Reserved space | When the island becomes visible. |
+| `"manual"` | Title, Run, optional viewport and source controls, reserved space | Once per Run. Stop removes the frame, including during loading. |
+
+Manual previews reserve the requested positive height or 200px. The source disclosure follows `defaultOpen` independently of playback. Stopping preserves the viewport and disclosure. Navigating away resets the preview. The route locale supplies the playback labels. The optional `labels.run`, `stop`, `ready`, `loading` and `stopped` strings override them individually.
+
+Use `HtmlPreviewWrapperInner` inside an existing island to avoid nesting islands. It supports manual playback directly. Visible scheduling belongs to the outer wrapper. The low-level `HtmlPreview` and `PreviewBase` exports still render their iframes immediately.
 
 ### Search widget host control (`./search-widget`, `./search-widget-script`)
 
@@ -595,7 +609,7 @@ These fields are the stable contract. The snapshot guard locks this set.
 | `docHistoryUi` | `boolean` | Enable the doc history dropdown UI, history JSON, and dev proxy while retaining the preBuild dates manifest; defaults to `true`. When `false`, `DOC_HISTORY_SKIP_POSTBUILD` is redundant and a host's separate CI `build-history` job should be removed. |
 | `assetViewerIndexing` | `AssetViewerIndexingConfig \| false` | Independently opt in generated asset-viewer pages to search, llms.txt, or sitemap output; defaults to `false`, and omitted subkeys are off |
 | `bodyFootUtilArea` | `BodyFootUtilAreaConfig \| false` | Body footer utility area config |
-| `htmlPreview` | `HtmlPreviewConfig \| undefined` | HTML preview sandbox config |
+| `htmlPreview` | `HtmlPreviewConfig \| undefined` | Global preview `head`, `css`, `js` and optional `loading` mode |
 | `versions` | `VersionConfig[] \| false` | Multi-version config |
 | `docSources` | `DocSourceEntry[]` | Document sources baked into `/docs/<mount>/<section>/…` (default `[]`). Preset entry: `{ id, preset: "claude-code" \| "codex", root, scanRoot?, mount? }`. Custom entry: `{ id, title, mount?, mappings: [{ id, root, include, exclude?, to?, format: "markdown" \| "code" \| "skill", missing?: "error" \| "skip", assets?: { include, exclude? } }] }`. Private to the build: never serialized into route context or browser payloads. Development regeneration: `zudo-doc sources watch`. |
 | `defaultLocaleOnlyPrefixes` | `string[]` | URL prefixes that only render for the default locale |

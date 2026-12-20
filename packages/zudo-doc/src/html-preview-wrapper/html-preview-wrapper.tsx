@@ -5,7 +5,8 @@ import type { Child } from "@takazudo/zfb/zudo-react";
 // `@takazudo/zfb` is provided by the consumer at integration time;
 // types come from the package-level shim at `../_zfb-shim.d.ts`.
 
-import { HtmlPreview, type HtmlPreviewLabels } from "./html-preview.js";
+import type { HtmlPreviewLoading } from "../settings.js";
+import { HtmlPreviewContent, type HtmlPreviewLabels } from "./html-preview.js";
 
 /**
  * Global HTML preview configuration. Mirrors the `settings.htmlPreview`
@@ -13,6 +14,8 @@ import { HtmlPreview, type HtmlPreviewLabels } from "./html-preview.js";
  * object directly.
  */
 export interface HtmlPreviewGlobalConfig {
+  /** Default loading mode for this site. @default "eager" */
+  loading?: HtmlPreviewLoading;
   /** CSS appended to every preview iframe (e.g. global component library styles). */
   css?: string;
   /** HTML injected into the `<head>` of every preview iframe. */
@@ -23,19 +26,20 @@ export interface HtmlPreviewGlobalConfig {
 
 export interface HtmlPreviewWrapperProps {
   /**
-   * Controls when the preview subtree is rendered.
+   * Overrides `globalConfig.loading` (the site's `htmlPreview.loading`).
    *
-   * `"eager"` (and omission) preserves the server-rendered preview host and
+   * `"eager"` preserves the server-rendered preview host and
    * hydrates it when visible. `"visible"` emits only an inert height
    * reservation during SSR and renders the preview on the client through
-   * zfb's skip-SSR island path.
+   * zfb's skip-SSR island path. `"manual"` renders the controls and source
+   * disclosure immediately, but creates a fresh iframe only on Run.
    *
    * This is a component lifecycle policy and is not forwarded as the native
    * iframe `loading` attribute.
    *
    * @default "eager"
    */
-  loading?: "eager" | "visible";
+  loading?: HtmlPreviewLoading;
 
   /**
    * Site-wide HTML preview configuration (resolved from
@@ -135,11 +139,6 @@ export interface HtmlPreviewWrapperProps {
   showResources?: boolean;
 }
 
-type HtmlPreviewWrapperInnerProps = Omit<
-  HtmlPreviewWrapperProps,
-  "loading"
->;
-
 /**
  * Bare HTML preview body — the actual island **hydration target**.
  *
@@ -168,7 +167,7 @@ type HtmlPreviewWrapperInnerProps = Omit<
  * THIS bare component and the bundle hydrates it in-place.
  */
 export function HtmlPreviewWrapperInner(
-  props: HtmlPreviewWrapperInnerProps,
+  props: HtmlPreviewWrapperProps,
 ): Child {
   const {
     globalConfig, html, css, head, js, title, lang, height,
@@ -184,7 +183,8 @@ export function HtmlPreviewWrapperInner(
     [globalConfig?.js, js].filter(Boolean).join("\n") || undefined;
 
   return (
-    <HtmlPreview
+    <HtmlPreviewContent
+      manual={(props.loading ?? globalConfig?.loading) === "manual"}
       html={html}
       css={mergedCss}
       head={mergedHead}

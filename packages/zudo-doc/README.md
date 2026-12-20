@@ -84,11 +84,30 @@ provided by `@takazudo/zudo-doc`; no additional project dependency is needed.
 The resulting `nav-overflow-generated-script.ts` stays frozen for stable CSP
 hashes across consumer bundlers.
 
+## Run a preview on demand
+
+Use the built-in MDX component to let readers inspect source before starting a demo.
+
+```mdx
+<HtmlPreview
+  loading="manual"
+  title="Button example"
+  html="<button>Save</button>"
+  css="button { padding: 1rem; }"
+  height={200}
+  defaultOpen
+/>
+```
+
+Run creates a fresh frame. Stop removes it. Opening the source or changing the viewport never starts playback. To apply this behavior across a site, set `htmlPreview: { loading: "manual" }` in `zudoDoc()`. A component can override the default with `loading="eager"` or `loading="visible"`. Without a site default or prop, previews still load eagerly.
+
+The HTML, CSS and script strings travel in the page's island data. Manual loading delays execution and resource requests for the demo. It provides no additional isolation or content sanitization.
+
 ## ⚠️ HTML preview iframe sandbox — trust assumption
 
 `<HtmlPreview>` / `<HtmlPreviewWrapper>` render their preview inside an `<iframe srcdoc>` whose `sandbox` attribute **defaults** to:
 
-- `allow-scripts allow-same-origin` when the preview contains scripts (a `js` prop or a `<script>` in `head`), or
+- `allow-scripts allow-same-origin` when the preview contains scripts (a `js` prop, `externalScripts` or a `<script>` in `head`), or
 - `allow-same-origin` when it does not.
 
 **`allow-scripts` + `allow-same-origin` together effectively void the sandbox** — scripts running inside the preview share the parent page's origin and can reach the parent document. This default is intentional and safe for zudo-doc's own use case, where preview content is **author-trusted** MDX. The `allow-same-origin` token is what lets the component auto-measure the iframe body and sync its height.
@@ -103,7 +122,7 @@ If your project renders **semi-trusted or user-submitted** HTML in a preview, ov
 <HtmlPreviewWrapper html={untrustedHtml} sandbox="allow-scripts" height={400} />
 ```
 
-**Caveat:** removing `allow-same-origin` gives the iframe an opaque origin, which blocks the parent from reading `iframe.contentDocument`. That **disables auto-height** — always pair a stricter `sandbox` with a fixed `height`. Passing the empty string `""` is honored verbatim (only omitting the prop falls back to the computed default).
+**Caveat:** removing `allow-same-origin` gives the iframe an opaque origin, which blocks the parent from reading `iframe.contentDocument`. That **disables auto-height** — always pair a stricter `sandbox` with a fixed `height`. Passing the empty string `""` preserves a sandbox with zero tokens. Server-rendered frames use a space so HTML serialization keeps the attribute. Only omission falls back to the computed default.
 
 ## 6.0 migration and peers
 

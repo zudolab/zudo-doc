@@ -840,7 +840,7 @@ export function deriveMdxComponents(ctx: ChromeContext) {
     /**
      * Locale-bound HtmlPreview MDX binding. The route context owns the
      * requested-locale → configured-default → English fallback chain; this
-     * factory only maps the seven package translation keys to the public
+     * factory only maps the package translation keys to the public
      * HtmlPreviewLabels fields. Per-call labels are merged last with nullish
      * semantics so an omitted/undefined key keeps its locale-derived value.
      * The global iframe config remains package-owned and is merged by the
@@ -861,6 +861,9 @@ export function deriveMdxComponents(ctx: ChromeContext) {
     function HtmlPreviewBound(props: HtmlPreviewWrapperProps): JSX.Element {
       const definedProps = normalizeIslandData(props);
       const labels = definedProps.labels;
+      const globalConfig = normalizeIslandData(ctx.settings.htmlPreview ?? null);
+      const loading =
+        definedProps.loading ?? globalConfig?.loading ?? definedProps.globalConfig?.loading;
       // The document metadata language is independent from the route locale:
       // an author may opt into an arbitrary BCP-47 tag for the iframe document
       // while its controls remain localized to the surrounding route. Keep
@@ -872,8 +875,9 @@ export function deriveMdxComponents(ctx: ChromeContext) {
           ? lang
           : "en";
       return HtmlPreviewWrapper({
-        globalConfig: normalizeIslandData(ctx.settings.htmlPreview ?? null),
+        globalConfig,
         ...definedProps,
+        ...(loading ? { loading } : {}),
         lang: effectiveLang,
         labels: {
           mobile: labels?.mobile ?? localizedHtmlPreviewLabels.mobile,
@@ -884,6 +888,13 @@ export function deriveMdxComponents(ctx: ChromeContext) {
           showCode: labels?.showCode ?? localizedHtmlPreviewLabels.showCode,
           hideCode: labels?.hideCode ?? localizedHtmlPreviewLabels.hideCode,
           preview: labels?.preview ?? localizedHtmlPreviewLabels.preview,
+          ...(loading === "manual" ? {
+            run: labels?.run ?? ctx.t("htmlPreview.playback.run", lang),
+            stop: labels?.stop ?? ctx.t("htmlPreview.playback.stop", lang),
+            loading: labels?.loading ?? ctx.t("htmlPreview.playback.loading", lang),
+            ready: labels?.ready ?? ctx.t("htmlPreview.playback.ready", lang),
+            stopped: labels?.stopped ?? ctx.t("htmlPreview.playback.stopped", lang),
+          } : {}),
         },
       }) as JSX.Element;
     }

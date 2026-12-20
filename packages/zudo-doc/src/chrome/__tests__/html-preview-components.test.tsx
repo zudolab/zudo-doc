@@ -15,6 +15,7 @@ import { deriveMdxComponents } from "../derive.js";
 type HtmlPreviewProps = {
   html: string;
   defaultOpen?: boolean;
+  loading?: "eager" | "visible" | "manual";
   lang?: string;
   labels?: Partial<HtmlPreviewLabels>;
 };
@@ -193,6 +194,28 @@ describe("HtmlPreview MDX binding", () => {
     });
 
     expectSrcdocMetadata(html, "en", "Preview");
+  });
+
+  it("uses localized manual controls for the site default and respects per-use overrides", () => {
+    const ctx = makeFakeChromeContext({
+      settings: { htmlPreview: { loading: "manual" } },
+      overrides: { t: defaultTableT },
+    });
+    const props = { html: "<p>hello</p>" };
+    const manual = renderBoundPreview(ctx, "ja", props);
+    expect(manual).not.toContain("<iframe");
+    expect(manual).toContain(">実行</button>");
+    expect(manual).toContain("実行できます");
+    expect(manual).toContain("停止しました");
+    expect(manual).toContain("読み込み中…");
+    const custom = renderBoundPreview(ctx, "ja", { ...props, labels: { run: "開始" } });
+    expect(custom).toContain(">開始</button>");
+    expect(custom).toContain(">モバイル</button>");
+    const eager = renderBoundPreview(ctx, "ja", { ...props, loading: "eager" });
+    expectSrcdocMetadata(eager, "ja", "プレビュー");
+    expect(eager).not.toContain("data-zd-html-preview-playback");
+    const visible = renderBoundPreview(ctx, "ja", { ...props, loading: "visible" });
+    expect(visible).toContain("data-zfb-island-skip-ssr");
   });
 
   it("retains global iframe CSS/head/JS in the package binding", () => {
