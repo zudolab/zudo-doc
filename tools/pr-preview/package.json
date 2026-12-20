@@ -4,8 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "devDependencies": {
-    "cf": "1.0.0",
+    "cf": "1.2.0",
     "smol-toml": "1.9.1",
-    "wrangler": "4.172.1"
+    "wrangler": "4.176.0"
   }
 }

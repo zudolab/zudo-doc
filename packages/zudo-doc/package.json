@@ -857,7 +857,7 @@
     "picocolors": "^1.1.1",
     "pluralize": "^8.0.0",
     "smol-toml": "^1.9.1",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -876,7 +876,7 @@
     "happy-dom": "^21.0.4",
     "katex": "^0.19.1",
     "tsup": "^9.0.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "5.1.2",
     "zod": "^4.6.7"
   }
