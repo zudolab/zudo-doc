@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
 import type { Child } from "@takazudo/zfb/zudo-react";
 import {
-  PreviewBase,
+  PreviewContent,
   type HtmlPreviewLabels,
 } from "./preview-base.js";
 import { dedent } from "./dedent.js";
@@ -274,7 +274,13 @@ ${js ? `<script>${js}</script>` : ""}
  *
  * Pure setup for the preview island; iframe lifecycle belongs to PreviewBase.
  */
-export function HtmlPreview({
+export function HtmlPreview(props: HtmlPreviewProps): Child {
+  return HtmlPreviewContent(props);
+}
+
+/** Internal wrapper seam. Direct HtmlPreview callers retain eager rendering. */
+export function HtmlPreviewContent({
+  manual,
   html,
   css,
   head,
@@ -295,8 +301,8 @@ export function HtmlPreview({
   externalScripts,
   preflight,
   showResources,
-}: HtmlPreviewProps): Child {
-  const srcdoc = buildSrcdoc(
+}: HtmlPreviewProps & { manual?: boolean }): Child {
+  const createSrcdoc = () => buildSrcdoc(
     html,
     css,
     head,
@@ -351,16 +357,16 @@ export function HtmlPreview({
   })();
 
   return (
-    <PreviewBase
+    <PreviewContent
       title={title}
       height={height}
-      srcdoc={srcdoc}
+      srcdoc={manual ? createSrcdoc : createSrcdoc()}
       defaultOpen={defaultOpen}
       labels={labels}
       showSource={showSource}
       showViewportControls={showViewportControls}
       autoHeight={height == null && !fullHeight}
-      sandbox={sandboxAttributeValue}
+      sandbox={manual ? sandboxValue : sandboxAttributeValue}
       syncDelay={syncDelay}
       codeBlocks={codeBlocks}
     />
