@@ -6,9 +6,14 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.1.0] - 2026-12-20
+
 ### Other Changes
 
 - New standalone projects pin the ZFB family to 10.0.1 and exclude `@takazudo/*` from pnpm trust downgrade checks. This keeps both locally built Darwin packages in the lockfile. The existing `undici-types@6.21.0` exception and release-age setting are unchanged. Nested projects use their parent workspace policy.
+- New projects depend on `@takazudo/zudo-doc` `^19.1.0` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^19.1.0`.
 
 ## [19.0.1] - 2026-12-20
 
