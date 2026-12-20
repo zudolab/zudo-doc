@@ -1128,12 +1128,13 @@ body-foot ユーティリティエリア（doc-history / view-source）、また
 
 ### htmlPreview
 
-グローバルな HTML プレビューサンドボックス設定、または各 `<HtmlPreview>` iframe へのグローバル注入を無効化するなら `undefined`。
+[HtmlPreview](../components/html-preview.mdx) のサイト全体の既定値です。省略すると eager モードになり、共通リソースを挿入しません。
 
 型: `HtmlPreviewConfig | undefined` · デフォルト: `undefined`
 
 | プロパティ | 型 | 説明 |
 |----------|------|-------------|
+| `loading` | `"eager" \| "visible" \| "manual"` （任意） | `"manual"` で読者の**実行**操作を待ちます。個別の `loading` プロップが優先されます。 |
 | `head` | `string`（任意） | `<head>` に注入する生 HTML |
 | `css` | `string`（任意） | `<style>` ブロックとして注入する CSS |
 | `js` | `string`（任意） | `</body>` の前に注入する JS |

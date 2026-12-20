@@ -1031,3 +1031,153 @@ test.describe("HtmlPreview: lifecycle integration", () => {
     ).toEqual([]);
   });
 });
+
+test.describe("HtmlPreview: manual playback", () => {
+  const stylePath = "/html-preview-4971-style.css";
+
+  test("ships the controls and reserved height without a live demo", () => {
+    const html = readDistFile(DIST_PAGE);
+    for (const [heading, title, height] of [
+      ["Manual fixed preview", "Measure a recipe", 260],
+      ["Manual auto preview", "Reflow", 200],
+    ] as const) {
+      const section = htmlSection(html, heading);
+      expectHtmlAttr(section, "data-zfb-island", "HtmlPreviewWrapperInner");
+      expectHtmlAttr(section, "data-zd-html-preview-state", "idle");
+      expect(section).toContain("data-zd-html-preview-playback");
+      expect(section).toContain(title);
+      expect(section).toMatch(new RegExp(`height:\\s*${height}px`));
+      expect(section).not.toMatch(/<(?:iframe|style|link|script)\b|\bsrcdoc=/i);
+    }
+  });
+
+  test("only Run requests the demo, Stop destroys it and restarting resets its content", async ({
+    page,
+    assertNoConsoleErrors,
+  }) => {
+    const requests: string[] = [];
+    // Hold the fixture stylesheet to observe loading without a timer.
+    const stylesheet = Promise.withResolvers<void>();
+    await page.route(`**${stylePath}`, async (route) => {
+      requests.push(route.request().resourceType());
+      await stylesheet.promise;
+      await route.continue();
+    });
+    await page.goto(PAGE, { waitUntil: "domcontentloaded" });
+    const preview = previewAfterHeading(page, "Manual fixed preview");
+    const shell = preview.locator("[data-zd-html-preview-state]");
+    const playback = preview.locator("[data-zd-html-preview-playback]");
+    const frame = preview.locator("iframe");
+    const source = preview.locator("button[aria-expanded]");
+    const mobile = preview.getByRole("button", { name: "Mobile" });
+
+    try {
+      await preview.scrollIntoViewIfNeeded();
+      await expect(preview).toHaveAttribute("data-zfb-island-mounted", "");
+      await expect(preview.locator(HTML_PREVIEW_ISLAND)).toHaveCount(0);
+      await expect(playback).toHaveAccessibleName("Run");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await source.click();
+      await expect(source).toHaveAttribute("aria-expanded", "true");
+      await expect(preview.locator("pre.hi-root").first()).toContainText(stylePath);
+      await expect(preview.locator("link, script, style, #cups")).toHaveCount(0);
+      await mobile.click();
+      await expect(mobile).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Shift+Tab");
+      await expect(playback).toBeFocused();
+      await expect(shell).toHaveAttribute("data-zd-html-preview-state", "idle");
+      await expect(frame).toHaveCount(0);
+      expect(requests).toEqual([]);
+
+      await page.keyboard.press("Enter");
+      await expect.poll(() => requests.length).toBe(1);
+      await expect(shell).toHaveAttribute("data-zd-html-preview-state", "loading");
+      await expect(shell).toContainText("Loading…");
+      await expect(playback).toHaveAccessibleName("Stop");
+      await expect(frame).toHaveCount(1);
+    } finally {
+      stylesheet.resolve();
+    }
+
+    await expect(shell).toHaveAttribute("data-zd-html-preview-state", "running");
+    await expect(playback).toBeFocused();
+    await expect(frame).toHaveAttribute("sandbox", /^\s*$/);
+    await expect(frame).toHaveAttribute("title", "Measure a recipe");
+    await expect(frame).toHaveCSS("height", "260px");
+    await expect(frame).toHaveCSS("width", "320px");
+    await expect(frame).toHaveAttribute("srcdoc", /html,body\{height:100%\}/);
+    const cups = preview.frameLocator("iframe").locator("#cups");
+    await expect(cups).toHaveCSS("font-weight", "700");
+    await expect(preview.frameLocator("iframe").locator("label")).toHaveCSS(
+      "border-top-width", "3px",
+    );
+    await cups.fill("5");
+    await expect(cups).toHaveValue("5");
+    const first = await frame.elementHandle();
+    if (!first) throw new Error("The running preview lost its frame");
+    await playback.click();
+    await expect(shell).toHaveAttribute("data-zd-html-preview-state", "stopped");
+    await expect(frame).toHaveCount(0);
+    await expect(playback).toHaveAccessibleName("Run");
+    await expect(playback).toBeFocused();
+    await expect(source).toHaveAttribute("aria-expanded", "true");
+    await expect(mobile).toHaveAttribute("aria-pressed", "true");
+    expect(requests).toEqual(["stylesheet"]);
+
+    await page.keyboard.press("Space");
+    await expect(shell).toHaveAttribute("data-zd-html-preview-state", "running");
+    await expect(frame).toHaveCount(1);
+    expect(await first.evaluate((element) => element.isConnected)).toBe(false);
+    await expect(cups).toHaveValue("2");
+    await expect(frame).toHaveCSS("width", "320px");
+    expect(requests).toEqual(["stylesheet", "stylesheet"]);
+    await page.keyboard.press("Enter");
+    await expect(frame).toHaveCount(0);
+    await expect(playback).toBeFocused();
+    assertNoConsoleErrors();
+  });
+
+  test("instances resize and stop independently, and a return visit starts idle", async ({
+    page,
+    assertNoConsoleErrors,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(PAGE);
+    const fixed = previewAfterHeading(page, "Manual fixed preview");
+    const auto = previewAfterHeading(page, "Manual auto preview");
+    for (const island of [fixed, auto]) {
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).toHaveAttribute("data-zfb-island-mounted", "");
+    }
+    await auto.getByRole("button", { name: "Run" }).click();
+    await expect.poll(() => iframeHeight(auto)).toBeGreaterThan(300);
+    await expect(fixed.locator("iframe")).toHaveCount(0);
+    await fixed.getByRole("button", { name: "Run" }).click();
+    await expect(fixed.frameLocator("iframe").locator("#cups")).toHaveValue("2");
+    await auto.getByRole("button", { name: "Mobile" }).click();
+    await expect.poll(() => iframeHeight(auto)).toBeGreaterThan(520);
+    await expect(fixed.locator("iframe")).toHaveCSS("height", "260px");
+    await fixed.getByRole("button", { name: "Stop" }).click();
+    await expect(fixed.locator("iframe")).toHaveCount(0);
+    await auto.getByRole("button", { name: "Tablet" }).click();
+    await expect.poll(() => iframeHeight(auto)).toBeLessThan(400);
+    await expect(auto.locator("iframe")).toHaveCount(1);
+    const activeFrame = await auto.locator("iframe").elementHandle();
+    if (!activeFrame) throw new Error("Expected a running preview before navigation");
+
+    expect(await spaClick(page, "/docs/guides/page-1")).toBe(true);
+    await expect(page.locator(HTML_PREVIEW_ISLAND)).toHaveCount(0);
+    expect(await activeFrame.evaluate((element) => element.isConnected)).toBe(false);
+    expect(await spaClick(page, PAGE)).toBe(true);
+    for (const island of [fixed, auto]) {
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).toHaveAttribute("data-zfb-island-mounted", "");
+      await expect(island.locator('[data-zd-html-preview-state="idle"]')).toHaveCount(1);
+      await expect(island.locator("iframe")).toHaveCount(0);
+      await expect(island.getByRole("button", { name: "Full" })).toHaveAttribute(
+        "aria-pressed", "true",
+      );
+    }
+    assertNoConsoleErrors();
+  });
+});
