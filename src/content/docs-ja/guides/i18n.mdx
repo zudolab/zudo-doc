@@ -117,7 +117,7 @@ requested locale → default locale → package English → raw UI-string key
 
 ### HtmlPreviewコントロール
 
-ルートにバインドされた MDX の`HtmlPreview`バインディングは、アクティブなページのロケールを次の7つの`htmlPreview.*`キーに対応付けます。
+MDX の `HtmlPreview` ラッパーは、操作ラベルと実行状態の表示にページのロケールを使います。
 
 | 翻訳キー | 用途 |
 |----------|------|
@@ -127,6 +127,11 @@ requested locale → default locale → package English → raw UI-string key
 | `htmlPreview.viewport.label` | ビューポートプリセットグループの`aria-label` |
 | `htmlPreview.source.show` | 折りたたまれたソース切り替えのラベル |
 | `htmlPreview.source.hide` | 展開されたソース切り替えのラベル |
+| `htmlPreview.playback.run` | 実行ボタン |
+| `htmlPreview.playback.stop` | 停止ボタン |
+| `htmlPreview.playback.ready` | 実行できます |
+| `htmlPreview.playback.loading` | 読み込み中… |
+| `htmlPreview.playback.stopped` | 停止しました |
 | `htmlPreview.iframe.title` | `title`を省略したときのiframeタイトル |
 
 各キーは同じ検索順に従います。要求されたロケール → 設定済みの`defaultLocale` → パッケージの英語テーブル → 生のキーです。プロジェクトは翻訳するラベルだけを指定できます。ロケールごとの上書きは`translations`で設定します。
@@ -142,6 +147,11 @@ export default defineConfig(
         "htmlPreview.viewport.label": "Taille de la fenêtre",
         "htmlPreview.source.show": "Afficher le code",
         "htmlPreview.source.hide": "Masquer le code",
+        "htmlPreview.playback.run": "Exécuter",
+        "htmlPreview.playback.stop": "Arrêter",
+        "htmlPreview.playback.ready": "Prêt à démarrer",
+        "htmlPreview.playback.loading": "Chargement…",
+        "htmlPreview.playback.stopped": "Arrêté",
         "htmlPreview.iframe.title": "Aperçu",
       },
     },
@@ -151,7 +161,7 @@ export default defineConfig(
 
 呼び出し単位の`labels`プロップはロケールのデフォルトの後にキー単位でマージされます。指定したキーはロケール値を上書きし、省略したキーや`undefined`を設定したキーはロケール値を維持します。ルートにバインドされていないコンポーネントを直接インポートする場合は要求ロケールがないため、`labels`を渡さない限り組み込みの英語ラベルが使われます。技術的なコードパネル見出し`HTML`、`CSS`、`Head`、`JS`は固定されており、この翻訳APIの対象には意図的に含まれません。
 
-表示専用のフラグは翻訳とは独立しており、`showSource`と`showViewportControls`はどちらもデフォルトが`true`です。`showSource={false}`を設定すると、iframeを残したままソース切り替え、コードパネル、ハイライト用マークアップを構造的に削除します。その場合`defaultOpen`は効果がありません。`showViewportControls={false}`を設定するとプリセットグループを削除しますが、Full幅のコンテナとドラッグリサイズ操作は残ります。2つのフラグは同時に`false`にでき、iframeは残ります。ビューポートコントロールが表示されているか空でない`title`が指定されている場合はタイトルバーが表示されます。両方のコントロールを隠してタイトルも指定しなければ、空のバーは省略されます。
+`showSource` と `showViewportControls` の既定値はどちらも `true` です。コードを隠すと `defaultOpen` も無効になります。プリセットを隠しても全幅のコンテナと横幅を調節するハンドルは残ります。手動実行では両方を `false` にしても、ロケールに応じた実行ボタンが表示されます。
 
 ドキュメントソースのセクションとインデックスのラベルは`docSources.*`名前空間を、アセット一覧とビューアーのクロームは`asset.*`名前空間を使用します。どちらも`ZudoDocConfig.translations`で上書きできます。
 

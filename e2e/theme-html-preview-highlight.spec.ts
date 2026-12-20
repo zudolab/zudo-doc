@@ -241,6 +241,8 @@ test.describe("HtmlPreview semantic syntax tokens", () => {
         await expect(previewIsland).toHaveCount(1, {
           timeout: NETWORK_ASSERTION_TIMEOUT_MS,
         });
+        // The second example inherits the manual site default.
+        await expect(page.locator(ISLAND_SELECTOR).filter({ hasText: "Manual source colors" }).locator("iframe")).toHaveCount(0);
         return previewIsland;
       },
       { timeout: LOAD_STAGE_TIMEOUT_MS },

@@ -92,6 +92,32 @@ document.getElementById('dynamic-shrink-3852').addEventListener('click', () => {
   html={`<div id="opaque-content-3852" style="height: 700px">opaque fixed content</div>`}
  />
 
+## Manual fixed preview
+
+<HtmlPreview
+  title="Measure a recipe"
+  loading="manual"
+  height={260}
+  fullHeight
+  sandbox=""
+  html={`<label class="global-test">Cups <input id="cups" value="2"></label>`}
+  css={`label { display: block; }`}
+  externalStyles={["/html-preview-4971-style.css"]}
+  showResources
+/>
+
+## Manual auto preview
+
+<HtmlPreview
+  title="Reflow"
+  loading="manual"
+  html={`<div id="manual-reflow">Resize this example</div>`}
+  css={`#manual-reflow { height: 300px; }
+@media (max-width: 400px) {
+  #manual-reflow { height: 520px; }
+}`}
+/>
+
 <div
   id="html-preview-visible-spacer-3852"
   style="height: 1800px"

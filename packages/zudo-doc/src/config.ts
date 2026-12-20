@@ -635,7 +635,8 @@ export interface ZudoDocConfig {
    */
   bodyFootUtilArea?: BodyFootUtilAreaConfig | false;
   /**
-   * Global HTML-preview sandbox config, or `undefined` to disable.
+   * Site-wide HTML preview defaults. Set `loading: "manual"` to wait for
+   * Run unless a preview overrides the loading mode. Defaults to eager.
    * @default undefined
    */
   htmlPreview?: HtmlPreviewConfig | undefined;

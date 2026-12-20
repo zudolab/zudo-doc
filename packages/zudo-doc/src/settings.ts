@@ -187,7 +187,11 @@ export interface FooterConfig {
   taglist?: FooterTaglistConfig;
 }
 
+export type HtmlPreviewLoading = "eager" | "visible" | "manual";
+
 export interface HtmlPreviewConfig {
+  /** Default for previews without an explicit loading prop. @default "eager" */
+  loading?: HtmlPreviewLoading;
   /** Raw HTML injected into <head> (links, meta, fonts) */
   head?: string;
   /** CSS injected as <style> after preflight */

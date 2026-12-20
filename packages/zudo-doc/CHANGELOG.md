@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Features
+
+- Set `loading="manual"` on `HtmlPreview` or set `htmlPreview.loading` to `"manual"` site-wide to let readers inspect source before choosing **Run**. **Stop** removes the iframe. Running again starts fresh. Explicit per-preview settings win, and eager loading remains the default ([#4971](https://github.com/zudolab/zudo-doc/issues/4971)).
 
 ## [19.0.1] - 2026-12-20
 

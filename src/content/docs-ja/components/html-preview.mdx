@@ -8,7 +8,7 @@ sidebar_position: 9.5
 
 ## ローカライズされたコントロール
 
-ルートにバインドされた MDX のバインディングでコンポーネントを描画すると、アクティブなページのロケールから次の7つのプレビュー用クローム文字列が提供されます。
+アクティブなページのロケールに応じて、次の操作ラベルと状態メッセージが表示されます。
 
 | 翻訳キー | UIでの用途 |
 |----------|------------|
@@ -18,6 +18,11 @@ sidebar_position: 9.5
 | `htmlPreview.viewport.label` | ビューポートプリセットグループの`aria-label` |
 | `htmlPreview.source.show` | 折りたたまれたソース切り替えのラベル |
 | `htmlPreview.source.hide` | 展開されたソース切り替えのラベル |
+| `htmlPreview.playback.run` | 実行ボタン |
+| `htmlPreview.playback.stop` | 停止ボタン |
+| `htmlPreview.playback.ready` | 実行できます |
+| `htmlPreview.playback.loading` | 読み込み中… |
+| `htmlPreview.playback.stopped` | 停止しました |
 | `htmlPreview.iframe.title` | 表示用の`title`が省略されたときの外側のiframeタイトル。また、作成者の`<title>`も空白でない`title`も指定されていないときの生成ドキュメントタイトルのフォールバック |
 
 値の検索順は、要求されたロケール → 設定済みのデフォルトロケール → パッケージの英語テーブル → 生のキーです。
@@ -36,7 +41,7 @@ sidebar_position: 9.5
 />
 ````
 
-ルートにバインドされていないコンポーネントを直接インポートする場合、`labels`を省略したキーには組み込みの英語デフォルトが使われます。その利用箇所を別の言語にするには、同じ部分オブジェクト（または7つすべてのキー）を渡してください。
+ルートにバインドされた MDX ラッパーを使わない場合、省略したラベルには組み込みの英語が使われます。
 
 ## プレビュードキュメントのメタデータ
 
@@ -58,7 +63,7 @@ sidebar_position: 9.5
 
 空の、または空白文字だけの`title`と`labels.preview`は、次の候補へフォールスルーします。公開 API には独立した`documentTitle`プロップは意図的にありません。作成者がドキュメントの`<title>`を管理する必要がある場合は`head`を使ってください。コンポーネントが生成するメタデータだけがコンテキストに応じてエスケープされます（`lang`は HTML 属性として、生成タイトルは HTML テキストとして扱われます）。自由形式の`head`は信頼された呼び出し元のコンテンツとして、指定どおりのバイト列で保持されます。
 
-完全な eager プレビューと、`loading="visible"`の可視性ゲートが開いた後にマウントされるプレビューでは、同じメタデータの優先順位とエスケープが適用されます。visible モードのサーバー予約領域には、マウントされるまでプレビュードキュメントは含まれません。
+どの読み込みモードでも、プレビュードキュメントを作成するときに同じメタデータ規則が適用されます。
 
 ```mdx
 <HtmlPreview
@@ -72,15 +77,63 @@ sidebar_position: 9.5
 
 ## 遅延読み込み
 
-ルートにバインドされた MDX の `<HtmlPreview>` ラッパーは、`loading="eager"` または `loading="visible"` を受け付けます。デフォルトは `"eager"` で、省略した場合は `"eager"` を渡した場合と同じです。これはラッパーのライフサイクルポリシーであり、iframe のネイティブな `loading` 属性ではありません。また、iframe に転送されません。低レベルの `HtmlPreview` を直接インポートした場合、このプロップは使えません。
+MDX ラッパーは、プレビューごとの `loading`、サイト設定の `htmlPreview.loading` の順に値を参照します。どちらも省略すると `"eager"` になります。ラッパーはこの設定を iframe の属性として転送しません。低レベルの `HtmlPreview` には `loading` プロップがありません。
 
 デフォルトの `"eager"` モードでは、iframe、`srcdoc`、任意のクロームを含むプレビューのサブツリー全体をサーバーが描画します。クライアント側のハイドレーションには、引き続き zfb の通常の可視時アイランドタイミングが使われます。
 
 `"visible"` では、サーバー出力は不活性で `aria-hidden` な高さ予約（明示した正の `height`、または 200px のフォールバック）だけになります。プレビューの iframe や `srcdoc` は含まれず、プレビューのコントロール、インラインスクリプト、外部リソース用タグも、プレビューがマウントされる前に実行・読み込みされることはありません。予約領域がビューポートと交差すると、ラッパーは完全なプレビューを一度だけマウントし、通常の動作を開始します。
 
-zfb 2.14.2 は、可視マーカーの値に関係なく skip-SSR の render ターゲットを直ちにマウントします。この遅延を維持するため、ラッパーの内部ターゲットは予約領域に対して一度だけの `IntersectionObserver` ゲートを適用し、最初に交差したエントリの後で切断します。`IntersectionObserver` が利用できない場合はフェイルオープンし、プレビューを直ちにマウントします。
+ラッパーは zfb の `when="visible"` を使います。一度マウントすると、スクロールで表示領域から外れてもプレビューは動き続けます。
 
-どちらのモードでも、プレビューが描画された後は既存のルートローカライズ済みラベルと任意の `showSource` / `showViewportControls` クロームが維持されます。
+### 読者がデモの開始を選べるようにする
+
+読者が先にコードを確認できるようにするには `loading="manual"` を指定します。サーバーはタイトルと**実行**ボタン、設定に応じてビューポートやコードの操作ボタンを描画します。プレビューの高さは `height` で指定したピクセル数、省略時は 200px です。スクロールやサイズ変更、コードの表示ではデモは始まりません。コードのハイライト機能は独立して読み込まれます。
+
+**実行**を選ぶか、ボタンにフォーカスして Enter キーかスペースキーを押すと、ブラウザーが iframe を作成し、デモの CSS を適用してリソースを読み込みます。**停止**を選ぶと iframe が削除され、**実行**にフォーカスが戻ります。デモは個別に操作できます。再実行すると選択中のビューポートで新しいドキュメントが開き、コードの開閉状態は変わりません。ページを離れるとデモは終了します。
+
+**実行**を選んで **Ingredients** を開き、**停止**してからもう一度**実行**してみましょう。材料の一覧は毎回閉じた状態から始まります。`defaultOpen` が指定するのはコードの初期表示だけなので、コードは開いたままです。
+
+<HtmlPreview
+  title="Recipe notes"
+  loading="manual"
+  height={160}
+  sandbox=""
+  defaultOpen
+  html={`<details>
+  <summary>Ingredients</summary>
+  <p>Flour, water, salt</p>
+</details>`}
+  css={`details { padding: 1rem; }
+summary { font-weight: bold; cursor: pointer; }`}
+/>
+
+````mdx
+<HtmlPreview
+  title="Recipe notes"
+  loading="manual"
+  height={160}
+  sandbox=""
+  defaultOpen
+  html={`<details>
+  <summary>Ingredients</summary>
+  <p>Flour, water, salt</p>
+</details>`}
+  css={`details { padding: 1rem; }
+summary { font-weight: bold; cursor: pointer; }`}
+/>
+````
+
+この例では `sandbox=""` と固定の高さを併用しています。手動実行で変わるのは開始のタイミングだけです。権限を追加したり、HTML や JavaScript を無害化したりする機能はありません。単独のサイトでは信頼できる MDX を使ってください。静的な HTML と CSS だけを許可する環境では、引き続きその制限を適用してください。
+
+サイト全体で手動実行を既定にするには、`zfb.config.ts` で次のように設定します。個別に `loading="visible"` や `loading="eager"` を指定した場合は、そちらが優先されます。
+
+```ts title="zfb.config.ts"
+export default defineConfig(
+  zudoDoc({
+    htmlPreview: { loading: "manual" },
+  }),
+);
+```
 
 ## 基本的な使い方
 
@@ -197,11 +250,11 @@ zfb 2.14.2 は、可視マーカーの値に関係なく skip-SSR の render タ
 
 ## 任意のコントロール領域
 
-2つの任意のコントロール領域はデフォルトで表示されます。`showSource={false}`を設定すると、ソース切り替え、コードパネル、ハイライト用マークアップが構造的に省略されます。プレビューの iframe は残ります。`defaultOpen`はコードパネルの状態を初期化するだけなので、ソース領域を隠した場合は効果がありません。
+`showSource={false}` を指定するとコードの切り替えボタン、パネル、ハイライトが省略され、`defaultOpen` は効果がなくなります。
 
 `showViewportControls={false}`を設定すると、Mobile / Tablet / Full のプリセットグループとボタンが構造的に省略されます。プレビューはFull幅（`100%`）のコンテナと水平方向のドラッグリサイズ操作を保持します。プリセットを隠してもリサイズは無効になりません。
 
-2つのフラグは同時に`false`にできます。iframeは引き続き描画されます。タイトルバーはビューポートコントロールが表示されているか、空でない`title`が指定されている場合に描画されます。したがって、プリセットを隠してもタイトルを指定すればタイトルだけのバーが残り、プリセットと`title`の両方を省略すれば空のバーは削除されます。
+両方の操作領域を同時に隠せます。手動実行ではタイトルと実行ボタンが残り、`title` を省略するとロケールに応じた既定のタイトルが表示されます。ほかのモードではタイトルとプリセットが両方ともない場合にバーを省略します。
 
 ## 固定高さ
 
@@ -353,7 +406,7 @@ export default defineConfig(
 `externalStyles`/`externalScripts` は、**プレビューの iframe が描画されるときに**ブラウザが行うネットワークリクエストであり、ビルド時にバンドルされるアセットではありません。リソースの読み込み中はプレビューが一瞬スタイル未適用または一部適用の状態で表示されることがあり、そのURLでリソースが利用可能であり続けることに依存します。
 :::
 
-`loading="visible"` では可視性ゲートが開くまで iframe が描画されないため、外部リソースへのリクエストとインラインの `head` / `js` の処理は、プレビューがマウントされるまで待機します。`loading="eager"` では完全なサーバー描画プレビューの動作が維持されます。
+外部リソースを読み込むのはブラウザーが iframe を作成するときです。`"visible"` では表示領域に入ったとき、`"manual"` では `defaultOpen` や `showResources` の有無にかかわらず**実行**を選んだときだけ読み込みます。
 
 `@tailwindcss/browser` は独自のリセットを持つため `preflight={false}` を指定する、Tailwind CDN の1行デモ:
 
@@ -423,7 +476,7 @@ export default defineConfig(
 | プロップ | 型 | デフォルト | 説明 |
 |------|------|---------|-------------|
 | `html` | string | （必須） | プレビュー iframe 内に描画する HTML コンテンツ |
-| `loading` | `"eager" \| "visible"` | `"eager"` | ラッパーのライフサイクルポリシー。`"visible"` はビューポートとの交差までプレビューのサブツリーを遅延する。ネイティブ iframe の `loading` 属性としては転送されない |
+| `loading` | `"eager" \| "visible" \| "manual"` | `htmlPreview.loading` または `"eager"` | 初期描画時、表示領域に入ったとき、または**実行**を選んだときに iframe を作成 |
 | `css` | string | `undefined` | プレビュー iframe 内に適用する CSS スタイル |
 | `head` | string | `undefined` | `<head>` に挿入する信頼された生の HTML（リンク、メタ、フォント）。作成者の開き`<title>`は呼び出し元が管理し、生成メタデータより優先される |
 | `js` | string | `undefined` | プレビュー iframe 内で実行する JavaScript |
@@ -431,8 +484,8 @@ export default defineConfig(
 | `lang` | string | ルートロケール（直接利用では`en`） | 生成されるプレビュードキュメントの`<html lang>`に使う言語タグ。バインドされた利用では空白でない明示的な`lang` → アクティブなルートロケール → `en`、直接利用では空白でない明示的な`lang` → `en`の順で解決され、空白値はフォールスルーする |
 | `height` | number | auto | iframe の固定高さ（ピクセル）。省略時はコンテンツに合わせて自動調整 |
 | `defaultOpen` | boolean | `false` | ソースコードパネルをデフォルトで展開表示する |
-| `labels` | `Partial<HtmlPreviewLabels>` | `undefined` | ビューポート、ソース、iframeコントロールの呼び出し単位のラベル。未指定キーはルートロケールのラベル（直接利用では英語デフォルト）を維持し、優先度の高いタイトル候補がない場合は`preview`が生成される iframe ドキュメントタイトルにも使われる |
-| `showSource` | boolean | `true` | ソース切り替えとコードパネルを描画する。`false`では構造的に削除するがiframeは残り、その場合`defaultOpen`は効果がない |
+| `labels` | `Partial<HtmlPreviewLabels>` | `undefined` | 実行、ビューポート、ソース、iframe の呼び出し単位のラベル。未指定キーはルートロケールのラベル（直接利用では英語デフォルト）を維持し、優先度の高いタイトル候補がない場合は`preview`が生成される iframe ドキュメントタイトルにも使われる |
+| `showSource` | boolean | `true` | ソース切り替えとコードパネルを描画する。`false`では両方を非表示にし、`defaultOpen`は無効になる。iframeの作成時期は`loading`で決まる |
 | `showViewportControls` | boolean | `true` | Mobile / Tablet / Fullのプリセットコントロールを描画する。`false`でもFull幅とドラッグリサイズ操作は残る |
 | `fullHeight` | boolean | `false` | プレビュードキュメントの `html`/`body` を高さ100%まで広げる。高さ自動調整と干渉するため、必ず明示的な `height` と併用する |
 | `sandbox` | string | auto | iframe の `sandbox` 属性。省略時は計算済みのデフォルト（スクリプトありなら `allow-scripts allow-same-origin`、なしなら `allow-same-origin`）。信頼できないコンテンツにはより厳しい値を指定 — ただし `allow-same-origin` を外すと高さ自動調整が無効になるため `height` も併せて指定する |
@@ -461,9 +514,9 @@ export default defineConfig(
 
 - プレビューは CSS リセット（Tailwind v4 preflight を同梱したコピー。zudo-doc 自体は Tailwind に依存しません）を含む分離された `<iframe>` 内で描画されるため、スタイルが外部に漏れることはありません。
 - `loading="visible"` はラッパーの一度だけの可視性ゲートが開くまで不活性な高さ予約を保持します。ネイティブ iframe の遅延読み込み属性は追加しません。
-- ルートにバインドされた MDX プレビューは7つの`htmlPreview.*`コントロールラベルにアクティブなロケールを使います。ルートにバインドされていないコンポーネントを直接使う場合は、`labels`を渡さない限り英語がデフォルトです。
-- `showSource={false}`はiframeを削除せず、ソース切り替えとハイライト用サブツリーを構造的に削除します。隠されたソース領域を`defaultOpen`で再び開くことはできません。
-- `showViewportControls={false}`はプリセットボタンを削除しますが、Full幅のコンテナと水平方向のドラッグリサイズ操作は残ります。2つのフラグを同時に`false`にできます。空でない`title`を指定すればタイトルだけのバーが残り、空のバーは省略されます。
+- MDX のルートでは操作ラベルと状態メッセージにページのロケールを使います。コンポーネントを直接使う場合は `labels` を省略すると英語になります。
+- `showSource={false}`はソース切り替えとハイライト用サブツリーを削除します。iframeの作成時期は読み込みモードで決まります。隠されたソース領域を`defaultOpen`で再び開くことはできません。
+- `showViewportControls={false}` でも全幅のコンテナと横幅を調節するハンドルが残ります。コードも隠した場合でも、手動実行の操作は可能です。
 - プレビューはデフォルトで `sandbox="allow-same-origin"`（`js` プロップまたは `<script>` がある場合は `sandbox="allow-scripts allow-same-origin"`）を使用し、`contentDocument` 経由で iframe の高さを自動同期します。`srcdoc` の内容は作成者が管理する MDX です。信頼できないコンテンツには `sandbox` プロップで上書きしてください — 上記の[セキュリティと `sandbox` プロップ](#セキュリティと-sandbox-プロップ)を参照。
 - `height` を省略し `fullHeight` が `false` の場合は、同一オリジンの高さ自動調整が有効になり、後から変わる body のジオメトリとビューポートのリフローが監視されます。固定の `height` は正確な値で、オブザーバーを使いません。不透明なサンドボックスでは `postMessage` によるリサイズを使わないため、固定の高さが必要です。
 - `htmlPreview` 設定フィールドのグローバルリソースは、コンポーネント単位のプロップの前に挿入されます。

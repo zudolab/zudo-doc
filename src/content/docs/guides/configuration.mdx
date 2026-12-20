@@ -1132,12 +1132,13 @@ Type: `BodyFootUtilAreaConfig | false` · Default: `false`
 
 ### htmlPreview
 
-Global HTML-preview sandbox config, or `undefined` to disable global injection into every `<HtmlPreview>` iframe.
+Site defaults for [HtmlPreview](../components/html-preview.mdx). Omit this setting to keep eager loading and skip global resource injection.
 
 Type: `HtmlPreviewConfig | undefined` · Default: `undefined`
 
 | Property | Type | Description |
 |----------|------|-------------|
+| `loading` | `"eager" \| "visible" \| "manual"` (optional) | Set `"manual"` to wait for **Run**. A preview’s explicit `loading` prop wins. |
 | `head` | `string` (optional) | Raw HTML injected into `<head>` |
 | `css` | `string` (optional) | CSS injected as a `<style>` block |
 | `js` | `string` (optional) | JS injected before `</body>` |

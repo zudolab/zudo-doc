@@ -120,6 +120,70 @@ describe("HtmlPreviewWrapper loading contract", () => {
     expect(serialized).not.toHaveProperty("__zudoDocVisibleMount");
   });
 
+  it("manual SSR keeps one island, the controls and escaped source only", () => {
+    const props = {
+      ...COMPLETE_PROPS,
+      html: '<img src="/demo.svg" alt="Sample">',
+      loading: "manual",
+      showSource: true,
+      showViewportControls: true,
+    } satisfies HtmlPreviewWrapperProps;
+    const html = renderWrapperSsr(<HtmlPreviewWrapper {...props} />);
+    const host = parseHtml(html);
+    const marker = host.querySelector('[data-zfb-island="HtmlPreviewWrapperInner"]')!;
+
+    expect(host.querySelectorAll("[data-zfb-island]")).toHaveLength(1);
+    expect(marker.getAttribute("data-when")).toBe("visible");
+    expect(host.querySelector("iframe, [srcdoc], script, link, img, style, meta")).toBeNull();
+    expect(host.querySelector("[data-zd-html-preview-playback]")?.textContent).toBe("Run");
+    expect(host.querySelector("[aria-expanded=true]")?.textContent).toContain("Hide code");
+    expect(host.querySelector("pre code")?.textContent).toContain(props.html);
+    expect(host.textContent).toContain(props.title);
+    expect(host.textContent).toContain("Ready to run");
+    expect(host.textContent).toContain("Narrow");
+    expect(host.querySelector<HTMLElement>('[role="status"]')?.parentElement?.style.height).toBe("320px");
+    expect(readSerializedProps(html)).toEqual(props);
+  });
+
+  it.each([
+    ["manual", undefined, "manual"],
+    ["manual", "eager", "eager"],
+    ["manual", "visible", "visible"],
+    ["visible", undefined, "visible"],
+    ["visible", "manual", "manual"],
+    ["eager", "manual", "manual"],
+  ] as const)("resolves %s site default with %s override to %s", (site, loading, expected) => {
+    const props = {
+      html: "<p>demo</p>",
+      globalConfig: { loading: site },
+      ...(loading ? { loading } : {}),
+    };
+    const host = parseHtml(renderWrapperSsr(<HtmlPreviewWrapper {...props} />));
+    expect(!!host.querySelector("iframe")).toBe(expected === "eager");
+    expect(!!host.querySelector("[data-zfb-island-skip-ssr]")).toBe(expected === "visible");
+    expect(!!host.querySelector("[data-zd-html-preview-playback]")).toBe(expected === "manual");
+    const inner = parseHtml(renderSsr(<HtmlPreviewWrapperInner {...props} />));
+    expect(inner.querySelector("[data-zfb-island]")).toBeNull();
+    expect(!!inner.querySelector("iframe")).toBe(expected !== "manual");
+  });
+
+  it.each([undefined, 0, -20])("reserves 200px in a minimal manual shell at height %s", (height) => {
+    const host = parseHtml(renderSsr(
+      <HtmlPreviewWrapperInner
+        loading="manual"
+        html="<p>demo</p>"
+        height={height}
+        showSource={false}
+        defaultOpen
+        showViewportControls={false}
+      />,
+    ));
+    expect(host.querySelector("iframe, pre, [aria-expanded], [role=group]")).toBeNull();
+    expect(host.querySelector("button")?.textContent).toBe("Run");
+    expect(host.textContent).toContain("Preview");
+    expect(host.querySelector<HTMLElement>('[role="status"]')?.parentElement?.style.height).toBe("200px");
+  });
+
   it("uses the explicit height for an inert, non-interactive reservation", () => {
     const html = renderWrapperSsr(
       <HtmlPreviewWrapper

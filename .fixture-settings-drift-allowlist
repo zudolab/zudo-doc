@@ -167,10 +167,9 @@ versioning:bodyFootUtilArea
 hostpanel:bodyFootUtilArea
 
 # ── htmlPreview ───────────────────────────────────────────────────────────────
-# reason: HTML preview component is only tested in the smoke fixture
+# reason: HTML preview site settings are covered by the smoke and theme fixtures
 sidebar:htmlPreview
 i18n:htmlPreview
-theme:htmlPreview
 versioning:htmlPreview
 hostpanel:htmlPreview
 

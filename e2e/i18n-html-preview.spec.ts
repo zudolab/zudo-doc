@@ -673,3 +673,93 @@ test.describe("i18n HtmlPreview: narrow Japanese controls", () => {
     assertNoConsoleErrors();
   });
 });
+
+test.describe("i18n HtmlPreview: manual playback", () => {
+  const title = "Comparing the size of a short paragraph across several viewport widths";
+  const source = '<p id="manual-text">Paper &amp; ink</p>';
+  for (const locale of [
+    {
+      lang: "en", path: PAGE_EN, run: "Run", stop: "Stop",
+      ready: "Ready to run", stopped: "Stopped",
+      hide: "Hide code", show: "Show code",
+      minimalHeading: "Playback only", fallback: "Preview",
+    },
+    {
+      lang: "ja", path: PAGE_JA, run: "実行", stop: "停止",
+      ready: "実行できます", stopped: "停止しました",
+      hide: "コードを非表示", show: "コードを表示",
+      minimalHeading: "実行ボタンのみ", fallback: "プレビュー",
+    },
+  ]) {
+    test.describe(`${locale.lang} server output`, () => {
+      test.use({ javaScriptEnabled: false });
+
+      test("defaultOpen exposes only escaped source and localized controls", async ({ page }) => {
+        await page.goto(locale.path);
+        const preview = previewByTitle(page, title);
+        await expect(preview.getByText(title, { exact: true })).toBeVisible();
+        await expect(preview.getByRole("button", { name: locale.run, exact: true })).toBeVisible();
+        await expect(preview.getByText(locale.ready, { exact: true })).toBeVisible();
+        await expect(preview.locator("button[aria-expanded]")).toHaveAccessibleName(locale.hide);
+        await expect(preview.locator("pre code")).toHaveText(source);
+        await expect(
+          preview.locator("iframe, #manual-text, [srcdoc], style, script, link"),
+        ).toHaveCount(0);
+
+        const minimal = previewAfterHeading(page, locale.minimalHeading);
+        await expect(minimal.getByText(locale.fallback, { exact: true })).toBeVisible();
+        await expect(minimal.getByRole("button")).toHaveAccessibleName(locale.run);
+        await expect(minimal.locator("iframe, pre")).toHaveCount(0);
+      });
+    });
+
+    for (const width of [375, 1440]) {
+      test(`${locale.lang} playback at ${width}px keeps source and focus independent`, async ({
+        page,
+        assertNoConsoleErrors,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(locale.path);
+        const preview = previewByTitle(page, title);
+        await preview.scrollIntoViewIfNeeded();
+        await expect(preview).toHaveAttribute("data-zfb-island-mounted", "");
+        const playback = preview.locator("[data-zd-html-preview-playback]");
+        const toggle = preview.locator("button[aria-expanded]");
+        await expect(playback).toHaveAccessibleName(locale.run);
+        await expect(toggle).toHaveAccessibleName(locale.hide);
+        await expect(preview.locator("pre.hi-root")).toHaveText(source);
+        await expect(preview.locator("#manual-text, iframe")).toHaveCount(0);
+        await toggle.click();
+        await expect(toggle).toHaveAccessibleName(locale.show);
+        await expect(preview.locator("iframe")).toHaveCount(0);
+        await playback.click();
+        await expect(playback).toHaveAccessibleName(locale.stop);
+        await expectIframeMarker(preview, "manual-text", "Paper & ink");
+        expect(await iframeDocumentMetadata(preview.locator("iframe"))).toEqual({
+          lang: locale.lang, title, titleCount: 1,
+        });
+        await toggle.click();
+        await expect(toggle).toHaveAccessibleName(locale.hide);
+        await expect(preview.locator("iframe")).toHaveCount(1);
+        await playback.click();
+        await expect(playback).toHaveAccessibleName(locale.run);
+        await expect(playback).toBeFocused();
+        await expect(preview.getByText(locale.stopped, { exact: true })).toBeVisible();
+        await expect(preview.locator("iframe")).toHaveCount(0);
+        await expect(preview.locator("pre.hi-root")).toHaveText(source);
+        const controls = preview.getByRole("button");
+        await expect(controls).toHaveCount(5);
+        for (const control of await controls.all()) {
+          const box = await control.boundingBox();
+          if (!box) throw new Error("Expected a visible control");
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+        }
+        expect(await preview.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+        assertNoConsoleErrors();
+      });
+    }
+  }
+});
