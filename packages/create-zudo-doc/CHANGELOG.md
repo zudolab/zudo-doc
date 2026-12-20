@@ -6,9 +6,14 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.1.1] - 2026-12-20
+
 ### Other Changes
 
 - Raise the `typescript` floor to `^7.1.2`.
+- New projects depend on `@takazudo/zudo-doc` `^19.1.1` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^19.1.1`.
 
 ## [19.1.0] - 2026-12-20
 

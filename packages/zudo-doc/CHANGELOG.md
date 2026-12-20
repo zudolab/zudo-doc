@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.1.1] - 2026-12-20
+
 ### Other Changes
 
 - Raise the `tsx` dependency floor to `^4.23.16` and the `typescript` floor to `^7.1.2`.
