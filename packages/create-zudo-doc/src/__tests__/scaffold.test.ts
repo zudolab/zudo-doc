@@ -1507,14 +1507,18 @@ describe("scaffold — .gitignore base blocks", () => {
 });
 
 describe("scaffold — pnpm trust exclusion", () => {
-  it("exempts undici-types from the pnpm trust-downgrade policy in pnpm-workspace.yaml", async () => {
+  it("limits trust exclusions to @takazudo packages and the existing undici-types version", async () => {
     await scaffold(baseChoices);
     expect(await fs.pathExists(projectPath("test-doc", ".npmrc"))).toBe(false);
     const workspace = await fs.readFile(
       projectPath("test-doc", "pnpm-workspace.yaml"),
       "utf-8",
     );
-    expect(workspace).toContain("trustPolicyExclude:\n  - undici-types@6.21.0\n");
+    expect(workspace).not.toContain("trustPolicy:");
+    expect(workspace).toContain(
+      'trustPolicyExclude:\n  - "@takazudo/*"\n  - undici-types@6.21.0\nallowBuilds:\n',
+    );
+    expect(workspace).not.toContain("trustPolicyIgnoreAfter");
   });
 });
 

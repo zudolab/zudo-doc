@@ -4,17 +4,12 @@ packages:
 # pnpm 12 reads project settings from this file. .npmrc is auth and registry only.
 autoInstallPeers: true
 
-# Provenance downgrade guard. `no-downgrade` is enforced during dependency
-# resolution and is inert under --frozen-lockfile. Exempt a flagged transitive
-# dependency with trustPolicyExclude rather than turning the guard off.
+# Keep downgrade checks for third-party packages. Only the @takazudo scope
+# is exempt. Its Darwin carriers are built locally and verified by the ZFB
+# release process using the source commit and admitted artifact digests.
 trustPolicy: no-downgrade
-# pnpm 12 rejects these optional Darwin carriers as a trust downgrade.
-# The tarball integrity matches the registry; the exclusion is the exact
-# 10.0.0 release so a later version is reviewed again. Without it, resolution
-# omits both carriers from the lockfile.
 trustPolicyExclude:
-  - "@takazudo/zfb-darwin-arm64@10.0.0"
-  - "@takazudo/zfb-darwin-x64@10.0.0"
+  - "@takazudo/*"
 
 # zfb-adapter-cloudflare's emitted bundle resolves miniflare by walking from
 # the bundle path and the workspace root. Hoist it so that lookup succeeds
