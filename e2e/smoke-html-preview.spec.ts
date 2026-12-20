@@ -1137,6 +1137,45 @@ test.describe("HtmlPreview: manual playback", () => {
     assertNoConsoleErrors();
   });
 
+  test("Stop during loading discards the pending frame before a fresh Run", async ({
+    page, assertNoConsoleErrors,
+  }) => {
+    const request = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<void>();
+    await page.route(`**${stylePath}`, async (route) => {
+      request.resolve();
+      await release.promise;
+      await route.continue();
+      finished.resolve();
+    }, { times: 1 });
+    await page.goto(PAGE);
+    const preview = previewAfterHeading(page, "Manual fixed preview");
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveAttribute("data-zfb-island-mounted", "");
+    const play = preview.locator("[data-zd-html-preview-playback]");
+    const shell = preview.locator("[data-zd-html-preview-state]");
+    const frame = preview.locator("iframe");
+    try {
+      await play.click();
+      await request.promise;
+      await expect(shell).toHaveAttribute("data-zd-html-preview-state", "loading");
+      await play.press("Space");
+      await expect(frame).toHaveCount(0);
+    } finally {
+      release.resolve();
+    }
+    await finished.promise;
+    await expect(shell).toHaveAttribute("data-zd-html-preview-state", "stopped");
+    await expect(play).toBeFocused();
+    await play.press("Enter");
+    await expect(shell).toHaveAttribute("data-zd-html-preview-state", "running");
+    await expect(frame).toHaveCount(1);
+    await play.click();
+    await expect(frame).toHaveCount(0);
+    assertNoConsoleErrors();
+  });
+
   test("instances resize and stop independently, and a return visit starts idle", async ({
     page,
     assertNoConsoleErrors,

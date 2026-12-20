@@ -485,7 +485,7 @@ The following table describes the route-bound MDX `<HtmlPreview>` wrapper. `load
 | `height` | number | auto | Fixed iframe height in pixels. When omitted, height auto-adjusts to content |
 | `defaultOpen` | boolean | `false` | Show the source code panel expanded by default |
 | `labels` | `Partial<HtmlPreviewLabels>` | `undefined` | Per-call labels for playback, viewport, source, and iframe controls. Missing keys retain route-locale labels (or English defaults for direct use); `preview` also supplies the generated iframe document title when higher-priority title sources are absent |
-| `showSource` | boolean | `true` | Render the source toggle and code panel. `false` removes them structurally but keeps the iframe; `defaultOpen` then has no effect |
+| `showSource` | boolean | `true` | Render the source toggle and code panel. `false` hides both and disables `defaultOpen`. Frame creation still follows `loading` |
 | `showViewportControls` | boolean | `true` | Render Mobile / Tablet / Full preset controls. `false` keeps Full width and the drag-resize affordance |
 | `fullHeight` | boolean | `false` | Makes the preview document's `html`/`body` stretch to 100% height. Interacts with auto-height — always pair with an explicit `height` |
 | `sandbox` | string | auto | iframe `sandbox` attribute. Omit for the computed default (`allow-scripts allow-same-origin` with scripts, `allow-same-origin` without). Pass a stricter value for untrusted content — but disables auto-height when `allow-same-origin` is dropped, so set `height` too |
@@ -515,7 +515,7 @@ This browser-time set is smaller than the [full language list](./basic-component
 - The preview renders inside an isolated `<iframe>` with a CSS reset (a vendored copy of Tailwind v4 preflight; zudo-doc has no Tailwind dependency), so styles do not leak in or out.
 - `loading="visible"` keeps an inert height reservation until the wrapper's one-shot visibility gate opens; it does not add a native iframe lazy-loading attribute.
 - Route-bound MDX previews use localized controls and status messages. Direct component use defaults to English unless you supply `labels`.
-- `showSource={false}` removes the source toggle and highlighting subtree structurally without removing the iframe. `defaultOpen` does not reopen a hidden source region.
+- `showSource={false}` removes the source toggle and highlighting subtree. The loading mode still determines when the iframe appears. `defaultOpen` does not reopen a hidden source region.
 - `showViewportControls={false}` keeps the full-width container and horizontal drag handle. Manual playback stays available even when you also hide the source.
 - Previews default to `sandbox="allow-same-origin"` (or `sandbox="allow-scripts allow-same-origin"` when a `js` prop or `<script>` is present) so the iframe height auto-syncs via `contentDocument`. The `srcdoc` content is author-controlled MDX. Override with the `sandbox` prop for untrusted content — see [Security & the `sandbox` prop](#security-the-sandbox-prop) above.
 - Omitted `height` enables same-origin auto-height when `fullHeight` is false: later body geometry changes and viewport reflows are observed. A fixed `height` is exact and observer-free; an opaque sandbox needs one because no `postMessage` resizing is used.

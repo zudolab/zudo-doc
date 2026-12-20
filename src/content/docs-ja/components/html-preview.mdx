@@ -485,7 +485,7 @@ export default defineConfig(
 | `height` | number | auto | iframe の固定高さ（ピクセル）。省略時はコンテンツに合わせて自動調整 |
 | `defaultOpen` | boolean | `false` | ソースコードパネルをデフォルトで展開表示する |
 | `labels` | `Partial<HtmlPreviewLabels>` | `undefined` | 実行、ビューポート、ソース、iframe の呼び出し単位のラベル。未指定キーはルートロケールのラベル（直接利用では英語デフォルト）を維持し、優先度の高いタイトル候補がない場合は`preview`が生成される iframe ドキュメントタイトルにも使われる |
-| `showSource` | boolean | `true` | ソース切り替えとコードパネルを描画する。`false`では構造的に削除するがiframeは残り、その場合`defaultOpen`は効果がない |
+| `showSource` | boolean | `true` | ソース切り替えとコードパネルを描画する。`false`では両方を非表示にし、`defaultOpen`は無効になる。iframeの作成時期は`loading`で決まる |
 | `showViewportControls` | boolean | `true` | Mobile / Tablet / Fullのプリセットコントロールを描画する。`false`でもFull幅とドラッグリサイズ操作は残る |
 | `fullHeight` | boolean | `false` | プレビュードキュメントの `html`/`body` を高さ100%まで広げる。高さ自動調整と干渉するため、必ず明示的な `height` と併用する |
 | `sandbox` | string | auto | iframe の `sandbox` 属性。省略時は計算済みのデフォルト（スクリプトありなら `allow-scripts allow-same-origin`、なしなら `allow-same-origin`）。信頼できないコンテンツにはより厳しい値を指定 — ただし `allow-same-origin` を外すと高さ自動調整が無効になるため `height` も併せて指定する |
@@ -515,7 +515,7 @@ export default defineConfig(
 - プレビューは CSS リセット（Tailwind v4 preflight を同梱したコピー。zudo-doc 自体は Tailwind に依存しません）を含む分離された `<iframe>` 内で描画されるため、スタイルが外部に漏れることはありません。
 - `loading="visible"` はラッパーの一度だけの可視性ゲートが開くまで不活性な高さ予約を保持します。ネイティブ iframe の遅延読み込み属性は追加しません。
 - MDX のルートでは操作ラベルと状態メッセージにページのロケールを使います。コンポーネントを直接使う場合は `labels` を省略すると英語になります。
-- `showSource={false}`はiframeを削除せず、ソース切り替えとハイライト用サブツリーを構造的に削除します。隠されたソース領域を`defaultOpen`で再び開くことはできません。
+- `showSource={false}`はソース切り替えとハイライト用サブツリーを削除します。iframeの作成時期は読み込みモードで決まります。隠されたソース領域を`defaultOpen`で再び開くことはできません。
 - `showViewportControls={false}` でも全幅のコンテナと横幅を調節するハンドルが残ります。コードも隠した場合でも、手動実行の操作は可能です。
 - プレビューはデフォルトで `sandbox="allow-same-origin"`（`js` プロップまたは `<script>` がある場合は `sandbox="allow-scripts allow-same-origin"`）を使用し、`contentDocument` 経由で iframe の高さを自動同期します。`srcdoc` の内容は作成者が管理する MDX です。信頼できないコンテンツには `sandbox` プロップで上書きしてください — 上記の[セキュリティと `sandbox` プロップ](#セキュリティと-sandbox-プロップ)を参照。
 - `height` を省略し `fullHeight` が `false` の場合は、同一オリジンの高さ自動調整が有効になり、後から変わる body のジオメトリとビューポートのリフローが監視されます。固定の `height` は正確な値で、オブザーバーを使いません。不透明なサンドボックスでは `postMessage` によるリサイズを使わないため、固定の高さが必要です。

@@ -80,12 +80,12 @@ function resolveLabels(
     viewportSize: labels?.viewportSize ?? DEFAULT_LABELS.viewportSize,
     showCode: labels?.showCode ?? DEFAULT_LABELS.showCode,
     hideCode: labels?.hideCode ?? DEFAULT_LABELS.hideCode,
-    preview: labels?.preview ?? DEFAULT_LABELS.preview,
-    run: labels?.run ?? DEFAULT_LABELS.run,
-    stop: labels?.stop ?? DEFAULT_LABELS.stop,
-    loading: labels?.loading ?? DEFAULT_LABELS.loading,
-    ready: labels?.ready ?? DEFAULT_LABELS.ready,
-    stopped: labels?.stopped ?? DEFAULT_LABELS.stopped,
+    preview: labels?.preview?.trim() ? labels.preview : DEFAULT_LABELS.preview,
+    run: labels?.run?.trim() ? labels.run : DEFAULT_LABELS.run,
+    stop: labels?.stop?.trim() ? labels.stop : DEFAULT_LABELS.stop,
+    loading: labels?.loading?.trim() ? labels.loading : DEFAULT_LABELS.loading,
+    ready: labels?.ready?.trim() ? labels.ready : DEFAULT_LABELS.ready,
+    stopped: labels?.stopped?.trim() ? labels.stopped : DEFAULT_LABELS.stopped,
   };
 }
 

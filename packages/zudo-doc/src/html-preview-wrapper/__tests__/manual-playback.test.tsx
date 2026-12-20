@@ -24,6 +24,19 @@ async function mount(overrides: Partial<HtmlPreviewWrapperProps> = {}) {
 }
 
 describe("manual playback in the bare hydration target", () => {
+  it("keeps accessible names when overrides are blank", async () => {
+    const demo = await mount({ title: "  ", labels: { run: " ", stop: "", preview: "  " } });
+    try {
+      expect(demo.button.textContent).toBe("Run");
+      expect(demo.shell.getAttribute("aria-label")).toBe("Preview");
+      await demo.toggle();
+      expect(demo.button.textContent).toBe("Stop");
+      expect(demo.frame()?.title).toBe("Preview");
+    } finally {
+      demo.dispose();
+    }
+  });
+
   it("keeps viewport and source independent before Run, after Stop and between demos", async () => {
     const demo = await mount({ height: 310, sandbox: "", fullHeight: true, preflight: false });
     const other = await mount({ showSource: false, showViewportControls: false });
