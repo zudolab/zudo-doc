@@ -157,7 +157,7 @@ describe("custom Worker deployment contract", () => {
         expect(source).toContain("tools/pr-preview/check-artifact.mjs");
         expect(source).toContain("Version Preview Alias URL: ");
         const tools = JSON.parse(read("tools/pr-preview/package.json"));
-        expect(tools.devDependencies.cf).toBe("1.0.0");
+        expect(tools.devDependencies.cf).toBe("1.2.0");
         expect(tools.devDependencies.wrangler).toBe(JSON.parse(read("package.json")).devDependencies.wrangler);
       } else {
         expect(fn![1]).toMatch(

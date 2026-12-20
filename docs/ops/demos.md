@@ -54,7 +54,7 @@ zudo-doc-demos/
 - **No indexing.** `dist/_headers` sends `X-Robots-Tag: noindex` on every path. The package-generated `robots.txt` (`Allow: /`) is left as is: blocking crawling would stop crawlers from seeing the `noindex` header. The initializer's output is not changed for this.
 - **Canonical URLs.** The demos set no `siteUrl`, so the build emits no `<link rel="canonical">`, no `og:url` and no `sitemap.xml`. Verify confirms that no canonical points at another host.
 
-### Custom domains survive redeploys (Wrangler 4.172.1)
+### Custom domains survive redeploys (Wrangler 4.176.0)
 
 The generated config has no `routes`. In the pinned Wrangler (`wrangler-dist/cli.js`, `triggersDeploy`), the routes API (`publishRoutes`) and the custom-domains API (`publishCustomDomains`) are called only when the config lists routes or custom domains. With none, `wrangler deploy` uploads a new version and then only syncs the workers.dev and Preview URL settings. A custom domain attached in the dashboard is never read, changed or removed.
 

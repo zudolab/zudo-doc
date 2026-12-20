@@ -5,8 +5,8 @@
  * activated footer link keeps focus across the SPA swap. zfb moves persisted
  * chrome with moveBefore(); Chromium queues a native focus
  * reveal for the moved focused subtree until the next layout on the builds
- * where this reproduced (151 and 153). @playwright/test 1.65.1 pins Chromium
- * 159.0.8154.6. The 145 build bundled with 1.58.2 did not queue the reveal.
+ * where this reproduced (151 and 153). @playwright/test 1.66.1 pins Chromium
+ * 161.0.8219.4. The 145 build bundled with 1.58.2 did not queue the reveal.
  * The router's settleLocation() scrollTo(0, 0) can skip that layout, so the reveal used to
  * land afterwards and leave the viewport at the footer. zfb 8
  * (`@takazudo/zfb-runtime` 8.0.0, 040a95f40) flushes that reveal inside doSwap

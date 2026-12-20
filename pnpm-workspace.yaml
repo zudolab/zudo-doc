@@ -40,6 +40,6 @@ overrides:
 # Keep third-party exceptions limited to the listed versions.
 minimumReleaseAgeExclude:
   - "@takazudo/*"
-  - "@cloudflare/workers-utils@0.62.0 || 0.63.0"
-  - miniflare@5.20261203.0-beta || 5.20261207.1
-  - wrangler@4.172.1
+  - "@cloudflare/workers-utils@0.67.0"
+  - miniflare@5.20261216.0
+  - wrangler@4.176.0

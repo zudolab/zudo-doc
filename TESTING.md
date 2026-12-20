@@ -109,8 +109,8 @@ acceptance; those platforms require separate evidence.
 the persisted-focus settle script was removed. zfb 8's runtime flushes the
 Chromium focus reveal inside the swap. The behavior reproduced on Chromium 151
 and 153, and not on the Chromium 145 build bundled with `@playwright/test`
-1.58.2. The workspace pin is `@playwright/test` 1.65.1, whose bundled Chromium
-is 159.0.8154.6, and the CI images in `pr-checks.yml` and `exam.yml` match that
+1.58.2. The workspace pin is `@playwright/test` 1.66.1, whose bundled Chromium
+is 161.0.8219.4, and the CI images in `pr-checks.yml` and `exam.yml` match that
 release. The spec records that browser version on each result and asserts the
 settle script is absent. To compare another browser, run the spec locally with
 `E2E_CHROMIUM_EXECUTABLE` (see `e2e/CLAUDE.md`).

@@ -6,7 +6,9 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Other Changes
+
+- Raise the `typescript` floor to `^7.1.2`.
 
 ## [19.1.0] - 2026-12-20
 
