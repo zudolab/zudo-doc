@@ -79,3 +79,21 @@ Both optional regions can be omitted while retaining the live iframe.
   showSource={false}
   showViewportControls={false}
 />
+
+## Inspect the source before running
+
+<HtmlPreview
+  title="Comparing the size of a short paragraph across several viewport widths"
+  loading="manual"
+  defaultOpen
+  html={`<p id="manual-text">Paper &amp; ink</p>`}
+/>
+
+## Playback only
+
+<HtmlPreview
+  loading="manual"
+  showSource={false}
+  showViewportControls={false}
+  html={`<p id="playback-only">Just one button</p>`}
+/>

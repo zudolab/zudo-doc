@@ -15,6 +15,15 @@ const semanticKeyword = "live";
 
 <HtmlPreview
   title="Syntax Token Preview"
+  loading="eager"
   html={`<p id="syntax-preview-target">semantic</p>`}
   js={`const previewTarget = document.getElementById('syntax-preview-target');\npreviewTarget.dataset.ready = 'true';`}
+/>
+
+## Site default
+
+<HtmlPreview
+  title="Manual source colors"
+  html={`<p>Read this first</p>`}
+  css={`p { font-style: italic; }`}
 />

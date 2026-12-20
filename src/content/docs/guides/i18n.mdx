@@ -117,7 +117,7 @@ The package ships complete built-in UI tables for English and Japanese. Other lo
 
 ### HtmlPreview controls
 
-The route-bound MDX `HtmlPreview` binding maps the active page locale to these seven `htmlPreview.*` keys:
+The MDX `HtmlPreview` wrapper uses the active page locale for its controls and playback status.
 
 | Translation key | Used for |
 |-----------------|----------|
@@ -127,6 +127,11 @@ The route-bound MDX `HtmlPreview` binding maps the active page locale to these s
 | `htmlPreview.viewport.label` | Viewport preset group `aria-label` |
 | `htmlPreview.source.show` | Collapsed source toggle label |
 | `htmlPreview.source.hide` | Expanded source toggle label |
+| `htmlPreview.playback.run` | Run button |
+| `htmlPreview.playback.stop` | Stop button |
+| `htmlPreview.playback.ready` | Ready to run |
+| `htmlPreview.playback.loading` | Loading… |
+| `htmlPreview.playback.stopped` | Stopped |
 | `htmlPreview.iframe.title` | iframe title when `title` is omitted |
 
 Each key follows the same lookup order: requested locale → configured `defaultLocale` → package English table → raw key. A project can provide only the labels it translates. Configure per-locale overrides in `translations`:
@@ -142,6 +147,11 @@ export default defineConfig(
         "htmlPreview.viewport.label": "Taille de la fenêtre",
         "htmlPreview.source.show": "Afficher le code",
         "htmlPreview.source.hide": "Masquer le code",
+        "htmlPreview.playback.run": "Exécuter",
+        "htmlPreview.playback.stop": "Arrêter",
+        "htmlPreview.playback.ready": "Prêt à démarrer",
+        "htmlPreview.playback.loading": "Chargement…",
+        "htmlPreview.playback.stopped": "Arrêté",
         "htmlPreview.iframe.title": "Aperçu",
       },
     },
@@ -151,7 +161,7 @@ export default defineConfig(
 
 The per-call `labels` prop is merged after the locale defaults, by key. Supplied keys override their locale values; omitted keys and keys set to `undefined` retain the locale values. A direct, non-route-bound component import has no requested locale and therefore stays on the built-in English labels unless `labels` is supplied. The technical `HTML`, `CSS`, `Head`, and `JS` code-panel headings are fixed and are intentionally not part of this translation API.
 
-The presentation-only flags are independent of translation: `showSource` and `showViewportControls` both default to `true`. Setting `showSource={false}` structurally removes the source toggle, code panel, and highlighting markup while keeping the iframe; `defaultOpen` then has no effect. Setting `showViewportControls={false}` removes the preset group but keeps the Full-width container and drag-resize affordance. Both flags may be `false` together; the iframe remains, and a title bar is shown when viewport controls are visible or a non-empty `title` is supplied. With both controls hidden and no title, the otherwise-empty bar is omitted.
+The `showSource` and `showViewportControls` flags both default to `true`. Hiding the source also disables `defaultOpen`. Hiding viewport presets keeps the full-width container and its drag handle. Manual previews retain the localized playback button even when both flags are `false`.
 
 Document-source section and index labels use the `docSources.*` namespace. Asset index and viewer chrome use `asset.*`. Override either namespace through `ZudoDocConfig.translations`:
 

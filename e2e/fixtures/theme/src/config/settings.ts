@@ -64,6 +64,7 @@ export const settings = {
   locales: {
     ja: { label: "JA", dir: "src/content/docs-ja" },
   } satisfies Record<string, LocaleConfig>,
+  htmlPreview: { loading: "manual" },
   mermaid: false,
   transclude: false,
   noindex: true as boolean,
