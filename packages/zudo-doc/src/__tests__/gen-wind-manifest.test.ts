@@ -227,6 +227,9 @@ describe("extractTokens", () => {
     "B7B7B7",
     "!moreContainer",
     "ARIA",
+    // Shape-valid and resolvable, but only a string value in dist (#3 upstream
+    // report); shipping it emits unlayered `.container` width rules into hosts.
+    "container",
   ];
 
   it.each(MUST_KEEP)("class-shape filter keeps real class %s", (tok) => {
@@ -291,5 +294,13 @@ describe("strict zfb validation", () => {
   it("retains a resolved utility and rejects unsupported candidates", () => {
     // #4430: zfb v4 adds native flow-root; unknown candidates must still be rejected.
     expect(validateCandidates(new Set(["flex", "invisible", "flow-root", "not-a-wind-utility"]))).toEqual(["flex", "flow-root", "invisible"]);
+  });
+});
+
+describe("non-class words", () => {
+  it("keeps container out of the manifest while keeping container-prefixed utilities", () => {
+    const result = tokens(`const kind = "container"; const c = "@container code-block-container";`);
+    expect(result.has("container")).toBe(false);
+    expect(result.has("code-block-container")).toBe(true);
   });
 });

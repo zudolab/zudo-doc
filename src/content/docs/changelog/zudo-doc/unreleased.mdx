@@ -4,4 +4,6 @@ description: Changes planned for the next release.
 sidebar_position: 1176
 ---
 
-No unreleased changes yet.
+### Bug Fixes
+
+- The published Wind manifest (`@takazudo/zudo-doc/wind.json`) no longer lists `container`. zudo-doc never used that class; the candidate came from an unrelated string value, and it made every host build emit Wind's unlayered `.container` width rules, which overrode a host's own `.container`. Hosts that set `wind.authoredClasses: { container: true }` only to suppress this can drop that setting ([#4968](https://github.com/zudolab/zudo-doc/issues/4968)).

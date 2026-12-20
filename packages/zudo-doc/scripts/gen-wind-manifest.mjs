@@ -131,13 +131,20 @@ function isValidToken(token) {
   return true;
 }
 
+// Words that pass the class-shape filter and resolve as utilities, but appear
+// in dist only as non-class string values. `container` is a spec-kind literal
+// in agent-export; zudo-doc chrome never uses the class, and shipping it makes
+// every host build emit Wind's unlayered `.container` width rules, which beat
+// a host's own layered `.container`.
+export const NON_CLASS_WORDS = new Set(["container"]);
+
 /**
  * Tokenise a raw string/quasi content blob into whitespace-split tokens
  * and push valid ones into `out`.
  */
 function collectTokens(blob, out) {
   for (const tok of blob.split(/\s+/)) {
-    if (isValidToken(tok)) out.add(tok);
+    if (isValidToken(tok) && !NON_CLASS_WORDS.has(tok)) out.add(tok);
   }
 }
 
