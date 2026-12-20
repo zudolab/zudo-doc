@@ -433,7 +433,8 @@ test("the site default defers only playback while source follows the theme", asy
   page,
   assertNoConsoleErrors,
 }) => {
-  await preseedLightTheme(page);
+  // An init script also runs in child frames, which disallow scripts.
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto(PAGE);
   // Both previews share htmlPreview.loading="manual". The first overrides it.
   const eager = page.locator(ISLAND_SELECTOR).filter({ hasText: "Syntax Token Preview" });
