@@ -8,6 +8,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.1.2] - 2026-12-21
+
+### Other Changes
+
+- No package-specific changes.
+
 ## [19.1.1] - 2026-12-20
 
 ### Other Changes

@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.1.2] - 2026-12-21
+
 ### Other Changes
 
 - Raise the `@babel/parser` dependency floor to `^8.1.9` and the `@inquirer/prompts` floor to `^10.0.1`.
