@@ -164,7 +164,7 @@ Start with the **essentials**, then explore the live examples.
   metaTags: {
     description: true,
     keywords: false,
-    ogImage: "/img/ogp.png",
+    ogImage: "/img/social-card.png",
     ogSiteName: true,
     twitterCard: "summary_large_image",
   } satisfies MetaTagsConfig as MetaTagsConfig,

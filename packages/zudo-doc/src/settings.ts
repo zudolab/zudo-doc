@@ -412,7 +412,7 @@ export interface MetaTagsConfig {
   description: boolean;
   /** Emit <meta name="keywords"> with a comma-separated string. false = omit. Default false. */
   keywords: string | false;
-  /** og:image (and twitter:image) path. false = omit. Default false. Showcase: '/img/ogp.png'. */
+  /** og:image (and twitter:image) path. false = omit. Default false. Showcase: '/img/social-card.png'. */
   ogImage: string | false;
   /** Emit og:site_name. Default true (preserves current og:site_name). */
   ogSiteName: boolean;
