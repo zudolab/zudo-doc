@@ -8,6 +8,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.1.3] - 2026-12-21
+
+### Other Changes
+
+- The workspace pins `@takazudo/zdtp` at 0.11.4. Its optional peer stays `^0.11.0`, which admits 0.11.4. zdtp 0.11.4 updates its own toolchain and docs host and does not change the package API. Its optional `@takazudo/zfb` peer stays `^9.0.1 || ^10.0.0`.
+
 ## [19.1.2] - 2026-12-21
 
 ### Other Changes

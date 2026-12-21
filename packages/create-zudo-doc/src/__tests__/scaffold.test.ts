@@ -2300,7 +2300,7 @@ describe("scaffold — generated package.json", () => {
       features: ["designTokenPanel"],
     });
     const pkg = await fs.readJson(projectPath("test-doc-dtp", "package.json"));
-    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.11.3");
+    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.11.4");
     // zdtp 0.9.0 has no Preact dependency, and the project does not declare one.
     expect(pkg.dependencies["preact"]).toBeUndefined();
   });
