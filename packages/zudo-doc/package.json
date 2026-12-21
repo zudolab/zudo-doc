@@ -847,8 +847,8 @@
     }
   },
   "dependencies": {
-    "@babel/parser": "^7.29.19",
-    "@inquirer/prompts": "^8.8.1",
+    "@babel/parser": "^8.1.9",
+    "@inquirer/prompts": "^10.0.1",
     "@takazudo/zudo-icons": "0.1.1",
     "esbuild": "^0.28.2",
     "fs-extra": "^11.4.1",
