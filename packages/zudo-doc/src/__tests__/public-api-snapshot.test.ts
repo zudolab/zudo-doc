@@ -105,6 +105,7 @@ describe("package.json exports keyset snapshot", () => {
         "./factory-context",
         "./features.css",
         "./footer",
+        "./footer-clearance",
         "./footer-with-defaults",
         "./format-date",
         "./frontmatter",
@@ -454,6 +455,7 @@ describe("chrome customization public type snapshots", () => {
         "BreadcrumbSlotProps": [
           "items",
           "rightSlot",
+          "labels",
         ],
         "DocPagerSlotProps": [
           "prev",

@@ -104,6 +104,7 @@ const noSleep = async () => {};
 function stepDeps({ registry, exec, env = {}, files = {}, head = SHA }) {
   const logs = [];
   const execCalls = [];
+  const fileWrites = [];
   const deps = {
     exec: (cmd, args, opts) => {
       execCalls.push([cmd, ...args].join(" "));
@@ -124,13 +125,14 @@ function stepDeps({ registry, exec, env = {}, files = {}, head = SHA }) {
       for (const [k, v] of Object.entries(files)) if (p.endsWith(k)) return v;
       throw new Error(`unexpected read ${p}`);
     },
+    writeFile: (p, c) => fileWrites.push([p, c]),
     log: (s) => logs.push(s),
     now: () => Date.parse("2026-11-12T00:00:00Z"),
     cwd: "/repo",
     pollAttempts: 2,
     pollDelayMs: 0,
   };
-  return { deps, logs, execCalls };
+  return { deps, logs, execCalls, fileWrites };
 }
 
 function ok(stdout) {
@@ -599,6 +601,7 @@ describe("publish-step guard", () => {
 
 describe("publish-step publish is tokenless", () => {
   const registry = fakeRegistry({});
+  const files = pkgJson("packages/zudo-doc", "10.0.4");
 
   it("refuses a static npm token and never runs publish", async () => {
     const { deps, execCalls, logs } = stepDeps({ registry, env: { NODE_AUTH_TOKEN: "secret" } });
@@ -630,7 +633,7 @@ describe("publish-step publish is tokenless", () => {
   });
 
   it("publishes pnpm packages through pnpm (workspace rewrite) and create-zudo-doc through npm", async () => {
-    const a = stepDeps({ registry });
+    const a = stepDeps({ registry, files });
     expect(await stepMain(["publish", "--package", "zudo-doc", "--tag", "zudo-doc-v10.0.4"], a.deps)).toBe(0);
     expect(writesIn(a.execCalls)).toEqual(["pnpm --filter @takazudo/zudo-doc publish --access public --provenance --no-git-checks --tag latest"]);
     const b = stepDeps({ registry });
@@ -638,8 +641,19 @@ describe("publish-step publish is tokenless", () => {
     expect(writesIn(b.execCalls)).toEqual(["npm publish --access public --provenance --tag next"]);
   });
 
+  it("stamps gitHead for the pnpm pack only and always restores the manifest (#4910)", async () => {
+    const original = Object.values(files)[0];
+    const seen = [];
+    for (const status of [0, 1]) {
+      const w = stepDeps({ registry, files, exec: (c, a) => (a.includes("publish") ? (seen.push(w.fileWrites.at(-1)[1]), { status, stdout: "", stderr: "" }) : undefined) });
+      expect(await stepMain(["publish", "--package", "zudo-doc", "--tag", "zudo-doc-v10.0.4"], w.deps)).toBe(status);
+      expect(JSON.parse(seen.at(-1))).toEqual({ ...JSON.parse(original), gitHead: SHA });
+      expect(w.fileWrites.at(-1)).toEqual(["/repo/packages/zudo-doc/package.json", original]);
+    }
+  });
+
   it("propagates the original failure and points at the trusted publisher", async () => {
-    const { deps, logs } = stepDeps({ registry, exec: (c, a) => (a.includes("publish") ? { status: 1, stdout: "", stderr: "ENEEDAUTH" } : undefined) });
+    const { deps, logs } = stepDeps({ registry, files, exec: (c, a) => (a.includes("publish") ? { status: 1, stdout: "", stderr: "ENEEDAUTH" } : undefined) });
     expect(await stepMain(["publish", "--package", "zudo-doc", "--tag", "zudo-doc-v10.0.4"], deps)).toBe(1);
     expect(logs.join("\n")).toMatch(/Workflow filename: publish-zudo-doc.yml/);
   });

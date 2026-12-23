@@ -34,6 +34,8 @@ import { serializeUnavailableVersions } from "../version-availability/index.js";
 import { createHeadWithDefaults } from "../head-with-defaults/index.js";
 import { resolveThemePackSsrSlug } from "../theme/theme-pack-provider.js";
 import { createDocBodyEnd } from "../doc-body-end/index.js";
+import { breadcrumbLabels } from "../breadcrumb/labels.js";
+import { codeBlockLabels } from "../code-syntax/labels.js";
 import { deriveComposeMetaTitle } from "../chrome/derive.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 import { derivePrimaryChromeSlots } from "../chrome/primary-slots.js";
@@ -214,7 +216,7 @@ export interface DocPageShellDeps {
   }) => JSX.Element;
   FooterWithDefaults: (props: { lang?: string }) => JSX.Element;
   SidebarPrepaint: (props: { hideSidebar?: boolean }) => JSX.Element | undefined;
-  DocBodyEnd: (props: Record<string, never>) => JSX.Element;
+  DocBodyEnd: (props: { locale?: string }) => JSX.Element;
   DocPager: (props: {
     prev: DocPageNavNode | null;
     next: DocPageNavNode | null;
@@ -414,6 +416,7 @@ export function createDocPageShell<S extends Settings = Settings>(
         }
         lang={locale}
         dataThemePack={dataThemePack}
+        codeBlockLabels={codeBlockLabels(ctx.t, locale)}
         noindex={settings.noindex}
         hideSidebar={hideSidebar}
         hideToc={hideToc}
@@ -437,7 +440,7 @@ export function createDocPageShell<S extends Settings = Settings>(
         }
         breadcrumbOverride={
           breadcrumbs.length > 0 ? (
-            <Breadcrumb items={breadcrumbs} rightSlot={versionSwitcher} />
+            <Breadcrumb items={breadcrumbs} rightSlot={versionSwitcher} labels={breadcrumbLabels(ctx.t, locale)} />
           ) : undefined
         }
         sidebarOverride={
@@ -453,14 +456,14 @@ export function createDocPageShell<S extends Settings = Settings>(
         mobileTocOverride={mobileTocOverride}
         afterSidebar={
           <>
-            <SidebarPrepaint hideSidebar={hideSidebar} />
-            <TocPrepaint shouldRenderDefaultToc={shouldRenderDefaultToc} />
+            <SidebarPrepaint hideSidebar={hideSidebar} labels={{ show: ctx.t("sidebar.show", locale), hide: ctx.t("sidebar.hide", locale) }} />
+            <TocPrepaint shouldRenderDefaultToc={shouldRenderDefaultToc} labels={{ show: ctx.t("toc.show", locale), hide: ctx.t("toc.hide", locale) }} />
           </>
         }
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={
           <>
-            <DocBodyEnd />
+            <DocBodyEnd locale={locale} />
             <Island when="load">
               <SectionCueTooltip />
             </Island>

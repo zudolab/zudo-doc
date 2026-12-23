@@ -151,11 +151,16 @@ export const CODE_BLOCK_ENHANCER_SCRIPT = `(function () {
     }
   }
 
+  function label(name, fallback) {
+    var region = document.querySelector(".code-block-sr-announce");
+    return (region && region.dataset[name]) || fallback;
+  }
+
   function createCopyButton(code) {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "code-btn code-btn-copy";
-    btn.setAttribute("aria-label", "Copy code");
+    btn.setAttribute("aria-label", label("copy", "Copy code"));
     btn.innerHTML =
       '<svg class="code-icon code-icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>' +
@@ -184,7 +189,7 @@ export const CODE_BLOCK_ENHANCER_SCRIPT = `(function () {
       }
       if (success) {
         btn.classList.add("copied");
-        if (announce) announce.textContent = "Copied!";
+        if (announce) announce.textContent = label("copied", "Copied!");
         clearTimeout(copyTimeout);
         copyTimeout = setTimeout(function () {
           btn.classList.remove("copied");
@@ -200,7 +205,7 @@ export const CODE_BLOCK_ENHANCER_SCRIPT = `(function () {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "code-btn code-btn-wrap";
-    btn.setAttribute("aria-label", "Toggle word wrap");
+    btn.setAttribute("aria-label", label("wrap", "Toggle word wrap"));
     btn.setAttribute("aria-pressed", "false");
     btn.innerHTML =
       '<svg class="code-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +

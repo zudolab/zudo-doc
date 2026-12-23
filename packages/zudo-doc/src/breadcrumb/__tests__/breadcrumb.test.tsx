@@ -169,3 +169,19 @@ describe("Breadcrumb", () => {
     expect(tokens).toContain("focus-visible:underline");
   });
 });
+
+describe("Breadcrumb accessible names (#4950)", () => {
+  const items = [{ label: "", href: "/" }, { label: "Guides" }];
+
+  it("names the landmark and the icon-only home link in English by default", () => {
+    const html = serialize(<Breadcrumb items={items} />);
+    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(html).toMatch(/<a[^>]*aria-label="Home"/);
+  });
+
+  it("uses the localized names it is given", () => {
+    const html = serialize(<Breadcrumb items={items} labels={{ nav: "パンくずリスト", home: "ホーム" }} />);
+    expect(html).toContain('aria-label="パンくずリスト"');
+    expect(html).toMatch(/<a[^>]*aria-label="ホーム"/);
+  });
+});

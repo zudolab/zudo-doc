@@ -82,6 +82,7 @@ import type { HeadingItem } from "../toc/types.js";
 import ThemeToggle from "../theme/theme-toggle.js";
 import { Footer } from "../footer/footer.js";
 import { CodeBlockEnhancer } from "../code-syntax/code-block-enhancer.js";
+import type { CodeBlockLabels } from "../code-syntax/labels.js";
 import { MermaidInit } from "../code-syntax/mermaid-init.js";
 import { TabsInit } from "../code-syntax/tabs-init.js";
 import { VERSION_SWITCHER_INIT_SCRIPT } from "../i18n-version/version-switcher.js";
@@ -163,6 +164,8 @@ export interface DocLayoutWithDefaultsProps
   versionBannerLatestUrl?: string;
   /** Localized labels used by the version banner. */
   versionBannerLabels?: VersionBannerLabels;
+  /** Localized strings for the code-block copy and wrap buttons. */
+  codeBlockLabels?: CodeBlockLabels;
 }
 
 /**
@@ -218,6 +221,7 @@ export function DocLayoutWithDefaults(
     versionBanner,
     versionBannerLatestUrl,
     versionBannerLabels,
+    codeBlockLabels,
     ...rest
   } = props;
   // canonical is declared in DocLayoutWithDefaultsProps so host call sites
@@ -391,7 +395,7 @@ export function DocLayoutWithDefaults(
             // Callers that need a different body-end script set should pass
             // `bodyEndScripts` explicitly to override this default.
             <>
-              <CodeBlockEnhancer />
+              <CodeBlockEnhancer labels={codeBlockLabels} />
               <TabsInit />
               <MermaidInit />
               <script rawHtml={VERSION_SWITCHER_INIT_SCRIPT} />

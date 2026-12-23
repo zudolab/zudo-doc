@@ -34,6 +34,7 @@ import { projectCategoryIcons } from "../category-icons/index.js";
 import type { Child, Description } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { Island } from "@takazudo/zfb";
+import { codeBlockLabels } from "../code-syntax/labels.js";
 import { HomeHero, homeAssetHref } from "../home-hero/index.js";
 import { DocLayoutWithDefaults } from "../doclayout/index.js";
 import { CompactProse, HOME_SECTION_HEADING_CLASS, resolveHomeIntro } from "../home-intro/index.js";
@@ -517,6 +518,7 @@ export function createHomePageView<S extends Settings = Settings>(
             locale={locale}
           />
         }
+        codeBlockLabels={codeBlockLabels(t, locale)}
         lang={locale}
         dataThemePack={dataThemePack}
         noindex={settings.noindex}

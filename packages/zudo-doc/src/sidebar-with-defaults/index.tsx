@@ -17,6 +17,7 @@ import { themeToggleLabels } from "../theme-toggle/labels.js";
 import { deriveDateFormats, deriveNavDataPrep } from "../chrome/derive.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 import { toSidebarClientData } from "../sidebar/client-data.js";
+import { sidebarLabels } from "../sidebar/labels.js";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
 import type { LocaleLink } from "../url-helpers/index.js";
 
@@ -84,7 +85,8 @@ export function createSidebarWithDefaults<S extends Settings = Settings>(
 
     // emptyWhenUnsectioned=false: the desktop sidebar falls back to the FULL
     // tree for pages whose slug matches no headerNav categoryMatch (legacy
-    // behavior) — only the header's mobile drawer collapses to root menu.
+    // behavior). The header's mobile drawer matches it on doc pages and
+    // collapses to the root menu elsewhere.
     const { nodes, navigation, categoryIcons } = buildSidebarContext(lang, navSection, currentVersion, false);
     const rootMenuItems = buildRootMenuItems(lang, currentVersion, categoryIcons);
 
@@ -102,6 +104,7 @@ export function createSidebarWithDefaults<S extends Settings = Settings>(
       themeLabels: themeToggleLabels(t, lang),
       themeRespectSystem: (ctx.settings.colorMode && ctx.settings.colorMode.respectPrefersColorScheme) ?? true,
       dateFormats: dateFormatsFor(lang),
+      treeLabels: sidebarLabels(t, lang),
     });
 
     return Island({

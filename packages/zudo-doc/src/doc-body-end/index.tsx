@@ -34,7 +34,7 @@ export interface DocBodyEndSettings {
  */
 export function createDocBodyEnd<S extends Settings = Settings>(
   ctx: ChromeContext<S>,
-): () => JSX.Element {
+): (props: { locale?: string }) => JSX.Element {
   assertChromeContext(ctx, "createDocBodyEnd");
   const settings = ctx.settings as unknown as DocBodyEndSettings;
   const BodyEndIslands = deriveBodyEndIslands(ctx) as (props: {
@@ -52,14 +52,14 @@ export function createDocBodyEnd<S extends Settings = Settings>(
    * island here is redundant for that activation path and kept only for the
    * `when="load"` hydration slot.
    */
-  function DocBodyEnd(): JSX.Element {
+  function DocBodyEnd({ locale = ctx.defaultLocale }: { locale?: string }): JSX.Element {
     return (
       <>
         <BodyEndIslands basePath={settings.base ?? "/"} />
         {/* SidebarResizerInit: attach drag handle to #desktop-sidebar on load
             and on AFTER_NAVIGATE_EVENT (zfb:after-swap under the Strategy B
             SPA navigation model). Idempotent — safe on every page. */}
-        {settings.sidebarResizer && <SidebarResizerInit />}
+        {settings.sidebarResizer && <SidebarResizerInit label={ctx.t("sidebar.resize", locale)} />}
       </>
     );
   }

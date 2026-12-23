@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
 import type { Child, Description } from "@takazudo/zfb/zudo-react";
 import { findPath } from "./find-path.js";
-import type { BreadcrumbItem, BreadcrumbNode } from "./types.js";
+import type { BreadcrumbItem, BreadcrumbLabels, BreadcrumbNode } from "./types.js";
 import { ChevronRight } from "../icons/index.js";
 
 /**
@@ -129,6 +129,8 @@ export interface BreadcrumbProps {
    * matching the reference site's layout on category index pages.
    */
   rightSlot?: Child;
+  /** Accessible names; English when omitted. */
+  labels?: BreadcrumbLabels;
 }
 
 /**
@@ -156,7 +158,7 @@ export function Breadcrumb(props: BreadcrumbProps): Child {
   const nav = (
     <nav
       class={`mb-vsp-md text-small${props.rightSlot !== undefined ? " min-w-0 w-full" : ""}`}
-      aria-label="Breadcrumb"
+      aria-label={props.labels?.nav ?? "Breadcrumb"}
     >
       <ol class="flex flex-wrap items-center gap-x-hsp-xs">
         {items.map((item, i) => (
@@ -165,6 +167,7 @@ export function Breadcrumb(props: BreadcrumbProps): Child {
             {item.href ? (
               <a
                 href={item.href}
+                {...(i === 0 && !item.label ? { "aria-label": props.labels?.home ?? "Home" } : {})}
                 class="text-muted hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline flex items-center gap-x-hsp-2xs"
               >
                 {i === 0 && <HomeIcon />}

@@ -178,6 +178,24 @@ export default defineConfig(
 );
 ```
 
+### Navigation and code-block controls
+
+These keys label the shared chrome. The built-in table covers English and Japanese; override any of them through `translations`.
+
+| Translation key | Used for |
+|-----------------|----------|
+| `breadcrumb.label`, `breadcrumb.home` | Accessible names of the breadcrumb and its home icon link |
+| `sidebar.open`, `sidebar.close` | Mobile drawer button |
+| `sidebar.show`, `sidebar.hide` | Desktop sidebar handle |
+| `toc.show`, `toc.hide` | Desktop table-of-contents handle |
+| `sidebar.resize` | Sidebar width handle |
+| `sidebar.filter`, `sidebar.filterLabel` | Sidebar filter placeholder and accessible name |
+| `sidebar.expand`, `sidebar.collapse` | Tree disclosure buttons; `{label}` is the category name |
+| `sidebar.backToTree` | Drawer main menu button that returns to the page tree |
+| `heading.directLink` | Accessible name of heading anchors; `{label}` is the heading text |
+| `admonition.note`, `admonition.tip`, `admonition.info`, `admonition.warning`, `admonition.danger`, `admonition.caution`, `admonition.important` | Title of an admonition without its own title |
+| `code.copy`, `code.copied`, `code.wrapToggle` | Code-block buttons and the copy announcement |
+
 ## Adding a Locale
 
 To add a locale such as German:

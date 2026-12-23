@@ -106,6 +106,25 @@ export interface CreateMdxComponentsOptions {
    * showcase stubs (`Avatar`/`Button`/`Card`/…).
    */
   extras?: Record<string, unknown>;
+  /** UI-string lookup for admonition titles and heading anchors; English when omitted. */
+  t?: (key: string, locale: string) => string;
+}
+
+const HASH_LINK_LABEL_EN = "Direct link to {label}";
+
+/**
+ * Translate the accessible name zfb gives heading anchors. The English
+ * template keeps the link component by identity.
+ */
+function localizeHashLinks(Link: AnyComponent, template: string | undefined): AnyComponent {
+  if (!template || template === HASH_LINK_LABEL_EN) return Link;
+  const prefix = HASH_LINK_LABEL_EN.replace("{label}", "");
+  return (props: Record<string, unknown>) => {
+    const name = props["aria-label"];
+    const isHashLink = typeof props.class === "string" && props.class.split(" ").includes("hash-link");
+    if (!isHashLink || typeof name !== "string" || !name.startsWith(prefix)) return Link(props);
+    return Link({ ...props, "aria-label": template.replace("{label}", () => name.slice(prefix.length)) });
+  };
 }
 
 /**
@@ -307,6 +326,7 @@ export function createMdxComponents(
     currentSlug,
     navData,
     extras,
+    t,
   } = options;
 
   const ContentImg = makeContentImg(settings.base);
@@ -352,7 +372,8 @@ export function createMdxComponents(
     ...defaultComponents,
     // Exact manifest matches become decorated viewer links. With no manifest,
     // retain the public ContentLink component by identity and behavior.
-    a: ManifestAwareContentLink,
+    // Heading anchors are named in English by zfb; other locales translate them.
+    a: localizeHashLinks(ManifestAwareContentLink as AnyComponent, t?.("heading.directLink", locale)),
     // img override: rewrites root-relative src to include settings.base.
     img: ContentImg,
     // p override: wraps eligible block-level images in a figure; manifest-backed
@@ -365,7 +386,7 @@ export function createMdxComponents(
     // also authored directly. github-alerts [!IMPORTANT]/[!CAUTION] map to
     // Important/Caution — omitting those two 500s their SSR render.
     ...Object.fromEntries(
-      [...ADMONITION_COMPONENTS].map(([name, variant]) => [name, makeAdmonition(variant)]),
+      [...ADMONITION_COMPONENTS].map(([name, variant]) => [name, makeAdmonition(variant, t?.(`admonition.${variant}`, locale))]),
     ),
     // codeTabs Option A: zfb emits <CodeGroup tabs={[...]}> for :::code-group.
     CodeGroup: CodeGroup as unknown as AnyComponent,
