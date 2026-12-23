@@ -1,6 +1,6 @@
 {
   "name": "zudo-doc",
-  "version": "19.1.3",
+  "version": "19.1.4",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -97,29 +97,29 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
-    "@takazudo/zdtp": "0.11.4",
-    "@takazudo/zfb": "10.0.1",
-    "@takazudo/zfb-adapter-cloudflare": "10.0.1",
-    "@takazudo/zfb-md-wasm": "10.0.1",
-    "@takazudo/zfb-runtime": "10.0.1",
+    "@takazudo/zdtp": "0.11.5",
+    "@takazudo/zfb": "10.1.0",
+    "@takazudo/zfb-adapter-cloudflare": "10.1.0",
+    "@takazudo/zfb-md-wasm": "10.1.0",
+    "@takazudo/zfb-runtime": "10.1.0",
     "@takazudo/zudo-doc": "workspace:*",
     "diff": "^9.0.0",
     "katex": "^0.19.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.13.0",
+    "@cloudflare/vitest-plugin": "1.13.2",
     "@cloudflare/workers-types": "5.20261217.1",
     "@playwright/test": "1.66.1",
-    "@takazudo/mdx-formatter": "1.3.2",
+    "@takazudo/mdx-formatter": "1.3.3",
     "@takazudo/zudo-design-token-lint": "^2.2.0",
     "@types/culori": "^4.0.1",
     "@types/node": "^26.6.12",
     "@types/pluralize": "^0.0.33",
     "@typescript/typescript6": "^6.0.2",
-    "cf": "1.2.0",
+    "cf": "1.3.0",
     "culori": "^4.0.2",
-    "html-validate": "^11.29.0",
+    "html-validate": "^11.30.0",
     "lefthook": "2.3.3",
     "parse5": "^8.1.1",
     "picocolors": "^1.1.1",
@@ -127,8 +127,8 @@
     "semver": "7.8.6",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "8.4.4",
+    "vite": "8.4.5",
     "vitest": "5.1.2",
-    "wrangler": "4.176.0"
+    "wrangler": "4.176.2"
   }
 }

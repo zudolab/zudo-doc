@@ -2111,7 +2111,7 @@ describe("scaffold — generated package.json", () => {
       ROOT_ZFB_PINS["@takazudo/zfb-adapter-cloudflare"],
     );
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBe("1.32.3");
-    expect(pkg.devDependencies.cf).toBe("1.2.0");
+    expect(pkg.devDependencies.cf).toBe("1.3.0");
     expect(pkg.devDependencies.wrangler).toBeUndefined();
     const workspace = await fs.readFile(path.join(project, "pnpm-workspace.yaml"), "utf8");
     expect(workspace).not.toContain("onlyBuiltDependencies");
@@ -2300,7 +2300,7 @@ describe("scaffold — generated package.json", () => {
       features: ["designTokenPanel"],
     });
     const pkg = await fs.readJson(projectPath("test-doc-dtp", "package.json"));
-    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.11.4");
+    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.11.5");
     // zdtp 0.9.0 has no Preact dependency, and the project does not declare one.
     expect(pkg.dependencies["preact"]).toBeUndefined();
   });

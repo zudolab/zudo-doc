@@ -1,0 +1,13 @@
+---
+title: 19.1.4
+description: Release notes for 19.1.4.
+sidebar_position: 1181
+---
+
+Released: 2026-12-23
+
+### Other Changes
+
+- Update `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` together. Their minimum supported version is now 10.1.0. ZFB 10.1.0 accepts the HTML `enterkeyhint` attribute in zudo-react, and `zfb build` finds `@takazudo/zfb-runtime` when an npm workspace hoists it to an ancestor `node_modules`.
+- The workspace pins `@takazudo/zdtp` at 0.11.5. Its optional peer stays `^0.11.0`, which admits 0.11.5.
+- Raise the `@inquirer/prompts` dependency floor to `^10.0.2`.

@@ -8,6 +8,15 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.1.4] - 2026-12-23
+
+### Other Changes
+
+- New projects depend on `@takazudo/zudo-doc` `^19.1.4` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^19.1.4`.
+- New standalone projects pin the ZFB family to 10.1.0.
+- New projects that enable the design token panel pin `@takazudo/zdtp` 0.11.5. The panel package API is unchanged.
+- New projects that select the MCP preset pin the Cloudflare CLI `cf` 1.3.0.
+
 ## [19.1.3] - 2026-12-21
 
 ### Other Changes
