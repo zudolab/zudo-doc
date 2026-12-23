@@ -426,7 +426,11 @@ jobs:
       - name: Ensure workspace packages are built
         run: pnpm ensure:workspace-build
 
+      # The per-page history JSON (an opt-out in every other CI build) can exceed
+      # zfb's 120 s postBuild budget, and the audit never reads it (#4983).
       - name: Build site
+        env:
+          DOC_HISTORY_SKIP_POSTBUILD: "1"
         run: pnpm build
 
       - name: Run theme a11y audit
