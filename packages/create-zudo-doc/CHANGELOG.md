@@ -10,6 +10,10 @@ No unreleased changes yet.
 
 ## [19.1.4] - 2026-12-23
 
+### Bug Fixes
+
+- New projects install `@types/node` `^26.6.12`, which matches the Node.js 26 `engines` floor. Earlier versions installed the Node.js 22 types (#4909).
+
 ### Other Changes
 
 - New projects depend on `@takazudo/zudo-doc` `^19.1.4` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^19.1.4`.

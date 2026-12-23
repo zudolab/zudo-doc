@@ -1950,6 +1950,8 @@ describe("scaffold — generated package.json", () => {
     await scaffold(baseChoices);
     const pkg = await fs.readJson(projectPath("test-doc", "package.json"));
     expect(pkg.engines).toEqual({ node: ">=26.15.0" });
+    // The Node.js types must describe the runtime major that engines requires.
+    expect(pkg.devDependencies["@types/node"]).toMatch(/^\^26\./);
   });
 
   it("seeds the installation doc with the Node 26.15.0 floor, both locales", async () => {
