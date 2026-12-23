@@ -39,9 +39,6 @@ overrides:
   glob: ">=14.0.6 <15"
   minimatch: ">=11.0.8 <12"
 # First-party packages are exempt from the release-age window.
-# Keep third-party exceptions limited to the listed versions.
+# List a third-party exception only as an exact version, and drop it once it ages out.
 minimumReleaseAgeExclude:
   - "@takazudo/*"
-  - "@cloudflare/workers-utils@0.67.0"
-  - miniflare@5.20261216.0
-  - wrangler@4.176.0

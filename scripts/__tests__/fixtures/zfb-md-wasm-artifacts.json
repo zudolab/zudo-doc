@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
   "name": "@takazudo/zfb-md-wasm",
-  "version": "10.0.1",
+  "version": "10.1.0",
   "artifacts": [
     {
       "entry": ".",
       "path": "dist/wasm/zfb_md_wasm_bg.wasm",
       "bytes": 3430933,
-      "sha256": "b04d9585b645a395e77fa754dad7a5a496e7be015b9da18897964ce451c2704c"
+      "sha256": "1cc1dfe9b227d18897830e998fadeea9cb4fbea236ec6de39c38507c69ecf14f"
     },
     {
       "entry": "./highlight",
       "path": "dist/wasm-highlight/zfb_md_wasm_highlight_bg.wasm",
       "bytes": 1531772,
-      "sha256": "c07ec2a273b2e6ad7d67e953b64ef2b6c62d98f12c11f788608e25ade750cfe1"
+      "sha256": "0e7d5d49dae76e206cfd839a0160e7ba6973deaf55457d312c31adb3bf9f9f99"
     },
     {
       "entry": "./render",
       "path": "dist/wasm-render/zfb_md_wasm_render_bg.wasm",
       "bytes": 2235654,
-      "sha256": "7b9c6f302a6cd9ba8015ab999edd0d06596d90b530c9ec87733a4505dbf3b2a2"
+      "sha256": "8f0398aa2d43a2084eb9913d709044380c237139f39ce7edb1ea515253d24d6a"
     },
     {
       "entry": "./parse",
       "path": "dist/wasm-parse/zfb_md_wasm_parse_bg.wasm",
       "bytes": 726304,
-      "sha256": "aba45ded5bf3ad5718fc55a3036ea7e6a6c5955492479205b9153a397198236b"
+      "sha256": "bd40f2ff5806e45039323b92497bf3acd6b8ca74d20baf49465d08d0e34d19c8"
     }
   ]
 }
