@@ -547,7 +547,7 @@ export function createHomePageView<S extends Settings = Settings>(
             <hr class="zd-home-rule" data-home-rule="upper" />
             <div data-zd-home-intro>
               <div class="zd-home-inner">
-                <CompactProse intro={intro} />
+                <CompactProse intro={intro} t={t} locale={locale} />
               </div>
             </div>
           </>

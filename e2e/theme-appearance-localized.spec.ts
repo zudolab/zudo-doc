@@ -2,7 +2,7 @@ import { test, expect } from "./fixtures";
 import { appearanceDialog, openAppearanceDialog, THEME_STORAGE_KEY } from "./theme-helpers";
 import { expectNaturalFit, measureAppearanceDialog, readScrollState, visibleAppearanceTrigger } from "./appearance-geometry";
 import { spaClick } from "./nav-helpers";
-import { openMobileDrawer } from "./mobile-drawer-helpers";
+import { drawerCloseButton, openMobileDrawer } from "./mobile-drawer-helpers";
 
 const labels = {
   en: { title: "Appearance", light: "Light", dark: "Dark", system: "System", helper: "Follows device · currently " },
@@ -100,7 +100,7 @@ for (const locale of ["en", "ja"] as const) {
         await expect(dialog).toBeHidden();
         await expect(trigger).toBeFocused();
         expect(await readScrollState(page)).toEqual(before);
-        if (drawer) await expect(page.locator('button[aria-label="Close sidebar"]')).toBeVisible();
+        if (drawer) await expect(drawerCloseButton(page)).toBeVisible();
       });
     }
 

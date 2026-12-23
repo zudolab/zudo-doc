@@ -94,7 +94,7 @@ test.describe("i18n generated pages: localized resource shell", () => {
     await expect(sidebar.getByText("Claude Code", { exact: true })).toBeVisible();
     await expect(sidebar.getByText("スキル", { exact: true })).toBeVisible();
 
-    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    const breadcrumb = page.getByRole("navigation", { name: "パンくずリスト" });
     await expect(breadcrumb.getByText("スキル", { exact: true })).toBeVisible();
     await expect(page.locator("[data-header-right] [data-language-toggle]")).toHaveAttribute(
       "aria-label",
@@ -119,7 +119,7 @@ test.describe("i18n generated pages: localized resource shell", () => {
     await expect(sidebar.getByText("Codex", { exact: true })).toBeVisible();
     await expect(sidebar.getByText("設定", { exact: true })).toBeVisible();
 
-    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    const breadcrumb = page.getByRole("navigation", { name: "パンくずリスト" });
     await expect(breadcrumb.getByText("設定", { exact: true })).toBeVisible();
     assertNoConsoleErrors();
   });

@@ -19,9 +19,7 @@ export async function waitForSidebarHydration(page: Page) {
   // a collapsed section or have CSS that makes it not visually visible
   // while still being functional after hydration.
   await sidebar
-    .locator(
-      'button[aria-label^="Collapse"], button[aria-label^="Expand"]',
-    )
+    .locator("nav button[aria-expanded]")
     .first()
     .waitFor({ state: "attached", timeout: 5000 });
 }

@@ -7,6 +7,14 @@ export function footerLift(viewportHeight: number, footerTop: number): number {
   return Math.round(Math.min(Math.max(0, viewportHeight - footerTop), viewportHeight / 2));
 }
 
+function pageFooter(): Element | undefined {
+  // A custom footer slot may omit `data-footer`; a footer inside content is not the page's.
+  return (
+    document.querySelector("[data-footer]") ??
+    [...document.querySelectorAll("footer")].find((el) => !el.closest("main, article"))
+  );
+}
+
 /**
  * Keep the fixed handles matching `selector` above the page footer while it is
  * in view. Uses `translate`, so the handle's own offsets and transitions stay
@@ -14,7 +22,7 @@ export function footerLift(viewportHeight: number, footerTop: number): number {
  */
 export function keepAboveFooter(selector: string): () => void {
   const update = () => {
-    const footer = document.querySelector("[data-footer]") ?? document.querySelector("body footer");
+    const footer = pageFooter();
     const lift = footer ? footerLift(window.innerHeight, footer.getBoundingClientRect().top) : 0;
     for (const handle of document.querySelectorAll<HTMLElement>(selector)) {
       handle.style.translate = lift > 0 ? `0 ${-lift}px` : "";

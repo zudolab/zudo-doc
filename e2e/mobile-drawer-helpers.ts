@@ -29,6 +29,21 @@ export function drawerLinkSelector(href: string): string {
   return `[data-zd-mobile-sidebar] a[href="${href}"], [data-zd-mobile-sidebar] a[href="${href}/"]`;
 }
 
+// The toggle's accessible name follows the page locale (#4950).
+/** The hamburger while the drawer is closed, on an English or Japanese page. */
+export function drawerOpenButton(page: Page) {
+  return page.locator(
+    'button[aria-label="Open sidebar"], button[aria-label="サイドバーを開く"]',
+  );
+}
+
+/** The same button while the drawer is open, on an English or Japanese page. */
+export function drawerCloseButton(page: Page) {
+  return page.locator(
+    'button[aria-label="Close sidebar"], button[aria-label="サイドバーを閉じる"]',
+  );
+}
+
 /**
  * Open the mobile drawer via the hamburger, retrying the click as a unit.
  *
@@ -41,8 +56,8 @@ export function drawerLinkSelector(href: string): string {
  * completed.
  */
 export async function openMobileDrawer(page: Page): Promise<void> {
-  const hamburger = page.locator('button[aria-label="Open sidebar"]');
-  const closeButton = page.locator('button[aria-label="Close sidebar"]');
+  const hamburger = drawerOpenButton(page);
+  const closeButton = drawerCloseButton(page);
   await expect(async () => {
     // Idempotent retry body: a previous iteration may have already opened the
     // drawer (the click landed but the 500ms visibility check missed a slow
@@ -74,7 +89,7 @@ export async function closeMobileDrawer(page: Page): Promise<void> {
   // class-hidden when closed) and `dispatchEvent` fires its handler regardless
   // of visibility, so without this check a close on a never-opened drawer
   // would "succeed" and the hamburger assertion below would pass trivially.
-  await expect(page.locator('button[aria-label="Close sidebar"]')).toBeVisible();
+  await expect(drawerCloseButton(page)).toBeVisible();
   await page.locator("header div.fixed.inset-0").dispatchEvent("click");
-  await expect(page.locator('button[aria-label="Open sidebar"]')).toBeVisible({ timeout: 5000 });
+  await expect(drawerOpenButton(page)).toBeVisible({ timeout: 5000 });
 }

@@ -44,4 +44,17 @@ describe("keepAboveFooter", () => {
     window.dispatchEvent(new Event("scroll"));
     expect(handle.style.translate).toBe("");
   });
+
+  it("ignores a footer inside page content when the page footer has no hook", () => {
+    document.body.innerHTML =
+      '<button class="handle"></button><main><article><footer id="inner"></footer></article></main><footer id="page"></footer>';
+    const at = (id: string, top: number) =>
+      vi.spyOn(document.getElementById(id)!, "getBoundingClientRect").mockReturnValue({ top } as DOMRect);
+    at("inner", 0);
+    at("page", window.innerHeight - 40);
+
+    const stop = keepAboveFooter(".handle");
+    expect(document.querySelector<HTMLElement>(".handle")!.style.translate).toBe("0 -40px");
+    stop();
+  });
 });
