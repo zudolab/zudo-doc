@@ -8,6 +8,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.2.0] - 2026-12-23
+
+### Bug Fixes
+
+- The published npm metadata includes `gitHead`. ([#4910](https://github.com/zudolab/zudo-doc/issues/4910))
+
 ## [19.1.4] - 2026-12-23
 
 ### Other Changes

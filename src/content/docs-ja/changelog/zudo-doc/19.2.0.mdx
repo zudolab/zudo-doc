@@ -1,0 +1,23 @@
+---
+title: 19.2.0
+description: 19.2.0のリリースノート。
+sidebar_position: 1182
+---
+
+リリース日: 2026-12-23
+
+### 機能
+
+- 日本語サイトで、タイトルを指定していないアドモニション、サイドバーの絞り込み欄、ツリーの開閉ボタン、サイドバー・目次・幅変更のハンドル、モバイルドロワーのボタン、コードブロックのボタン、見出しアンカーの文言が日本語になります。新しいキーは `translations` で上書きできます。[ナビゲーションとコードブロックの操作](../../guides/i18n.mdx#ui翻訳のフォールバック-ナビゲーションとコードブロックの操作)を参照してください。([#4950](https://github.com/zudolab/zudo-doc/issues/4950))
+- `Breadcrumb` が省略可能な `labels`（`nav`、`home`）を受け取ります。パッケージの呼び出し元は、置き換えコンポーネントにも `BreadcrumbSlotProps` 経由で渡します。
+- `@takazudo/zudo-doc/footer-clearance` が `keepAboveFooter(selector)` をエクスポートします。パッケージの固定ハンドルが使う関数です。
+
+### バグ修正
+
+- どの `headerNav` カテゴリにも属さないドキュメントページで、モバイルドロワーがデスクトップのサイドバーと同じページツリーを表示します。これまではメインメニューだけを表示していました。([#4927](https://github.com/zudolab/zudo-doc/issues/4927))
+- パンくずリストのホームアイコンリンクにアクセシブルネームが付きます。([#4950](https://github.com/zudolab/zudo-doc/issues/4950))
+- 見出しアンカーのキーボードフォーカスが見えるようになりました。アンカー自体には幅がないため、見出しにフォーカスリングを表示します。([#4950](https://github.com/zudolab/zudo-doc/issues/4950))
+- ドロワーのメインメニューからページツリーに戻るボタンの名前が、「メインメニューに戻る」ではなく実際の行き先を示します。([#4950](https://github.com/zudolab/zudo-doc/issues/4950))
+- サイドバーの折りたたみボタンに右の枠線が付きます。ホームヒーローの長いサイト名は狭いスマートフォンで縮小し、「Documentation」のような単語が途中で折れません。([#4950](https://github.com/zudolab/zudo-doc/issues/4950))
+- 固定表示のサイドバーハンドルと目次ハンドルが、フッターの上端に重ならず、その上に留まります。([#4961](https://github.com/zudolab/zudo-doc/issues/4961))
+- 公開する npm メタデータに `gitHead` が入ります。([#4910](https://github.com/zudolab/zudo-doc/issues/4910))
