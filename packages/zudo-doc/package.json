@@ -377,6 +377,10 @@
       "types": "./dist/sidebar-toggle-island/index.d.ts",
       "default": "./dist/sidebar-toggle-island/index.js"
     },
+    "./footer-clearance": {
+      "types": "./dist/footer-clearance/index.d.ts",
+      "default": "./dist/footer-clearance/index.js"
+    },
     "./desktop-sidebar-toggle-island": {
       "types": "./dist/desktop-sidebar-toggle-island/index.d.ts",
       "default": "./dist/desktop-sidebar-toggle-island/index.js"

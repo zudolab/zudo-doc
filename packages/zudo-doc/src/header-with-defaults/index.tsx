@@ -20,6 +20,7 @@ import { ThemeToggle } from "../theme-toggle/index.js";
 import { themeToggleLabels } from "../theme-toggle/labels.js";
 import { SidebarToggle } from "../sidebar-toggle-island/index.js";
 import { toSidebarClientData } from "../sidebar/client-data.js";
+import { sidebarLabels } from "../sidebar/labels.js";
 import { normalizeIslandData } from "../chrome/island-data.js";
 import { headerNavCategoryIcons } from "../category-icons/index.js";
 import type { ChromeContext } from "../factory-context/index.js";
@@ -200,8 +201,11 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
     } : undefined;
     const themeDefaultMode = getThemeDefaultMode();
     const themeRespectSystem = (ctx.settings.colorMode && ctx.settings.colorMode.respectPrefersColorScheme) ?? true;
-    const buildDefaultSidebarNodes = () => buildSidebarNodes(lang, navSection, currentVersion);
-    const defaultSidebar = sidebarNodesProp === undefined ? buildSidebarContext(lang, navSection, currentVersion) : undefined;
+    // A doc page outside every headerNav category gets the desktop sidebar's
+    // full tree (#4927); only pages without a doc slug collapse to the root menu.
+    const emptyWhenUnsectioned = currentSlug === undefined;
+    const buildDefaultSidebarNodes = () => buildSidebarNodes(lang, navSection, currentVersion, emptyWhenUnsectioned);
+    const defaultSidebar = sidebarNodesProp === undefined ? buildSidebarContext(lang, navSection, currentVersion, emptyWhenUnsectioned) : undefined;
     const sidebarNodes =
       sidebarNodesProp === undefined
         ? defaultSidebar!.nodes
@@ -239,6 +243,7 @@ export function createHeaderWithDefaults<S extends Settings = Settings>(
               themeLabels: themeToggleLabels(t, lang),
               themeRespectSystem,
               dateFormats: dateFormatsFor(lang),
+              treeLabels: sidebarLabels(t, lang),
             })}
           />
         ),

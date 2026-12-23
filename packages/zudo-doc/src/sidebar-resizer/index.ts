@@ -116,7 +116,10 @@ export function initSidebarResizer(): void {
   handle.setAttribute("tabindex", "0");
   handle.setAttribute("role", "separator");
   handle.setAttribute("aria-orientation", "vertical");
-  handle.setAttribute("aria-label", "Resize sidebar");
+  handle.setAttribute(
+    "aria-label",
+    document.querySelector<HTMLElement>("[data-zd-resizer-label]")?.dataset.zdResizerLabel || "Resize sidebar",
+  );
   handle.setAttribute("aria-valuemin", String(MIN_W));
   handle.setAttribute("aria-valuemax", String(MAX_W));
   handle.setAttribute("aria-valuenow", String(Math.round(cachedWidth)));

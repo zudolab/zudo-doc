@@ -11,6 +11,7 @@ import {
   type Ref,
 } from "@takazudo/zfb/zudo-react";
 import type {
+  SidebarLabels,
   SidebarNavNode,
   SidebarNavigationContext,
   SidebarRootMenuItem,
@@ -50,6 +51,20 @@ import {
   type NoteTrayGroup,
 } from "../note-tray-model/index.js";
 import { formatMonthDay } from "../format-date/index.js";
+
+const DEFAULT_LABELS: SidebarLabels = {
+  open: "Open sidebar",
+  close: "Close sidebar",
+  filter: "Filter...",
+  filterLabel: "Filter navigation",
+  expand: "Expand {label}",
+  collapse: "Collapse {label}",
+  backToTree: "Back to page navigation",
+};
+
+function disclosureLabel(labels: SidebarLabels, expanded: boolean, label: string): string {
+  return (expanded ? labels.collapse : labels.expand).replace("{label}", () => label);
+}
 
 const STORAGE_KEY = "zd-sidebar-open";
 const GROUPED_TRAY_ITEM_DEPTH = 3;
@@ -138,9 +153,11 @@ function useActiveSlug(
 function RootMenuItemEntry({
   item,
   categoryIcons,
+  treeLabels,
 }: {
   item: ReadonlySignal<SidebarRootMenuItem>;
   categoryIcons?: CategoryIconLookup;
+  treeLabels: SidebarLabels;
 }) {
   const expanded = signal(false);
   const hasChildren = computed(() => !!item.value.children?.length);
@@ -167,7 +184,7 @@ function RootMenuItemEntry({
               )}
               aria-label={computed(
                 () =>
-                  `${expanded.value ? "Collapse" : "Expand"} ${item.value.label}`,
+                  disclosureLabel(treeLabels, expanded.value, item.value.label),
               )}
             >
               <ToggleChevron isExpanded={expanded} className="text-muted" />
@@ -218,6 +235,8 @@ export interface SidebarTreeProps {
   themeLabels?: ThemeToggleLabels;
   themeRespectSystem?: boolean;
   dateFormats?: ResolvedDateFormats;
+  /** Resolved UI strings; English when omitted. */
+  treeLabels?: SidebarLabels;
   /**
    * Distinguishes the desktop tree from the mobile drawer so description ids
    * stay unique while both instances are in the document.
@@ -301,6 +320,7 @@ export function SidebarTree({
   themeLabels,
   themeRespectSystem,
   dateFormats,
+  treeLabels = DEFAULT_LABELS,
   sectionCueIdPrefix = "sidebar",
 }: SidebarTreeProps) {
   const scope = getScope();
@@ -335,15 +355,15 @@ export function SidebarTree({
   }
   const showingRootMenu = signal(false);
   const filterRef: Ref<HTMLInputElement> = { current: null };
-  const filterPlaceholder = signal("Filter...");
+  const filterPlaceholder = signal(treeLabels.filter);
   scope.onActivate(() => {
     ensureSidebarScrollPreserve();
     const platform =
       (navigator as Navigator & { userAgentData?: { platform: string } })
         .userAgentData?.platform ?? navigator.platform;
     filterPlaceholder.value = /mac/i.test(platform)
-      ? "Filter... (⌘ + /)"
-      : "Filter... (Ctrl + /)";
+      ? `${treeLabels.filter} (⌘ + /)`
+      : `${treeLabels.filter} (Ctrl + /)`;
     const handleKeyDown = (event: Event) => {
       const keyEvent = event as KeyboardEvent;
       if (
@@ -386,7 +406,7 @@ export function SidebarTree({
   );
   const menu = (
     <For each={computed(() => rootMenuItems ?? [])} by={(item) => item.href}>
-      {(item) => <RootMenuItemEntry item={item} categoryIcons={categoryIcons} />}
+      {(item) => <RootMenuItemEntry item={item} categoryIcons={categoryIcons} treeLabels={treeLabels} />}
     </For>
   );
   return (
@@ -423,7 +443,7 @@ export function SidebarTree({
                   <input
                     ref={filterRef}
                     type="text"
-                    aria-label="Filter navigation"
+                    aria-label={treeLabels.filterLabel}
                     placeholder={filterPlaceholder}
                     modelValue={query}
                     on:input={(event: Event) => { query.value = (event.target as HTMLInputElement).value; save(); }}
@@ -455,10 +475,10 @@ export function SidebarTree({
               ) : null}
               <div data-sidebar-tree-root>
                 <Show when={computed(() => selectedNodes.value.length === 1 && selectedNodes.value[0]?.shape === "note-tray")}
-                  fallback={() => <NodeList nodes={filteredNodes} categoryIcons={categoryIcons} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />}>
+                  fallback={() => <NodeList nodes={filteredNodes} categoryIcons={categoryIcons} currentSlug={activeSlug} depth={0} forceOpen={computed(() => !!query.value)} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} treeLabels={treeLabels} />}>
                   {() => <Show when={computed(() => !!filteredNodes.value[0])}>{() => (
                     <TrayList tray={computed(() => filteredNodes.value[0]!)} categoryIcons={categoryIcons} itemCount={getNoteTrayItems(selectedNodes.value[0]!).length}
-                      currentSlug={activeSlug} forceOpen={computed(() => !!query.value)} locale={locale} dateFormats={dateFormats} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} />
+                      currentSlug={activeSlug} forceOpen={computed(() => !!query.value)} locale={locale} dateFormats={dateFormats} scopeControls={scopeControls} sectionCueIdPrefix={sectionCueIdPrefix} treeLabels={treeLabels} />
                   )}</Show>}
                 </Show>
               </div>
@@ -485,7 +505,7 @@ export function SidebarTree({
             class="flex w-full items-center gap-hsp-xs px-hsp-sm py-vsp-xs text-left text-small text-muted hover:text-fg border-b border-muted"
           >
             <ChevronRight class="h-icon-sm w-icon-sm shrink-0" />
-            {backToMenuLabel ?? "Back to main menu"}
+            {treeLabels.backToTree}
           </button>
           {menu}
           {footer}
@@ -506,6 +526,7 @@ interface ActiveProps {
   currentSlug: ReadonlySignal<string | undefined>;
   forceOpen: ReadonlySignal<boolean>;
   sectionCueIdPrefix?: string;
+  treeLabels: SidebarLabels;
 }
 interface RowProps extends ActiveProps {
   node: ReadonlySignal<SidebarNavNode>;
@@ -523,6 +544,7 @@ function TrayList({
   locale,
   dateFormats,
   sectionCueIdPrefix,
+  treeLabels,
 }: {
   tray: ReadonlySignal<SidebarNavNode>;
   itemCount: number;
@@ -542,6 +564,7 @@ function TrayList({
         isLast={computed(() => items.value.length === 0)}
         forceOpen={forceOpen}
         sectionCueIdPrefix={sectionCueIdPrefix}
+        treeLabels={treeLabels}
       />
       <Show
         when={computed(() => sidebarStyle.value === "index")}
@@ -562,6 +585,7 @@ function TrayList({
                 trayOccurrence={computed(() => tray.value.occurrenceId ?? tray.value.slug)}
                 scopeControls={scopeControls}
                 sectionCueIdPrefix={sectionCueIdPrefix}
+                treeLabels={treeLabels}
                 group={group}
                 grouping={computed(
                   () => sidebarStyle.value as "year" | "month",
@@ -596,6 +620,7 @@ function TrayList({
                 locale={locale}
                 dateFormats={dateFormats}
                 sectionCueIdPrefix={sectionCueIdPrefix}
+                treeLabels={treeLabels}
               />
             )}
           </For>
@@ -616,6 +641,7 @@ function TrayItem({
   locale,
   dateFormats,
   sectionCueIdPrefix,
+  treeLabels,
 }: {
   item: ReadonlySignal<SidebarNavNode>;
   currentSlug: ReadonlySignal<string | undefined>;
@@ -628,6 +654,7 @@ function TrayItem({
   locale?: string;
   dateFormats?: ResolvedDateFormats;
   sectionCueIdPrefix?: string;
+  treeLabels: SidebarLabels;
 }) {
   const active = computed(() => item.value.slug === currentSlug.value);
   const shortDate = computed(() =>
@@ -749,6 +776,7 @@ function TrayGroupNode({
   forceOpen,
   isLast,
   sectionCueIdPrefix,
+  treeLabels,
 }: {
   traySlug: ReadonlySignal<string>;
   trayOccurrence: ReadonlySignal<string>;
@@ -830,7 +858,7 @@ function TrayGroupNode({
           style={{ "padding-left": padLeft(1, true) }}
           aria-expanded={computed(() => (expanded.value ? "true" : "false"))}
           aria-label={computed(
-            () => `${expanded.value ? "Collapse" : "Expand"} ${label.value}`,
+            () => disclosureLabel(treeLabels, expanded.value, label.value),
           )}
           data-zd-sidebar-open-key={storageKey}
         >
@@ -863,6 +891,7 @@ function TrayGroupNode({
                   locale={locale}
                   dateFormats={dateFormats}
                   sectionCueIdPrefix={sectionCueIdPrefix}
+                  treeLabels={treeLabels}
                   depth={GROUPED_TRAY_ITEM_DEPTH}
                   guideLeft={toggleGuideLeft(1)}
                 />
@@ -883,6 +912,7 @@ function NodeList({
   forceOpen,
   scopeControls,
   sectionCueIdPrefix,
+  treeLabels,
 }: { nodes: ReadonlySignal<SidebarNavNode[]>; depth: number } & ActiveProps) {
   return (
     <For each={nodes} by={(node) => node.occurrenceId ?? node.slug}>
@@ -901,6 +931,7 @@ function NodeList({
                 forceOpen={forceOpen}
                 scopeControls={scopeControls}
                 sectionCueIdPrefix={sectionCueIdPrefix}
+                treeLabels={treeLabels}
               />
             )}
           >
@@ -914,6 +945,7 @@ function NodeList({
                 forceOpen={forceOpen}
                 scopeControls={scopeControls}
                 sectionCueIdPrefix={sectionCueIdPrefix}
+                treeLabels={treeLabels}
               />
             )}
           </Show>
@@ -981,6 +1013,7 @@ function CategoryNode({
   forceOpen,
   scopeControls,
   sectionCueIdPrefix,
+  treeLabels,
 }: RowProps) {
   const scope = getScope();
   const containsCurrent = computed(() =>
@@ -1083,7 +1116,7 @@ function CategoryNode({
               )}
               aria-label={computed(
                 () =>
-                  `${expanded.value ? "Collapse" : "Expand"} ${node.value.label}`,
+                  disclosureLabel(treeLabels, expanded.value, node.value.label),
               )}
             >
               <span class="aspect-square flex items-center justify-center w-[1.5rem] shrink-0 border border-muted">
@@ -1129,14 +1162,14 @@ function CategoryNode({
                 on:click={toggle}
                 class={computed(
                   () =>
-                    `aspect-square flex items-center justify-center w-[1.5rem] border-y border-l hover:underline focus:underline ${active.value ? "border-bg/30" : "border-muted"}`,
+                    `aspect-square flex items-center justify-center w-[1.5rem] border hover:underline focus:underline ${active.value ? "border-bg/30" : "border-muted"}`,
                 )}
                 aria-expanded={computed(() =>
                   expanded.value ? "true" : "false",
                 )}
                 aria-label={computed(
                   () =>
-                    `${expanded.value ? "Collapse" : "Expand"} ${node.value.label}`,
+                    disclosureLabel(treeLabels, expanded.value, node.value.label),
                 )}
               >
                 <ToggleChevron
@@ -1160,6 +1193,7 @@ function CategoryNode({
               forceOpen={forceOpen}
               scopeControls={scopeControls}
               sectionCueIdPrefix={sectionCueIdPrefix}
+              treeLabels={treeLabels}
             />
           </div>
         )}

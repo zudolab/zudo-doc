@@ -34,7 +34,7 @@
 // drag the whole `createChrome` tree into hosts that only want the helper).
 
 import type { Child, Component } from "@takazudo/zfb/zudo-react";
-import type { BreadcrumbItem } from "./breadcrumb/index.js";
+import type { BreadcrumbItem, BreadcrumbLabels } from "./breadcrumb/index.js";
 import type { DocPageNavNode } from "./doc-page-shell/index.js";
 import type { HeadingItem } from "./toc/index.js";
 import type { ChromeHostBindings } from "./factory-context/index.js";
@@ -172,6 +172,8 @@ export interface TocSlotProps {
 export interface BreadcrumbSlotProps {
   items: BreadcrumbItem[];
   rightSlot?: Child;
+  /** Localized accessible names for the landmark and the icon-only home rung. */
+  labels?: BreadcrumbLabels;
 }
 
 /** Props supplied to the doc-route `DocPager` replacement. */

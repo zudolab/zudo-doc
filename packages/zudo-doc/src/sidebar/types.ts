@@ -70,6 +70,20 @@ export interface SidebarRootMenuItem {
 }
 
 /**
+ * Resolved UI strings for the sidebar tree, drawer and toggles. Serialized as
+ * island props, so templates stay strings: `{label}` is the entry's own label.
+ */
+export interface SidebarLabels {
+  open: string;
+  close: string;
+  filter: string;
+  filterLabel: string;
+  expand: string;
+  collapse: string;
+  backToTree: string;
+}
+
+/**
  * Locale switcher link rendered inside the mobile sidebar footer.
  * Matches `LocaleLink` in the host project's `src/types/locale.ts`.
  */

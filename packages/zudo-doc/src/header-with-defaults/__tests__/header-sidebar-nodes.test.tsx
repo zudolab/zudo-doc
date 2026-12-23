@@ -83,6 +83,11 @@ describe("createHeaderWithDefaults — #4219 sidebarNodes override", () => {
     expect(getSidebarToggleNodes(withSection)).toEqual([{ ...fixedNode("guides/intro"), occurrenceId: "auto/0" }]);
   });
 
+  it.each(["en", "ja"])("keeps the full tree on a %s doc page outside every headerNav category (#4927)", (lang) => {
+    const vnode = createHeaderWithDefaults(makeCtx())({ lang, currentSlug: "guides/intro" }) as AnyVNode;
+    expect(getSidebarToggleNodes(vnode)).toEqual([{ ...fixedNode("guides/intro"), occurrenceId: "auto/0" }]);
+  });
+
   it("omits undefined values from nested island props before constructing descriptions", () => {
     const header = createHeaderWithDefaults(makeCtx())({ lang: "en" }) as AnyVNode;
     const sidebarIsland = header.props["sidebarToggle"] as AnyVNode;

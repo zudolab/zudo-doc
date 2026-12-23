@@ -215,6 +215,7 @@ its own sidebar-tree data prep and does not receive this prop.
 | `./sidebar-tree-island` | Sidebar tree client island |
 | `./sidebar-toggle-island` | Sidebar toggle client island |
 | `./desktop-sidebar-toggle-island` | Desktop sidebar toggle client island |
+| `./footer-clearance` | `keepAboveFooter(selector)`: lifts the fixed sidebar and TOC handles above the footer while it is in view |
 | `./sidebar-resizer` | Sidebar resizer component |
 | `./sidebar-prepaint` | Sidebar prepaint (flash-of-wrong-state prevention) |
 | `./sidebar-utils` | Sidebar utility helpers |

@@ -1,4 +1,5 @@
 /** @jsxRuntime automatic */
+import { breadcrumbLabels } from "../breadcrumb/labels.js";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { assertChromeContext } from "../chrome/assert-chrome-context.js";
 import { deriveBodyEndIslands, deriveComposeMetaTitle } from "../chrome/derive.js";
@@ -48,7 +49,7 @@ export function createAssetIndexPageView<S extends Settings = Settings>(ctx: Chr
     const labels = resolveAssetIndexPageLabels(t, locale);
     const title = labels.crumb;
     return (
-      <DocLayoutWithDefaults title={composeMetaTitle(title)} head={<HeadWithDefaults title={title} description={labels.indexDescription} canonical={ctx.absoluteUrl(indexUrl)} locale={locale} />} lang={locale} dataThemePack={dataThemePack} noindex={settings.noindex} hideSidebar hideToc sidebarOverride={false} contentWide breadcrumbOverride={<BreadcrumbWithDefaults items={[{ label: "", href: homeUrl }, { label: title }]} />} headerOverride={<HeaderWithDefaults lang={locale} currentPath={indexUrl} hideSidebarToggle />} footerOverride={<FooterWithDefaults lang={locale} />} bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />} enableClientRouter={settings.dynamicPageTransition}>
+      <DocLayoutWithDefaults title={composeMetaTitle(title)} head={<HeadWithDefaults title={title} description={labels.indexDescription} canonical={ctx.absoluteUrl(indexUrl)} locale={locale} />} lang={locale} dataThemePack={dataThemePack} noindex={settings.noindex} hideSidebar hideToc sidebarOverride={false} contentWide breadcrumbOverride={<BreadcrumbWithDefaults items={[{ label: "", href: homeUrl }, { label: title }]} labels={breadcrumbLabels(t, locale)} />} headerOverride={<HeaderWithDefaults lang={locale} currentPath={indexUrl} hideSidebarToggle />} footerOverride={<FooterWithDefaults lang={locale} />} bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />} enableClientRouter={settings.dynamicPageTransition}>
         <AssetIndexPageBody entries={entries} labels={labels} base={settings.base} routePrefix={routePrefix} dir={dir} locale={localeSegment} />
       </DocLayoutWithDefaults>
     );

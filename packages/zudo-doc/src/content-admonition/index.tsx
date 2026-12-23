@@ -28,10 +28,12 @@ export interface AdmonitionProps {
 /**
  * Build the admonition component for a single variant. The title row is always
  * rendered — defaulting to the capitalized variant name when the author gives
- * no `title` — matching the Astro reference where every callout shows a title.
+ * no `title`; the MDX map passes the localized one — matching the Astro reference where every callout shows a title.
  */
-export function makeAdmonition(variant: AdmonitionVariant) {
-  const defaultTitle = admonitionComponentName(variant);
+export function makeAdmonition(
+  variant: AdmonitionVariant,
+  defaultTitle: string = admonitionComponentName(variant),
+) {
   return function Admonition({ title, children }: AdmonitionProps): Child {
     const heading = title && title.length > 0 ? title : defaultTitle;
     return (

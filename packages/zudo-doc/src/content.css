@@ -153,6 +153,16 @@
   outline-offset: 2px;
 }
 
+/* The empty link has no width, so its heading carries the focus ring. */
+.zd-content :where(h2, h3, h4, h5, h6):has(> .hash-link:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.zd-content :where(h2, h3, h4, h5, h6):has(> .hash-link:focus-visible) > .hash-link {
+  outline: none;
+}
+
 /* ── Links ── */
 
 /* Link reset inside site-nav (component can't detect ancestor context) */
@@ -569,6 +579,12 @@ a.text-accent.underline {
 .zd-home-copy,
 .zd-home-links {
   min-inline-size: 0;
+}
+
+/* Shrinks with narrow phones so a 13-letter word ("Documentation") stays whole;
+ * wrapping anywhere remains the fallback for longer ones. */
+.zd-home-copy > h1[data-zd-site-name] {
+  font-size: min(var(--text-heading), 12.5vw);
 }
 
 .zd-home-links {
