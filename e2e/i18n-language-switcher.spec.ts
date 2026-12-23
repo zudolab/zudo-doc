@@ -186,7 +186,7 @@ test.describe("i18n language dialog: mobile drawer", () => {
     await trigger.click();
     await dialog.getByRole("link", { name: "日本語" }).click();
     await expect(page).toHaveURL(/\/ja\/docs\/getting-started\/$/);
-    await page.getByRole("button", { name: "Open sidebar" }).click();
+    await page.getByRole("button", { name: "サイドバーを開く" }).click();
     await mobileSidebar.getByRole("button", { name: "言語", exact: true }).click();
     await expect(mobileSidebar.getByRole("dialog", { name: "言語" })).toBeVisible();
     await expect(mobileSidebar.locator('a[lang="en"]')).toHaveAttribute("href", PAGE_EN);

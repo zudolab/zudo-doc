@@ -165,7 +165,7 @@ describe("primary chrome replacement slots", () => {
 
     expect(html).toContain('data-slot="header-only"');
     expect(html).toContain('data-zfb-island="SidebarTree"');
-    expect(html).toContain('aria-label="Breadcrumb"');
+    expect(html).toContain('aria-label="breadcrumb.label"');
     expect(html).toContain('data-zfb-island="Toc"');
     expect(html).toContain('class="mt-vsp-2xl grid grid-cols-2 gap-hsp-xl"');
     expect(html).toContain("<footer");

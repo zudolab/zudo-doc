@@ -392,6 +392,26 @@ describe("admit re-derives evidence server-side and never writes", () => {
     expect(JSON.parse(readFileSync(join(w.dir, "a2-evidence.json"), "utf8")).errors.join()).toMatch(/downloaded artifact/);
   });
 
+  it("reads the A2 log on a gh without --allow-escape-sequences and records the same evidence (#4930)", async () => {
+    const evidence = (w) => JSON.parse(readFileSync(join(w.dir, "a2-evidence.json"), "utf8").replaceAll(w.dir, "<dir>"));
+    const modern = world();
+    expect(await releaseMain(admitArgs(modern), modern.deps)).toBe(0);
+    const old = world();
+    const { exec } = old.deps;
+    old.deps.exec = (cmd, args, opts) => (args.includes("--allow-escape-sequences") ? { status: 1, stdout: "", stderr: "unknown flag: --allow-escape-sequences" } : exec(cmd, args, opts));
+    expect(await releaseMain(admitArgs(old), old.deps)).toBe(0);
+    expect(evidence(old)).toEqual(evidence(modern));
+  });
+
+  it("does not retry any other A2 log failure", async () => {
+    const w = world();
+    const { exec } = w.deps;
+    let logReads = 0;
+    w.deps.exec = (cmd, args, opts) => (args[1]?.endsWith("/jobs/9/logs") ? (logReads++, { status: 1, stdout: "", stderr: "HTTP 410: Gone" }) : exec(cmd, args, opts));
+    expect(await releaseMain(admitArgs(w), w.deps)).toBe(2);
+    expect(logReads).toBe(1);
+  });
+
   it("blocks when A2 did not execute (green job, skipped test step)", async () => {
     const w = world({ a2Step: "skipped", a2Decision: "SKIP (no A2 build input changed)" });
     expect(await releaseMain(admitArgs(w), w.deps)).toBe(1);

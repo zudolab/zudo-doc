@@ -37,6 +37,8 @@ export interface SidebarPrepaintProps {
    * toggle is skipped — there is no visible sidebar for it to collapse.
    */
   hideSidebar?: boolean;
+  /** Resolved toggle strings; English when omitted. */
+  labels?: { show: string; hide: string };
 }
 
 /** Settings subset read by the sidebar-prepaint factories. */
@@ -125,6 +127,7 @@ export function createSidebarPrepaint(
    */
   function SidebarPrepaint({
     hideSidebar,
+    labels,
   }: SidebarPrepaintProps): JSX.Element | undefined {
     if (!sidebarPrepaintActive(settings, hideSidebar)) return undefined;
 
@@ -132,7 +135,7 @@ export function createSidebarPrepaint(
       <>
         {Island({
           when: "load",
-          children: <DesktopSidebarToggle />,
+          children: <DesktopSidebarToggle labels={labels} />,
         }) as unknown as Description}
       </>
     );

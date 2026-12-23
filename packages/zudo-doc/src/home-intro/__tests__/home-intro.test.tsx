@@ -12,6 +12,14 @@ async function html(source: string, options = settings) {
 }
 
 describe("home introduction contract", () => {
+  it("translates admonition titles", async () => {
+    const intro = await prepareHomeIntro("> [!NOTE]\n> Body", settings, "ja");
+    const output = renderToString(
+      <CompactProse intro={intro} t={(key, locale) => `${locale}:${key}`} locale="ja" />,
+    );
+    expect(output).toContain('<p class="admonition-title">ja:admonition.note</p>');
+  });
+
   it("resolves locale overrides, explicit empty and blank headings independently", () => {
     const configured = { ...settings, home: { introMarkdown: "Fallback", sitemapHeading: "Index" }, locales: { ...settings.locales, ja: { ...settings.locales.ja, introMarkdown: "", sitemapHeading: "  " } } };
     expect(resolveHomeIntro(configured, "en", "Explore")).toEqual({ introMarkdown: "Fallback", sitemapHeading: "Index" });

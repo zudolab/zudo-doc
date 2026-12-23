@@ -22,6 +22,7 @@ import type { Child } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { DocLayoutWithDefaults } from "../doclayout/index.js";
 import type { BreadcrumbItem } from "../breadcrumb/index.js";
+import { breadcrumbLabels } from "../breadcrumb/labels.js";
 import { DocCardGrid, TagNav } from "../nav-indexing/index.js";
 import type { TagItem, TagNavLabels } from "../nav-indexing/index.js";
 import { createTagMapForLocale } from "../tag-map/index.js";
@@ -214,7 +215,7 @@ export function createTagPages<S extends Settings = Settings>(
         // hidden on this page anyway (zudolab/zudo-doc#2057).
         sidebarOverride={<></>}
         headerOverride={<HeaderWithDefaults lang={locale} currentPath={ctx.tagHref(id, locale)} />}
-        breadcrumbOverride={<Breadcrumb items={breadcrumbItems} />}
+        breadcrumbOverride={<Breadcrumb items={breadcrumbItems} labels={breadcrumbLabels(t, locale)} />}
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
         {...(settings.dynamicPageTransition !== undefined
@@ -268,7 +269,7 @@ export function createTagPages<S extends Settings = Settings>(
         // hidden on this page anyway (zudolab/zudo-doc#2057).
         sidebarOverride={<></>}
         headerOverride={<HeaderWithDefaults lang={locale} currentPath={withBase(tagIndexPath(locale, defaultLocale))} />}
-        breadcrumbOverride={<Breadcrumb items={breadcrumbItems} />}
+        breadcrumbOverride={<Breadcrumb items={breadcrumbItems} labels={breadcrumbLabels(t, locale)} />}
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
         {...(settings.dynamicPageTransition !== undefined

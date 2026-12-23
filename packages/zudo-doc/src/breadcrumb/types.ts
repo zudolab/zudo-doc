@@ -24,3 +24,9 @@ export interface BreadcrumbItem {
   label: string;
   href?: string;
 }
+
+/** Accessible names for the trail landmark and its icon-only home rung. */
+export interface BreadcrumbLabels {
+  nav: string;
+  home: string;
+}

@@ -699,6 +699,15 @@ body {
   outline-offset: 2px;
 }
 
+.zd-content :where(h2, h3, h4, h5, h6):has( > .hash-link:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.zd-content :where(h2, h3, h4, h5, h6):has( > .hash-link:focus-visible) > .hash-link {
+  outline: none;
+}
+
 :where(.zd-content [data-site-nav] a) {
   color: inherit;
   text-decoration: none;
@@ -976,6 +985,10 @@ a.text-accent.underline {
 
 .zd-home-copy, .zd-home-links {
   min-inline-size: 0;
+}
+
+.zd-home-copy > h1[data-zd-site-name] {
+  font-size: min(var(--text-heading), 12.5vw);
 }
 
 .zd-home-links {

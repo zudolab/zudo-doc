@@ -20,6 +20,13 @@ describe("<CodeBlockEnhancer />", () => {
     expect(html).toContain('aria-live="polite"');
   });
 
+  it("carries localized button strings on the announce region (#4950)", () => {
+    const html = render(<CodeBlockEnhancer labels={{ copy: "コピー", copied: "完了", wrap: "折り返し" }} />);
+    expect(html).toContain('data-copy="コピー"');
+    expect(html).toContain('data-copied="完了"');
+    expect(html).toContain('data-wrap="折り返し"');
+  });
+
   it("renders a <script> tag with the init script", () => {
     const html = render(<CodeBlockEnhancer />);
     expect(html).toContain("<script");

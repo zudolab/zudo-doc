@@ -327,7 +327,10 @@ export async function cmdA2Evidence(d, o) {
   const a2 = jobs.find((/** @type {any} */ j) => j.name === A2_JOB_NAME);
   let jobLog = "";
   if (a2) {
-    const r = d.exec("gh", ["api", `repos/${REPO}/actions/jobs/${a2.id}/logs`, "--allow-escape-sequences"]);
+    const args = ["api", `repos/${REPO}/actions/jobs/${a2.id}/logs`];
+    let r = d.exec("gh", [...args, "--allow-escape-sequences"]);
+    // gh before 2.97 has no such flag and always prints the raw log, so the fallback yields the same bytes.
+    if (r.status !== 0 && /unknown flag: --allow-escape-sequences/.test(r.stderr)) r = d.exec("gh", args);
     if (r.status !== 0) throw unknown(`A2 job log unavailable: ${r.stderr.trim()}`);
     jobLog = r.stdout;
   }

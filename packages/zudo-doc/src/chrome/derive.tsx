@@ -939,6 +939,7 @@ export function deriveMdxComponents(ctx: ChromeContext) {
       // renders MDX using these tags without the "MDX requires '<X>' to be
       // passed via the 'components' prop" error.
       extras: mdxExtras as never,
+      t: ctx.t,
     });
   }
 

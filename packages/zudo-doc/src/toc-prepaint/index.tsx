@@ -47,6 +47,8 @@ export interface TocPrepaintProps {
    * button ignores this flag.
    */
   restoreReservedColumn?: boolean;
+  /** Resolved toggle strings; English when omitted. */
+  labels?: { show: string; hide: string };
 }
 
 /** Settings subset read by the toc-prepaint factories. */
@@ -158,6 +160,7 @@ export function createTocPrepaint(
    */
   function TocPrepaint({
     shouldRenderDefaultToc,
+    labels,
   }: TocPrepaintProps): JSX.Element | undefined {
     if (!tocPrepaintActive(settings, shouldRenderDefaultToc)) return undefined;
 
@@ -165,7 +168,7 @@ export function createTocPrepaint(
       <>
         {Island({
           when: "load",
-          children: <DesktopTocToggle />,
+          children: <DesktopTocToggle labels={labels} />,
         }) as unknown as Description}
       </>
     );

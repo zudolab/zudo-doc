@@ -26,8 +26,9 @@ const manifest: AssetManifest = {
 
 const nav = () => null;
 
-function makeComponents(assetManifest: AssetManifest | null, imageEnlarge = true, assetViewerLocale?: string) {
+function makeComponents(assetManifest: AssetManifest | null, imageEnlarge = true, assetViewerLocale?: string, t?: (key: string) => string) {
   return createMdxComponents({
+    ...(t ? { t } : {}),
     settings: {
       base: "/project",
       imageEnlarge,
@@ -223,5 +224,36 @@ describe("MDX component map SSR fixture", () => {
     expect(html).toContain('data-tab-btn="TS-0"');
     expect(html).toContain('data-tab-btn="JS-1"');
     expect(html).toContain('<pre data-lang="ts">\n\nconst x = 1;</pre>');
+  });
+});
+
+describe("localized admonition titles and heading anchors (#4950)", () => {
+  const ja: Record<string, string> = {
+    "admonition.note": "メモ",
+    "heading.directLink": "「{label}」への直接リンク",
+  };
+  const translated = makeComponents(null, true, undefined, (key) => ja[key] ?? key);
+  const anchor = { href: "#x", class: "hash-link", "aria-label": "Direct link to $& Setup" };
+
+  it("uses the translated default title, and keeps an authored one", () => {
+    const Note = translated.Note as Component<Record<string, unknown>>;
+    expect(render(h(Note, {}, "body"))).toContain("メモ");
+    const authored = render(h(Note, { title: "Custom" }, "body"));
+    expect(authored).toContain("Custom");
+    expect(authored).not.toContain("メモ");
+  });
+
+  it("translates the heading anchor name without interpreting the heading text", () => {
+    const A = translated.a as Component<Record<string, unknown>>;
+    expect(render(h(A, anchor))).toContain("「$&amp; Setup」への直接リンク");
+    expect(render(h(A, { href: "/docs/x/", "aria-label": "Direct link to X" }, "X"))).toContain(
+      'aria-label="Direct link to X"',
+    );
+  });
+
+  it("stays English without a translation lookup", () => {
+    const plain = makeComponents(null);
+    expect(render(h(plain.Note as Component<Record<string, unknown>>, {}, "body"))).toContain("Note");
+    expect(render(h(plain.a as Component<Record<string, unknown>>, anchor))).toContain("Direct link to");
   });
 });

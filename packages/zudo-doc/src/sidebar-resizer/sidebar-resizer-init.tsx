@@ -85,7 +85,8 @@ export const SIDEBAR_RESIZER_INIT_SCRIPT = `(function(){
     handle.setAttribute("tabindex","0");
     handle.setAttribute("role","separator");
     handle.setAttribute("aria-orientation","vertical");
-    handle.setAttribute("aria-label","Resize sidebar");
+    var labelSource=document.querySelector("[data-zd-resizer-label]");
+    handle.setAttribute("aria-label",labelSource&&labelSource.getAttribute("data-zd-resizer-label")||"Resize sidebar");
     handle.setAttribute("aria-valuemin",String(MIN_W));
     handle.setAttribute("aria-valuemax",String(MAX_W));
     handle.setAttribute("aria-valuenow",String(Math.round(cachedWidth)));
@@ -200,9 +201,9 @@ export const SIDEBAR_RESIZER_INIT_SCRIPT = `(function(){
  *   Strategy B SPA navigation support.
  * - Idempotent: repeated calls on the same DOM are safe.
  */
-export function SidebarResizerInit(): JSX.Element {
+export function SidebarResizerInit({ label }: { label?: string }): JSX.Element {
   return (
-    <script rawHtml={SIDEBAR_RESIZER_INIT_SCRIPT} />
+    <script {...(label ? { "data-zd-resizer-label": label } : {})} rawHtml={SIDEBAR_RESIZER_INIT_SCRIPT} />
   );
 }
 

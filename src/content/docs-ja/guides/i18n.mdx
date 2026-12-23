@@ -178,6 +178,24 @@ export default defineConfig(
 );
 ```
 
+### ナビゲーションとコードブロックの操作
+
+共通クロームのラベルに使うキーです。組み込みテーブルには英語と日本語があり、どのキーも `translations` で上書きできます。
+
+| 翻訳キー | 用途 |
+|----------|------|
+| `breadcrumb.label`、`breadcrumb.home` | パンくずリストとホームアイコンリンクのアクセシブルネーム |
+| `sidebar.open`、`sidebar.close` | モバイルドロワーのボタン |
+| `sidebar.show`、`sidebar.hide` | デスクトップのサイドバー開閉ハンドル |
+| `toc.show`、`toc.hide` | デスクトップの目次開閉ハンドル |
+| `sidebar.resize` | サイドバー幅の変更ハンドル |
+| `sidebar.filter`、`sidebar.filterLabel` | サイドバー絞り込み欄のプレースホルダーとアクセシブルネーム |
+| `sidebar.expand`、`sidebar.collapse` | ツリーの開閉ボタン。`{label}` はカテゴリ名 |
+| `sidebar.backToTree` | ドロワーのメインメニューからページツリーに戻るボタン |
+| `heading.directLink` | 見出しアンカーのアクセシブルネーム。`{label}` は見出しのテキスト |
+| `admonition.note`、`admonition.tip`、`admonition.info`、`admonition.warning`、`admonition.danger`、`admonition.caution`、`admonition.important` | タイトルを指定していないアドモニションのタイトル |
+| `code.copy`、`code.copied`、`code.wrapToggle` | コードブロックのボタンとコピー完了の読み上げ |
+
 ## ロケールを追加する
 
 ドイツ語などのロケールを追加するには、次の手順を実行します。

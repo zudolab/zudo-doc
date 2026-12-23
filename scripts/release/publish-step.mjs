@@ -14,7 +14,7 @@
 // Exit codes: 0 ok, 1 blocked/failed, 2 unknown (registry/GitHub uncertainty).
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -41,7 +41,7 @@ import {
  * @typedef {{
  *   exec: (cmd: string, args: string[], opts?: {cwd?: string, inherit?: boolean, env?: NodeJS.ProcessEnv}) => ExecResult,
  *   fetchImpl?: typeof fetch, sleep?: (ms: number) => Promise<unknown>, env: NodeJS.ProcessEnv,
- *   readFile: (p: string) => string, log: (s: string) => void, now: () => number, cwd: string,
+ *   readFile: (p: string) => string, writeFile: (p: string, c: string) => void, log: (s: string) => void, now: () => number, cwd: string,
  *   pollAttempts?: number, pollDelayMs?: number, visibilityAttempts?: number,
  * }} Deps
  */
@@ -61,6 +61,7 @@ export function realDeps() {
     },
     env: process.env,
     readFile: (p) => readFileSync(p, "utf8"),
+    writeFile: (p, c) => writeFileSync(p, c),
     log: (s) => console.log(s),
     now: () => Date.now(),
     cwd: process.cwd(),
@@ -258,13 +259,32 @@ export async function cmdGuard(d, o) {
   return 0;
 }
 
+/**
+ * npm derives `gitHead` only when it packs a directory. pnpm hands it a tarball
+ * (the pack that rewrites `workspace:`), so the field is stamped into the
+ * manifest for the duration of that pack and the file is restored afterwards.
+ * @template T
+ * @param {Deps} d @param {ReturnType<typeof getPackage>} pkg @param {() => T} fn @returns {T}
+ */
+function withGitHead(d, pkg, fn) {
+  const file = join(d.cwd, pkg.dir, "package.json");
+  const original = d.readFile(file);
+  const gitHead = must(d, "git", ["rev-parse", "HEAD"]);
+  d.writeFile(file, `${JSON.stringify({ ...JSON.parse(original), gitHead }, null, 2)}\n`);
+  try {
+    return fn();
+  } finally {
+    d.writeFile(file, original);
+  }
+}
+
 /** @param {Deps} d @param {Record<string, string|boolean>} o */
 export function cmdPackCheck(d, o) {
   const pkg = getPackage(String(o.package));
   const dir = mkdtempSync(join(tmpdir(), "pack-check-"));
   try {
     if (pkg.key === "create-zudo-doc") must(d, "npm", ["pack", "--pack-destination", dir], { cwd: join(d.cwd, pkg.dir) });
-    else must(d, "pnpm", ["--filter", pkg.name, "pack", "--pack-destination", dir]);
+    else withGitHead(d, pkg, () => must(d, "pnpm", ["--filter", pkg.name, "pack", "--pack-destination", dir]));
     const tgz = readdirSync(dir).find((f) => f.endsWith(".tgz"));
     if (!tgz) throw new ReleaseError("pack produced no tarball");
     const manifest = JSON.parse(must(d, "tar", ["-xOzf", join(dir, tgz), "package/package.json"]));
@@ -275,6 +295,7 @@ export function cmdPackCheck(d, o) {
       }
     }
     if (manifest.name !== pkg.name) throw new ReleaseError(`packed name ${manifest.name} != ${pkg.name}`);
+    if (pkg.key !== "create-zudo-doc" && !manifest.gitHead) throw new ReleaseError("packed manifest carries no gitHead");
     if (leaks.length) throw new ReleaseError(`packed manifest still has workspace: specifiers: ${leaks.join(", ")}`);
     d.log(`OK: packed ${manifest.name}@${manifest.version}; no workspace: specifiers`);
   } finally {
@@ -291,7 +312,7 @@ export function cmdPublish(d, o) {
   const r =
     pkg.key === "create-zudo-doc"
       ? d.exec("npm", ["publish", "--access", "public", "--provenance", "--tag", distTag], { cwd: join(d.cwd, pkg.dir), inherit: true })
-      : d.exec("pnpm", ["--filter", pkg.name, "publish", "--access", "public", "--provenance", "--no-git-checks", "--tag", distTag], { inherit: true });
+      : withGitHead(d, pkg, () => d.exec("pnpm", ["--filter", pkg.name, "publish", "--access", "public", "--provenance", "--no-git-checks", "--tag", distTag], { inherit: true }));
   if (r.status !== 0) {
     // The npm/pnpm error above is the original error; this only adds context.
     d.log(`::error::Publishing ${pkg.name}@${version} failed (exit ${r.status}). The registry state is now uncertain; re-run this workflow to resume — the guard will classify it.`);

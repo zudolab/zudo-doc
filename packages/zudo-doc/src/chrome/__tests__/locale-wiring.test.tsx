@@ -1,4 +1,5 @@
 /** @jsxRuntime automatic */
+import { defaultTranslations } from "../../i18n-defaults/index.js";
 import "../../__tests__/fixtures/install-island-metadata.js";
 import { describe, expect, it } from "vitest";
 import type { Description } from "@takazudo/zfb/zudo-react";
@@ -40,6 +41,7 @@ describe("sidebar locale wiring", () => {
           defaultLocale: "ja", locales: ["ja"],
           i18n: { defaultLocale: "ja", locales: ["ja"], getLocaleLabel: () => "日本語" },
           buildNavTree: () => nodes,
+          t: (key, lang) => defaultTranslations[lang ?? "ja"]?.[key] ?? key,
         },
       });
       // Omit lang to exercise the configured default, and scope the mobile drawer
@@ -51,8 +53,9 @@ describe("sidebar locale wiring", () => {
           .props["sidebarToggle"] as Description;
       const html = render(vnode);
       expect(html).toContain(`data-zfb-island="${path === "desktop" ? "SidebarTree" : "SidebarToggle"}"`);
-      expect(html).toContain('aria-label="Collapse 2026年8月"');
+      expect(html).toContain('aria-label="「2026年8月」を折りたたむ"');
       expect(html).not.toContain("2026 August");
+      expect(html).not.toMatch(/aria-label="(?:Collapse|Expand|Open|Close|Filter)/);
       expect(islandProps(html).locale).toBe("ja");
       expect(islandProps(html)).not.toHaveProperty("localeLinks");
     });

@@ -12,7 +12,7 @@ import { AFTER_NAVIGATE_EVENT, ensureNestedIslandPropsRefresh } from "../transit
 import { SidebarTree } from "../sidebar-tree-island/index.js";
 import { notifySidebarScrollReady } from "../sidebar-tree-island/sidebar-scroll-preserve.js";
 import type { ThemeToggleLabels } from "../theme-toggle/index.js";
-import type { SidebarNavNode, SidebarRootMenuItem, SidebarLocaleLink, SidebarNavigationContext } from "../sidebar/types.js";
+import type { SidebarLabels, SidebarNavNode, SidebarRootMenuItem, SidebarLocaleLink, SidebarNavigationContext } from "../sidebar/types.js";
 import type { LanguageSwitcherProps } from "../i18n-version/index.js";
 import type { ResolvedDateFormats } from "../settings.js";
 
@@ -67,6 +67,8 @@ export interface SidebarToggleProps {
    * locale-specific props from crossing locales.
    */
   dateFormats?: ResolvedDateFormats;
+  /** Resolved UI strings; English when omitted. */
+  treeLabels?: SidebarLabels;
 }
 
 export function SidebarToggle({
@@ -83,6 +85,7 @@ export function SidebarToggle({
   themeLabels,
   themeRespectSystem,
   dateFormats,
+  treeLabels,
 }: SidebarToggleProps) {
   // State starts closed on the server and client so the hydration markup is
   // byte-stable. The tree stays mounted inside this island and receives the
@@ -194,7 +197,7 @@ export function SidebarToggle({
         }}
         class={toggleClass}
         aria-label={computed(() =>
-          open.value ? "Close sidebar" : "Open sidebar",
+          open.value ? (treeLabels?.close ?? "Close sidebar") : (treeLabels?.open ?? "Open sidebar"),
         )}
         aria-expanded={computed(() => (open.value ? "true" : "false"))}
       >
@@ -286,6 +289,7 @@ export function SidebarToggle({
             themeLabels={themeLabels}
             themeRespectSystem={themeRespectSystem}
             dateFormats={dateFormats}
+            treeLabels={treeLabels}
             sectionCueIdPrefix="drawer"
           />
         </div>

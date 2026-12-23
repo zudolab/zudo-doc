@@ -8,6 +8,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.2.0] - 2026-12-23
+
+### Other Changes
+
+- New projects depend on `@takazudo/zudo-doc` `^19.2.0` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^19.2.0`.
+
 ## [19.1.4] - 2026-12-23
 
 ### Bug Fixes
