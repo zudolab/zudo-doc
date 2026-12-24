@@ -2,7 +2,7 @@
 
 ## First-time setup on a new machine
 
-The repository supports Node.js 26.15.0 and pnpm 12.29.0 locally and in CI. `mise.toml` is the single source of truth for those tool versions. Install [mise](https://mise.jdx.dev/), then run `mise install` from the repository root before installing dependencies. `package.json` `engines.node` (`>=26.15.0`) and `packageManager` (`pnpm@12.29.0`) stay aligned with `mise.toml`.
+`mise.toml` is the single source of truth for the Node.js and pnpm versions used locally and in CI. Install [mise](https://mise.jdx.dev/), then run `mise install` from the repository root before installing dependencies. `package.json` `engines.node` and `packageManager` stay aligned with `mise.toml`.
 
 zfb and zdtp are consumed as published npm packages — there is no sibling-checkout build step. A plain install pulls everything, including zfb's prebuilt platform binary (shipped via a platform-specific npm optionalDependency, e.g. `@takazudo/zfb-linux-x64-gnu`):
 
@@ -32,7 +32,7 @@ Run `pnpm install` to wire the link, do your work, then remove the override and 
 
 ## Before you push
 
-Run `pnpm b4push` (the 34-step pre-push validation suite). See `TESTING.md` for
+Run `pnpm b4push` (the pre-push validation suite; steps are listed in `scripts/run-b4push.sh`). See `TESTING.md` for
 the full testing strategy and which tiers run where.
 
 ## Conventions

@@ -25,11 +25,11 @@ is a blocking PR lane, and the visual-regression baseline is deliberately skippe
 
 | Level | What | Scope | Command |
 |-------|------|-------|---------|
-| L1 | Vitest unit tests | Root fast lane: 903 tests (901 passed, 2 skipped) in `src/**/__tests__/` and `scripts/__tests__/`, via `pnpm test:unit`; package lanes: 2,988 tests (search-worker 44, doc-history-server 73, create-zudo-doc 596, zudo-doc 2,275), via `pnpm test:packages`. Combined `pnpm test` runs these fast lanes only. Separate Slow Unit Tests runs 60 slow root tests via `pnpm test:unit:slow` plus 5 retiered `create-zudo-doc` tests | Root: `pnpm test:unit`; packages: `pnpm test:packages`; combined: `pnpm test` |
+| L1 | Vitest unit tests | Root fast lane in `src/**/__tests__/` and `scripts/__tests__/`, via `pnpm test:unit`; package lanes via `pnpm test:packages`. Combined `pnpm test` runs these fast lanes only. Separate Slow Unit Tests runs the slow root tests via `pnpm test:unit:slow` plus the retiered `create-zudo-doc` slow specs | Root: `pnpm test:unit`; packages: `pnpm test:packages`; combined: `pnpm test` |
 | L1 Worker | Workers-runtime unit/integration tests | Custom entry export graph and SQLite `AiChatDailySpendCap` concurrency using `@cloudflare/vitest-plugin` | `pnpm test:worker` |
-| L2 | happy-dom owned-runtime DOM tests | Native zudo-react mount/hydration, repeated state changes, event handling and disposal; no Testing Library wrapper | `ZFB3_SOURCE_RESOLVE=1 pnpm --filter @takazudo/zudo-doc test` |
+| L2 | happy-dom owned-runtime DOM tests | Native zudo-react mount/hydration, repeated state changes, event handling and disposal; no Testing Library wrapper | `pnpm --filter @takazudo/zudo-doc test` |
 | L3 | Static dist reads + build-output verification | Read pre-built `dist/` HTML with `readFileSync` (Playwright specs using `makeDistReader(fixture)`); also covers the b4push build-output steps (link check, image check, HTML validation, preview smoke) — see "L3 details" below | `E2E_FIXTURES=<fixture> npx playwright test --project <fixture> e2e/<fixture>-*.spec.ts` (e.g. `E2E_FIXTURES=versioning npx playwright test --project versioning e2e/versioning.spec.ts`) — any spec using `makeDistReader(fixture)` from `e2e/dist-helper.ts` |
-| L4 | Playwright E2E | 6-fixture browser suite — interactive, full-build, full-browser; fixtures: sidebar (4500), i18n (4501), theme (4502), smoke (4503), versioning (4504), hostpanel (4505) | `pnpm test:e2e` (local), `pnpm test:e2e:ci` (CI) |
+| L4 | Playwright E2E | 6-fixture browser suite — interactive, full-build, full-browser; fixtures: sidebar, i18n, theme, smoke, versioning, hostpanel (ports derived in `playwright.config.ts`) | `pnpm test:e2e` (local), `pnpm test:e2e:ci` (CI) |
 | L5 | `/verify-ui` | Computed-style verification plus informal screenshot review; no committed screenshot baseline | Invoke the `/verify-ui` skill |
 | L6 | Test-flow skills | Final-resort: full user-journey replay with screen observation | `/test-flow-html-preview-hydration`, `/test-flow-sidebar-width-restore` |
 
@@ -41,6 +41,24 @@ updates, listener/disposal behavior and DOM state. SSR markup contracts use nati
 `renderToString` at L1 cost. These tests supplement the six real-browser fixtures;
 happy-dom does not prove layout, CSS cascade, actual browser navigation or IME.
 No jsdom or Testing Library dependency is required.
+
+The native harness is `packages/zudo-doc/src/__tests__/helpers/zudo-react.ts` (import it
+by relative path). `renderSsr(node)` uses native server rendering. Await
+`renderIsland(Component, props, { identity, mode?: 'hydrate' | 'mount' })` for
+`{ container, root, handle, diagnostics, dispose }`. Identity's component/build must
+match server and client. Default hydrate starts from connected server-rendered
+island HTML; mount uses an explicit skip-SSR wrapper. Install DOM globals before
+importing a client entry. `flushAll()` drains owned work, while tests await their
+own application promises. Dispose and remove the host after each test. Diagnostics
+are failures unless explicitly asserted. `beforeActivate(root)` can plant dirty
+controls or mismatches between SSR and activation. Keep the harness controls for
+hydration, fresh mount, dirty forms, interaction, disposal and fail-closed mismatch
+without fallback mount.
+
+Hydration probes must demonstrate an actual registered island, real handler input,
+repeated state changes and cleanup. For non-root deployments retain prefixed asset
+requests and navigation without a new Document request; native preview and deployed
+mount behavior are separate controls.
 
 ### L3 details
 
@@ -58,10 +76,10 @@ the target spec never touches `page` — `playwright.config.ts` boots one `webSe
 active fixture regardless of which specs in that fixture's project actually use it.
 
 **Four b4push steps are also L3 in spirit** — they verify the *built* `dist/` rather than
-source, just outside the Playwright/`makeDistReader` pattern: link check (step 31, reads
-`dist/**/*.html` for broken links), image check (step 32, validates local media and asset
-references), HTML validation (step 33, `html-validate dist/**/*.html`), and the automated
-preview smoke (step 34, `scripts/smoke-preview.mjs` — boots a real `pnpm preview` server
+source, just outside the Playwright/`makeDistReader` pattern: link check (reads
+`dist/**/*.html` for broken links), image check (validates local media and asset
+references), HTML validation (`html-validate dist/**/*.html`), and the automated
+preview smoke (`scripts/smoke-preview.mjs` — boots a real `pnpm preview` server
 and asserts on live HTTP responses). These run as part of `pnpm b4push` and CI's build-site
 job family, not as `*.spec.ts` files.
 
@@ -148,7 +166,7 @@ because it never runs in CI — the table tracks *where in the pipeline* a tier 
 Run before pushing, or when iterating on a change:
 
 ```bash
-pnpm test          # L1 fast lanes only: builds @takazudo/zudo-doc, runs 903 root tests (901 passed, 2 skipped) + 2,988 package tests across 4 packages
+pnpm test          # L1 fast lanes only: rebuilds the workspace packages, runs root + package unit tests
 pnpm check         # TypeScript typecheck (zfb check)
 pnpm check:worker  # generated binding + custom Worker typecheck
 pnpm test:worker   # builds first, then runs Workers-runtime/SQLite DO tests
@@ -172,8 +190,8 @@ its Playwright webServer. Repeated runs skip the build when inputs are unchanged
 6-fixture suite with `pnpm test:e2e:ci` (excluding `@flaky`, `@local-only`, and
 `@verification` tests — see Tag Taxonomy below).
 
-**Slow Unit Tests** (#3492, #3493) is also a required PR lane, not a nightly lane. It runs 60
-slow root tests via `pnpm test:unit:slow` plus the 5 tests in the two retiered
+**Slow Unit Tests** (#3492, #3493) is also a required PR lane, not a nightly lane. It runs the
+slow root tests via `pnpm test:unit:slow` plus the two retiered
 `create-zudo-doc` specs on every PR, while keeping those costs out of the default
 unit/package critical paths.
 They remain blocking because they cover release-relevant behavior; the other
@@ -272,17 +290,8 @@ SHA. Full evidence and repair procedure: `RELEASE.md`, "Release-candidate CI: A2
 execute, not just pass". Missing evidence or a skipped A2 test blocks tagging.
 
 **b4push** (`pnpm b4push`) is the bounded local convenience pass — wisdom-tier **T4**, not
-T1 (see the note above the tiers table); it's covered here for workflow ergonomics only. It
-runs a 35-step suite
-(format → template drift → no-host-alias guard → pin parity → fixture drift → chrome-bindings fixture drift →
-tags/canonical audit →
-current-only compatibility → token lint → native Wind error audit → component-tokens drift → e2e spec naming guard →
-@flaky tracking-issue guard → wait-debt guard → search-widget-script commit drift → nav-overflow-script commit drift →
-publish contract → dist-mutation guard → bash 3.2 compatibility lint → required-checks manifest/parity →
-scaffold published-pin guard → typecheck → e2e/ type checking →
-Worker contract proof → root unit tests →
-slow unit tests → package tests → Wind manifest check → build → content-fallback allowlist scan → link check →
-image check → HTML validation → preview smoke → manual smoke). Each step's elapsed time is recorded and printed as a breakdown in the final
+T1 (see the note above the tiers table); it's covered here for workflow ergonomics only. Its
+step list is `scripts/run-b4push.sh` (not restated here, so it cannot drift). Each step's elapsed time is recorded and printed as a breakdown in the final
 SUMMARY block, so budget creep in any one step is visible instead of only the aggregate run
 duration.
 
@@ -291,7 +300,7 @@ non-allowlisted half (`strictContentBridge: true` in `zfb.config.ts`) fails plai
 `pnpm build`/CI directly and is not a b4push step at all — see the header of
 `scripts/check-content-fallback.mjs` for why both exist.
 
-**b4push/CI parity scope.** The `check:b4push-ci-parity` guard (step 20) checks three
+**b4push/CI parity scope.** The `check:b4push-ci-parity` guard checks three
 directions: every manifest entry has CI coverage; every `pnpm` guard invocation in the
 lightweight `# >>> b4push-ci-parity:guards:begin` / `:end` region is represented in the
 manifest; and every manifest entry with a `b4pushScript` still invokes that script
@@ -358,11 +367,9 @@ with a closing comment, so the issue list doesn't accumulate stale entries (#253
 ### T4 — Local heavy lane (`pnpm b4push`)
 
 T4 is a convenience layer, never an enforcement substitute for T1. The structural
-target for `pnpm b4push` is a finite, warm-tree 35-step pass with the full per-step
-timing breakdown printed by `scripts/run-b4push.sh` (the timing state is set up in
-`scripts/run-b4push.sh:62-77`, in the `START_TIME`/`TOTAL_STEPS` and `STEP_*` block).
-It includes the blocking Slow Unit Tests lane (60 slow root tests plus 5 retiered
-`create-zudo-doc` tests), but deliberately excludes the full six-fixture Playwright run and
+target for `pnpm b4push` is a finite, warm-tree pass with the full per-step
+timing breakdown printed by `scripts/run-b4push.sh`.
+It includes the blocking Slow Unit Tests lane, but deliberately excludes the full six-fixture Playwright run and
 the registry-install/full-build slow-create sweep reserved for T3. A ≤25-minute
 wall-clock result is an advisory design target, not a hard gate: local machines are
 noisy, so pass/fail is completion plus structural boundedness, not a single timing
@@ -723,7 +730,7 @@ All waits in E2E tests must be deterministic. Use state/event waits; never time 
 `e2e/fixtures/`, which is fixture content, not spec/helper code) for `waitForTimeout(` call
 sites. Any call site without a `// wait-ok: <why>` comment on the same line fails the guard —
 zero-tolerance, no ratchet/baseline file, since current debt is zero. Wired into `pnpm b4push`
-(step 12) and its own pr-checks job (Wait-Debt Guard). Example:
+and its own pr-checks job (Wait-Debt Guard). Example:
 
 ```typescript
 await page.waitForTimeout(RESIZE_DEBOUNCE_BUFFER_MS); // wait-ok: settle window for the 150ms ResizeObserver debounce (see comment above)
@@ -760,52 +767,18 @@ Run `pnpm test` to rebuild the workspace packages in dependency order and
 execute the root and package unit suites. Run `pnpm verify:worker-contract`
 for the generated Worker and see the T1 CI gates for A2 input selection.
 
-## Historical migration source resolution recipes (#4438, #4470)
+## A2 capture preservation
 
-These commands record the ZFB 5.2.0 and pnpm 10.30.3 migration baseline.
-On a cold migration worktree the historical procedure installed
-with `corepack pnpm@10.30.3 install --frozen-lockfile --ignore-scripts`. Source-only
-focused units use `ZFB3_SOURCE_RESOLVE=1 corepack pnpm@10.30.3 exec vitest run
---project scripts <spec>` or the package test command. The port helper interface is
-`node scripts/zfb3-port-check.mjs <owned paths…>`; its unresolved imports remain failures.
-
-The implemented #4438 commands are:
-
-```sh
-node scripts/zfb3-port-check.mjs packages/zudo-doc/src/theme-toggle/index.tsx
-ZFB3_SOURCE_RESOLVE=1 corepack pnpm@10.30.3 exec vitest run --config packages/zudo-doc/vitest.config.ts packages/zudo-doc/src/theme-toggle/__tests__/theme-toggle-interaction.test.tsx
-ZFB3_SOURCE_RESOLVE=1 corepack pnpm@10.30.3 exec vitest run --config vitest.config.ts scripts/__tests__/check-client-export-names.test.ts
-node scripts/check-client-export-names.mjs
-```
-
-Substitute the owned paths/config. The port helper checks package and host projects,
-fails on owned or compiler/config diagnostics and separately reports unrelated
-ones; a filtered diagnostic count does not certify the full integration typecheck.
-
-Import `packages/zudo-doc/src/__tests__/helpers/zudo-react.ts` by relative path.
-`renderSsr(node)` uses native server rendering. Await
-`renderIsland(Component, props, { identity, mode?: 'hydrate' | 'mount' })` for
-`{ container, root, handle, diagnostics, dispose }`. Identity's component/build must
-match server and client. Default hydrate starts from connected server-rendered
-island HTML; mount uses an explicit skip-SSR wrapper. Install DOM globals before
-importing a client entry. `flushAll()` drains owned work, while tests await their
-own application promises. Dispose and remove the host after each test. Diagnostics
-are failures unless explicitly asserted. `beforeActivate(root)` can plant dirty
-controls or mismatches between SSR and activation. Keep the native harness controls
-for hydration, fresh mount, dirty forms, interaction, disposal and fail-closed
-mismatch without fallback mount.
-
-Source-resolution units prove owned source contracts, not packed exports or built
-markup. Publish/prepack, no-host-alias, source/client graph, generator drift and
-Wind manifest guards remain independently required. Native package/site builds,
-A2 slow builds and all browser/fixture runs use the shared heavy guard. A2 captures
-can be preserved with `ZUDO_A2_CAPTURE_DIR=<external-directory>` while running the
+A2 captures can be preserved with `ZUDO_A2_CAPTURE_DIR=<external-directory>` while running the
 `A2 no-stub` subset; raw HTML, existing normalized HTML, fingerprints and build
 output remain available for per-page causal review. Fingerprint references live
 outside the linked package tree to avoid changing its source identity when the
 reference changes. No build identity, runtime marker or markup is normalized away.
+Source-level units prove owned source contracts, not packed exports or built markup;
+publish/prepack, no-host-alias, source/client graph, generator drift and Wind manifest
+guards remain independently required.
 
-### Offline A2 causal evidence (#4538)
+## Offline A2 causal evidence (#4538)
 
 Use `python3 scripts/a2-causal-diff.py --help` to compare already accessible A2
 capture directories. This optional offline helper validates the three raw/normalized
@@ -843,18 +816,6 @@ This is the bounded maintenance fallback, not semantic gate separation: strict h
 all existing assertions and shared-normalizer callers remain unchanged. Native identity
 baseline churn remains. [Design and regression evidence](docs/findings/4538-a2-causal-helper.md)
 records why no equivalent independent expected-identity check was demonstrated.
-
-Hydration probes must demonstrate an actual registered island, real handler input,
-repeated state changes and cleanup. For non-root deployments retain prefixed asset
-requests and navigation without a new Document request; native preview and deployed
-mount behavior are separate controls. Browser/runtime checks and hosted CI remain
-required for the applicable candidate surfaces; a partial local pass does not
-replace them. Human IME evidence follows the latest
-[owner disposition](docs/findings/4430-zfb3-migration/2026-10-11-post-merge-status.md):
-Apple IME **NOT RUN / OWNER WAIVED**, A3 **PARTIAL / UNVERIFIED**, A5 **NOT RUN**.
-ATOK A1/A2 results retain their original SHAs and are not claimed repeated on
-the latest candidate. Historical byte/browser diagnostics retain their accepted
-differences rather than becoming equality or PASS claims.
 
 ## Sidebar client transport (#4536)
 
