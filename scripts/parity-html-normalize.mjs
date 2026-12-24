@@ -1,14 +1,10 @@
 // Shared HTML-normalization + hashing helpers for byte-parity checks.
 //
 // Side-effect-free by design (no top-level CLI execution) so it can be
-// imported directly by both:
-//   - scripts/parity-diff.mjs (site-wide parity CLI, epic #2420)
-//   - packages/zudo-doc/src/__tests__/route-injection-build.slow.test.ts
-//     (per-route parity assertions on injected-route builds, PKGWIRE #2425)
-//
-// Previously these two call sites hand-copied the same normalization regexes
-// and sha256 logic; extracted here so there is exactly one source of truth
-// (zudolab/zudo-doc#2530).
+// imported directly by packages/zudo-doc/src/__tests__/route-injection-build.slow.test.ts
+// (per-route parity assertions on injected-route builds, PKGWIRE #2425) and the
+// A2 evidence tests under scripts/__tests__/, so there is exactly one source of
+// truth for the normalization regexes and sha256 logic (zudolab/zudo-doc#2530).
 
 import { createHash } from "node:crypto";
 

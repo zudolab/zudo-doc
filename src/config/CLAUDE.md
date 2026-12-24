@@ -1,6 +1,6 @@
 # src/config
 
-Project-level configuration: `settings.ts`, tag vocabulary, sidebars, i18n, contrast utils, and frontmatter preview renderers. Color schemes are NOT here — the host copy was deleted in #2661 and they ship from `packages/zudo-doc/src/color-schemes-defaults/`.
+Project-level configuration: `settings.ts`, tag vocabulary, sidebars, i18n, contrast utils, and frontmatter preview renderers. Color schemes are not here; they ship from `packages/zudo-doc/src/color-schemes-defaults/`.
 
 ## Tag Vocabulary
 
@@ -39,14 +39,8 @@ an ID changes its URL. Removed IDs become unknown; there are no aliases or redir
 
 `src/utils/tags.ts` binds the package resolver (`createTagResolver` from
 `@takazudo/zudo-doc/tag-helpers`) as `tags`, plus `resolveTag(id)` (validate, report
-`known`) and `resolvePageTags(ids)` (validate, de-duplicate in authored order). Covered by
-`src/utils/__tests__/tags.test.ts`.
+`known`) and `resolvePageTags(ids)` (validate, de-duplicate in authored order).
 
-## Tags-Audit Tooling Ownership (S9b #2334)
+## Tags-audit tooling
 
-The core audit logic now ships from `@takazudo/zudo-doc`:
-
-- **Core library (package-side):** `@takazudo/zudo-doc/tags-audit` — exports `audit()`, `hasHardIssues()`, `formatTextReport()`, detection helpers, and all current types. The package bin runner imports from this compiled module.
-- **Data (project-side, stays here):** `src/config/tag-vocabulary.ts` keeps the named vocabulary export used by zfb and default-exports the explicit `TagCliConfig`; it derives showcase directories/governance from `src/config/settings.ts`.
-- **Bins (package-side):** `tags-audit` and `tags-suggest` are provided by `@takazudo/zudo-doc`. Both load the one TypeScript module passed with `--config`; neither imports a project path by convention.
-- **Scripts:** `pnpm tags:audit` and `pnpm tags:suggest` pre-bind `--config src/config/tag-vocabulary.ts`. Forward additional flags through the package manager with `--`.
+The audit library (`@takazudo/zudo-doc/tags-audit`) and the `tags-audit` / `tags-suggest` bins ship from the package; only the data stays here. `tag-vocabulary.ts` keeps the named vocabulary export used by zfb and default-exports the explicit `TagCliConfig` (derived from `settings.ts`). The bins load only the module passed with `--config` — never a project path by convention — and `pnpm tags:audit` / `pnpm tags:suggest` pre-bind it.

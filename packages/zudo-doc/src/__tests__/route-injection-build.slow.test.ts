@@ -43,7 +43,7 @@ import { ZDTP_DISABLED_MESSAGE_PREFIX } from "../plugins/zdtp-loader";
 
 // ---------------------------------------------------------------------------
 // Parity helpers — imported from the shared, side-effect-free module also
-// used by scripts/parity-diff.mjs, so both call sites hash HTML identically
+// shared with scripts/parity-html-normalize.mjs, so call sites hash HTML identically
 // (zudolab/zudo-doc#2530; previously hand-copied here). Loaded via dynamic
 // import (not compiled by tsup, not typechecked as part of this package's
 // strict `src/` program) — mirrors the gen-component-tokens.test.ts pattern
@@ -611,7 +611,7 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
   // produce a visible hash diff and be deliberately reviewed before updating.
   //
   // normalization: content-hashed asset filenames are replaced with stable
-  // placeholders (matching scripts/parity-diff.mjs) so the fingerprint survives
+  // placeholders (matching scripts/parity-html-normalize.mjs) so the fingerprint survives
   // refactors that only change build hashes.
   //
   // To update: run `vitest run --update-snapshots`, inspect the diff, and

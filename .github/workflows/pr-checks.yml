@@ -199,6 +199,8 @@ jobs:
   # Job 0.64: Publish contract gates (#3484/#3489)
   # ---------------------------------------------------------------------------
   # Runs the extracted @takazudo/zudo-doc prepack contract before any publish.
+  # The contract includes the search-widget-script and nav-overflow-script
+  # commit drift checks (#3431, #3535), so no other job repeats them (#4986).
   # The final npm pack dry-run deliberately exercises the real prepack lifecycle
   # path as well, so a publish-only regression turns the PR red.
   #
@@ -528,20 +530,6 @@ jobs:
 
       - name: Ensure workspace packages are built
         run: pnpm ensure:workspace-build
-
-      # Search-widget-script commit drift guard (#3421, #3431). Runs as a
-      # step here rather than its own pure-Node job because the generator
-      # imports the `esbuild` dependency directly, so it needs the install
-      # this job already did.
-      - name: Check search-widget-script drift
-        run: pnpm check:search-widget-drift
-
-      # Nav-overflow-script commit drift guard (#3534, #3535). Same rationale
-      # as the search-widget-script step above — the generator imports
-      # `esbuild` directly, so it rides this job's install rather than its
-      # own pure-Node job.
-      - name: Check nav-overflow-script drift
-        run: pnpm check:nav-overflow-drift
 
       - name: Run package unit tests
         run: pnpm test:packages

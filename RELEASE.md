@@ -735,7 +735,7 @@ they ever disagree with what follows, this section wins and the other two are th
    release commit of a major bump**, where it is raised to `^<new major>.0.0` together
    with the root version (rule 3's cross-major clause) and the approved baseline (rule
    5). That is the same in-flight-version window `scaffold.ts` already occupies on every
-   release (`scripts/run-b4push.sh` step 19, `B4PUSH_SKIP_PIN_PUBLISHED`). The window
+   release (the `scripts/run-b4push.sh` scaffold-pin-published step, `B4PUSH_SKIP_PIN_PUBLISHED`). The window
    closes when step 9 (**Publish**) has landed `zudo-doc-history-server` and `zudo-doc` on npm, and
    the publish order guarantees it closes before the only gate that compares the floor
    against the registry — the scaffold pin freshness safeguard in `publish-create-zudo-doc.yml` — runs. Outside a
@@ -839,6 +839,13 @@ The zfb family (`zfb`, `zfb-runtime`, `zfb-adapter-cloudflare`, `zfb-md-wasm`) m
 move to the same version together; a partial bump leaves the workspace peer floors
 unsatisfiable. `@takazudo/zudo-doc` and `@takazudo/zudo-doc-history-server` are
 produced here, not consumed — their versions belong to the release flow.
+
+On every zfb family bump:
+
+- Package `@takazudo/zfb*` peer floors stay `^` of the pinned family version.
+- Verify the locally built Darwin carriers against the ZFB release commit and its
+  admitted digests.
+- Removed bundler selectors stay unset — zfb bundles natively with Rolldown.
 
 A bump that changes `scaffold.ts` needs a `create-zudo-doc` release afterward so
 downstream scaffolds get the new pins.
@@ -987,7 +994,7 @@ the short window between bumping pins and publishing the packages.
   Node, without installing dependencies. This is the routine enforcement point
   once the previous release should be live on npm; a failure sends the usual
   IFTTT notification.
-- **`scripts/run-b4push.sh`** — the check is step 18, after the
+- **`scripts/run-b4push.sh`** — the check runs after the
   `b4push-ci-parity:guards:end` marker. The release sequence is
   `bump pins → b4push → publish`, so the release instructions run
   `B4PUSH_SKIP_PIN_PUBLISHED=1 pnpm b4push` during that intentional window.
