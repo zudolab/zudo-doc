@@ -6,7 +6,14 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Features
+
+- `doc-history-server --help` and `doc-history-generate --help` (or `-h`) print usage and exit with status 0. They used to fail with "Unknown option: --help". Unknown or missing required options now print the usage after the error. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### Bug Fixes
+
+- Starting the server on a port that is already in use prints `doc-history-server: port <n> is already in use` and exits with status 1, instead of crashing with an unhandled error stack. The process holding the port is left alone. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- A missing git binary and a directory that is not a git repository get different hints, and git's raw `fatal:` line is no longer printed. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
 
 ## [19.2.0] - 2026-12-23
 
