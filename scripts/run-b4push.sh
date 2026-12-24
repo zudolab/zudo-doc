@@ -18,31 +18,28 @@ set -euo pipefail
 #  12. E2E spec naming guard (#2095) — asserts fixture-prefix + no orphan specs
 #  13. @flaky/@local-only tracking-issue guard (#2292) — every quarantined test must link an issue
 #  14. Wait-debt guard (#2538) — zero-tolerance waitForTimeout wait-ok annotation check
-#  15. Search-widget-script commit drift check (#3421, #3431) — committed generated-script.ts
-#      must match a fresh regeneration
-#  16. Nav-overflow-script commit drift check (#3534, #3535) — committed
-#      nav-overflow-generated-script.ts must match a fresh regeneration
-#  17. @takazudo/zudo-doc publish contract (check:prepack-contract)
-#  18. Default-lane dist-mutating test guard (#3488)
-#  19. Bash 3.2 compatibility lint (#4049)
-#  20. Required-checks manifest + B4push/CI parity meta-checks (#3494, #1967)
-#  21. Scaffold pin published guard (release-window-aware; #3549)
-#  22. Type checking (zfb check + workspace package typechecks)
-#  23. e2e/ type checking (check:e2e — #4322, #4324)
-#  24. Worker contract proof (types + Workers runtime + Wrangler dry-run)
-#  25. Root unit tests (test:unit) — 903 tests (901 passed, 2 skipped); builds @takazudo/zudo-doc
-#  26. Slow unit tests (test:unit:slow + two create-zudo-doc specs) — 60 slow root tests +
+#  15. @takazudo/zudo-doc publish contract (check:prepack-contract; includes the
+#      search-widget-script and nav-overflow-script commit drift checks)
+#  16. Default-lane dist-mutating test guard (#3488)
+#  17. Bash 3.2 compatibility lint (#4049)
+#  18. Required-checks manifest + B4push/CI parity meta-checks (#3494, #1967)
+#  19. Scaffold pin published guard (release-window-aware; #3549)
+#  20. Type checking (zfb check + workspace package typechecks)
+#  21. e2e/ type checking (check:e2e — #4322, #4324)
+#  22. Worker contract proof (types + Workers runtime + Wrangler dry-run)
+#  23. Root unit tests (test:unit) — 903 tests (901 passed, 2 skipped); builds @takazudo/zudo-doc
+#  24. Slow unit tests (test:unit:slow + two create-zudo-doc specs) — 60 slow root tests +
 #      5 retiered create-zudo-doc tests; blocking
-#  27. Package tests (test:packages) — 2,988 suite tests across 4 workspace packages
+#  25. Package tests (test:packages) — 2,988 suite tests across 4 workspace packages
 #      (44/73/596/2,275; 5 retiered create-zudo-doc tests run in Slow Unit Tests)
-#  28. Package wind manifest check (#1994) — requires dist/wind.json from step 25
-#  29. Build (zfb build)
-#  30. Content-fallback check (#3134) — no page may ship a <pre data-zfb-content-fallback> body
-#  31. Link check
-#  32. Image check (zudo-doc check images)
-#  33. HTML validation (html-validate dist/**/*.html)
-#  34. Automated preview smoke (blocking)
-#  35. Manual interactive smoke (operator-driven)
+#  26. Package wind manifest check (#1994) — requires dist/wind.json from step 23
+#  27. Build (zfb build)
+#  28. Content-fallback check (#3134) — no page may ship a <pre data-zfb-content-fallback> body
+#  29. Link check
+#  30. Image check (zudo-doc check images)
+#  31. HTML validation (html-validate dist/**/*.html)
+#  32. Automated preview smoke (blocking)
+#  33. Manual interactive smoke (operator-driven)
 #
 # The former "Z-index codegen drift check" step was retired in
 # zudolab/zudo-doc#2661: the project-side src/config/z-index-tokens.ts (and
@@ -55,10 +52,10 @@ set -euo pipefail
 # it for time-budget reasons — the bounded fast pass stays fast.
 #
 # Env overrides for non-interactive use:
-#   B4PUSH_SKIP_PIN_PUBLISHED=1  — skip the release-window guard (step 21)
-#   B4PUSH_SKIP_HTML_VALIDATE=1  — skip HTML validation (step 33)
-#   B4PUSH_SKIP_PREVIEW_SMOKE=1  — skip the automated preview smoke (step 34)
-#   B4PUSH_SKIP_MANUAL_SMOKE=1   — skip the manual interactive smoke (step 35)
+#   B4PUSH_SKIP_PIN_PUBLISHED=1  — skip the release-window guard (step 19)
+#   B4PUSH_SKIP_HTML_VALIDATE=1  — skip HTML validation (step 31)
+#   B4PUSH_SKIP_PREVIEW_SMOKE=1  — skip the automated preview smoke (step 32)
+#   B4PUSH_SKIP_MANUAL_SMOKE=1   — skip the manual interactive smoke (step 33)
 
 # Machine-wide queue for heavy steps, shared by every agent session on this machine
 # (owner's ~/.claude or ~/.codex). Absent on CI and on other machines → runs directly.
@@ -93,7 +90,7 @@ heavy() {
 
 START_TIME=$(date +%s)
 FAILURES=()
-TOTAL_STEPS=35
+TOTAL_STEPS=33
 CURRENT_STEP=0
 
 # Per-step elapsed timing (#2538) — makes budget creep in any one step
@@ -102,7 +99,7 @@ CURRENT_STEP=0
 # STEP_LABEL track the step currently in flight. Timing is recorded when the
 # *next* step() call fires (or once more at script end for the last step) —
 # this covers steps that run several sequential checks under one header
-# (e.g. step 22 "Type checking") without needing every pass/fail/skip call
+# (e.g. step 20 "Type checking") without needing every pass/fail/skip call
 # site to know about timing.
 STEP_START_TIME=0
 STEP_LABEL=""
@@ -149,7 +146,7 @@ if ! (cd "$ROOT_DIR" && heavy pnpm ensure:workspace-build); then
 fi
 
 # >>> b4push-ci-parity:guards:begin
-# Steps 1–19 are lightweight guard gates. They are delimited by the markers
+# Steps 1–17 are lightweight guard gates. They are delimited by the markers
 # above/below so check-b4push-ci-parity.mjs can cross-check them against the
 # REQUIRED_CI_GUARDS manifest without brittle full-file parsing.
 
@@ -296,34 +293,10 @@ else
   fail "Wait-debt guard"
 fi
 
-# ── Step 15: Search-widget-script commit drift check (#3421, #3431) ──
-# Regenerates packages/zudo-doc/src/search-widget-script/generated-script.ts
-# (write-if-changed) and git-diffs the committed file against the result —
-# that generated file is tracked in git (a deliberate departure from the
-# gitignored routes-src/ convention, see its own header comment), so this is
-# a real drift guard rather than a stale-artifact check. See
-# scripts/check-search-widget-drift.sh.
-step "Search-widget-script commit drift check (check:search-widget-drift)"
-if (cd "$ROOT_DIR" && pnpm check:search-widget-drift); then
-  pass "Search-widget-script commit drift check passed"
-else
-  fail "Search-widget-script commit drift check"
-fi
-
-# ── Step 16: Nav-overflow-script commit drift check (#3534, #3535) ──
-# Regenerates packages/zudo-doc/src/header/nav-overflow-generated-script.ts
-# (write-if-changed) and git-diffs the committed file against the result —
-# mirrors the search-widget-script drift check above. See
-# scripts/check-nav-overflow-script-drift.sh.
-step "Nav-overflow-script commit drift check (check:nav-overflow-drift)"
-if (cd "$ROOT_DIR" && pnpm check:nav-overflow-drift); then
-  pass "Nav-overflow-script commit drift check passed"
-else
-  fail "Nav-overflow-script commit drift check"
-fi
-
-# ── Step 17: @takazudo/zudo-doc publish contract ─────
+# ── Step 15: @takazudo/zudo-doc publish contract ─────
 # Runs the extracted prepack guards in the local heavy lane before any publish.
+# It includes the search-widget-script and nav-overflow-script commit drift
+# checks (#3431, #3535), so they no longer run as standalone steps (#4986).
 step "@takazudo/zudo-doc publish contract (check:prepack-contract)"
 if (cd "$ROOT_DIR" && pnpm --filter @takazudo/zudo-doc check:prepack-contract); then
   pass "@takazudo/zudo-doc publish contract passed"
@@ -331,7 +304,7 @@ else
   fail "@takazudo/zudo-doc publish contract"
 fi
 
-# ── Step 18: Default-lane dist-mutating test guard (#3488) ──
+# ── Step 16: Default-lane dist-mutating test guard (#3488) ──
 # Pure-Node check — scans tracked default-lane test specs for direct launches
 # of known build/package-lifecycle commands. The scanner intentionally has a
 # narrow scope; see scripts/check-dist-mutating-tests.mjs.
@@ -342,7 +315,7 @@ else
   fail "Default-lane dist-mutating test guard"
 fi
 
-# ── Step 19: Bash 3.2 compatibility lint (#4049) ─────
+# ── Step 17: Bash 3.2 compatibility lint (#4049) ─────
 # Static scan of the shipped template shell scripts (setup-doc-skill.sh, both
 # copies) for the two constructs that break on stock macOS bash 3.2: a
 # heredoc opened inside $(...), and an unguarded "${arr[@]}"/"${arr[*]}"
@@ -356,7 +329,7 @@ else
   fail "Bash 3.2 compatibility lint"
 fi
 
-# ── Step 20: Guard-manifest meta-checks ──────────────
+# ── Step 18: Guard-manifest meta-checks ──────────────
 # Both checks are pure Node and dependency-free. The first verifies that every
 # PR workflow job is classified as required or reasoned-allowlisted; the second
 # verifies every lightweight local guard has corresponding CI coverage.
@@ -369,7 +342,7 @@ fi
 
 # <<< b4push-ci-parity:guards:end
 
-# ── Step 21: Scaffold pin published guard (#3549) ─────
+# ── Step 19: Scaffold pin published guard (#3549) ─────
 # This live npm-registry check belongs outside the parity guard region: the
 # scaffold intentionally points at the in-flight release version before that
 # version is published. Release callers opt out during that window; nightly
@@ -385,7 +358,7 @@ else
   fi
 fi
 
-# ── Step 22: Type checking ─────────────────────────────
+# ── Step 20: Type checking ─────────────────────────────
 # Prefer `zfb check` (the post-cutover entry point). If it fails to
 # start (e.g. binary not yet built), fall back to `tsc --noEmit` so the
 # typecheck still gates pushes.
@@ -418,7 +391,7 @@ else
   fail "Package typechecks"
 fi
 
-# ── Step 23: e2e/ type checking (check:e2e — #4322, #4324) ──
+# ── Step 21: e2e/ type checking (check:e2e — #4322, #4324) ──
 # Type-checks e2e/**/*.ts (e2e/tsconfig.json) plus fixture-owned tracked
 # sources (e2e/tsconfig.fixtures.json), outside the parity region like the
 # other typecheck steps above — heavy steps are excluded from
@@ -430,7 +403,7 @@ else
   fail "e2e/ type checking"
 fi
 
-# ── Step 24: Worker contract proof ───────────────────
+# ── Step 22: Worker contract proof ───────────────────
 step "Worker contract proof (types + runtime + dry-run)"
 if (cd "$ROOT_DIR" && pnpm verify:worker-contract); then
   pass "Worker contract proof passed"
@@ -438,7 +411,7 @@ else
   fail "Worker contract proof"
 fi
 
-# ── Step 25: Root unit tests ──────────────────────────
+# ── Step 23: Root unit tests ──────────────────────────
 # Root `test:unit` (vitest) guards src/**/__tests__ and scripts/__tests__,
 # which previously ran in no local gate and no CI workflow (#1856). Runs
 # before the expensive site build for fast logic-level feedback.
@@ -448,7 +421,7 @@ fi
 # rather than whatever dist/ happened to be lying around (the preflight above
 # only repairs a MISSING dist/, it never refreshes a stale one). CI's package
 # and root test jobs build for the same reason. Building here also leaves
-# dist/wind.json ready for the safelist check in step 28.
+# dist/wind.json ready for the safelist check in step 26.
 #
 # `build:workspace` — not `pnpm --filter @takazudo/zudo-doc build` — because
 # that package's own tsc pass needs @takazudo/zudo-doc-history-server's
@@ -466,7 +439,7 @@ else
   fail "Root unit tests"
 fi
 
-# ── Step 26: Slow unit tests ──────────────────────────
+# ── Step 24: Slow unit tests ──────────────────────────
 # The subprocess-heavy root specs and the two retiered create-zudo-doc specs
 # are excluded from their default lanes and remain blocking local gates.
 # Keep both invocations in this existing step so b4push retains its current
@@ -488,12 +461,12 @@ else
   fail "retiered create-zudo-doc slow tests"
 fi
 
-# ── Step 27: Package tests ────────────────────────────
+# ── Step 25: Package tests ────────────────────────────
 # Runs all workspace package test suites (2,988 tests across 4 packages: search-worker 44,
 # doc-history-server 73, create-zudo-doc 596, zudo-doc 2,275). The 5 retiered
 # create-zudo-doc tests run in the blocking Slow Unit Tests lane. Closes the local/CI
 # asymmetry where package tests ran in CI but not in b4push (#1851/#1856).
-# dist/ is already built by step 25 — no extra prep needed.
+# dist/ is already built by step 23 — no extra prep needed.
 step "Package tests + subpath resolution"
 # Single acquisition for both commands — see the note on the unit-test step.
 # --workspace-concurrency=1 runs the four package suites one at a time instead of
@@ -507,12 +480,12 @@ else
   fail "Package tests + subpath resolution"
 fi
 
-# ── Step 28: Package wind manifest check ──────────────────
+# ── Step 26: Package wind manifest check ──────────────────
 # Verifies that the generated dist/wind.json in packages/zudo-doc/ covers
 # every responsive-variant + arbitrary-value utility class used in
 # packages/zudo-doc/src/**/*.tsx. Catches regressions where gen-wind-manifest.mjs
 # misses a new utility class before it reaches consumers (#1994).
-# Requires dist/wind.json — produced by the package build in step 25.
+# Requires dist/wind.json — produced by the package build in step 23.
 step "Package wind manifest check (check:package-wind-manifest)"
 if (cd "$ROOT_DIR" && pnpm check:package-wind-manifest); then
   pass "Package wind manifest check passed"
@@ -520,7 +493,7 @@ else
   fail "Package wind manifest check"
 fi
 
-# ── Step 29: Build ────────────────────────────────────
+# ── Step 27: Build ────────────────────────────────────
 # --no-strict-content-bridge overrides the zfb.config.ts strictContentBridge
 # gate (#3234) so this build still produces a dist/ for the next step's
 # content-fallback check to scan — the two guards can't run on the same build.
@@ -531,7 +504,7 @@ else
   fail "Build"
 fi
 
-# ── Step 30: Content-fallback check ───────────────────
+# ── Step 28: Content-fallback check ───────────────────
 #
 # zfb only *warns* when it declines to wire a page's compiled MDX through
 # the content bridge, then ships that page's whole body as a single
@@ -549,7 +522,7 @@ else
   fail "Content-fallback check"
 fi
 
-# ── Step 31: Link check ───────────────────────────────
+# ── Step 29: Link check ───────────────────────────────
 #
 # Strict on broken links + absolute MDX-source warnings (real 404s
 # / sub-path bypass). Trailing-slash warnings stay warn-only — they
@@ -569,7 +542,7 @@ else
   fail "Link check"
 fi
 
-# ── Step 32: Image check ─────────────────────────────
+# ── Step 30: Image check ─────────────────────────────
 step "Image check (check:images)"
 if (cd "$ROOT_DIR" && pnpm run check:images); then
   pass "Image check passed"
@@ -577,7 +550,7 @@ else
   fail "Image check"
 fi
 
-# ── Step 33: HTML validation ──────────────────────────
+# ── Step 31: HTML validation ──────────────────────────
 step "HTML validation (html-validate)"
 if [[ "${B4PUSH_SKIP_HTML_VALIDATE:-}" == "1" ]]; then
   skip "HTML validation (B4PUSH_SKIP_HTML_VALIDATE=1)"
@@ -589,7 +562,7 @@ else
   fi
 fi
 
-# ── Step 34: Automated preview smoke (blocking) ──────
+# ── Step 32: Automated preview smoke (blocking) ──────
 step "Preview smoke (automated)"
 if [[ "${B4PUSH_SKIP_PREVIEW_SMOKE:-}" == "1" ]]; then
   skip "Preview smoke (B4PUSH_SKIP_PREVIEW_SMOKE=1)"
@@ -601,7 +574,7 @@ else
   fi
 fi
 
-# ── Step 35: Manual interactive smoke ────────────────
+# ── Step 33: Manual interactive smoke ────────────────
 step "Manual interactive smoke"
 if [[ "${B4PUSH_SKIP_MANUAL_SMOKE:-}" == "1" ]]; then
   skip "Manual smoke (B4PUSH_SKIP_MANUAL_SMOKE=1)"

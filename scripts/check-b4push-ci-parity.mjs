@@ -179,7 +179,8 @@ export const REQUIRED_CI_GUARDS = [
   },
   {
     // @takazudo/zudo-doc publish contract: pnpm --filter ... check:prepack-contract
-    // (CI) / pnpm --filter ... check:prepack-contract (b4push, #3489).
+    // (CI) / pnpm --filter ... check:prepack-contract (b4push, #3489). It also
+    // runs check:search-widget-drift and check:nav-overflow-drift (#4986).
     ciNeedle: "check:prepack-contract",
     b4pushScript: "check:prepack-contract",
     comment: "@takazudo/zudo-doc publish contract (#3489)",
@@ -192,27 +193,6 @@ export const REQUIRED_CI_GUARDS = [
     ciNeedle: "check-dist-mutating-tests.mjs",
     b4pushScript: null,
     comment: "Default-lane dist-mutating test guard (#3488)",
-  },
-  {
-    // Search-widget-script commit drift guard: the committed
-    // packages/zudo-doc/src/search-widget-script/generated-script.ts must
-    // match a fresh regeneration. CI runs it as a step inside the
-    // already-installed package-tests job (not its own pure-Node job) since
-    // the generator imports the `esbuild` dependency directly (#3421, #3431).
-    ciNeedle: "check:search-widget-drift",
-    b4pushScript: "check:search-widget-drift",
-    comment: "Search-widget-script commit drift guard (zudolab/zudo-doc#3431)",
-  },
-  {
-    // Nav-overflow-script commit drift guard: the committed
-    // packages/zudo-doc/src/header/nav-overflow-generated-script.ts must
-    // match a fresh regeneration. CI runs it as a step inside the
-    // already-installed package-tests job (not its own pure-Node job) since
-    // the generator imports the `esbuild` dependency directly, mirroring the
-    // search-widget-script guard above (#3534, #3535).
-    ciNeedle: "check:nav-overflow-drift",
-    b4pushScript: "check:nav-overflow-drift",
-    comment: "Nav-overflow-script commit drift guard (zudolab/zudo-doc#3535)",
   },
   {
     // Bash 3.2 compatibility lint: node scripts/check-bash32-compat.mjs
