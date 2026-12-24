@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import minimist from "minimist";
 import pc from "picocolors";
 import {
@@ -81,8 +82,140 @@ export interface CliArgs {
   git?: boolean;
   yes?: boolean;
   help?: boolean;
+  version?: boolean;
   /** Set when argv requests a retired feature; validateArgs() reports it first. */
   retiredFlagError?: string;
+  /**
+   * Set when argv holds unknown flags, a value flag without its value, or
+   * more than one positional; validateArgs() reports it right after retired.
+   */
+  argError?: string;
+}
+
+/** Flags that take a value (`--flag <value>` / `--flag=<value>`). */
+export const STRING_FLAGS = [
+  "name",
+  "lang",
+  "additional-langs",
+  "template",
+  "color-scheme-mode",
+  "scheme",
+  "light-scheme",
+  "dark-scheme",
+  "default-mode",
+  "theme-pack",
+  "changelog-packages",
+  "mcp-deploy",
+  "content-signals",
+  "github-url",
+  "preset",
+  "pm",
+] as const;
+
+/** Boolean flags that also accept a `--no-<flag>` negation. */
+export const NEGATABLE_FLAGS: readonly string[] = [
+  "respect-system-preference",
+  ...FEATURES.map((f) => f.cliFlag),
+  "install",
+  "git",
+];
+
+/** Boolean flags that only make sense affirmatively. */
+const ACTION_FLAGS = ["yes", "help", "version"] as const;
+
+/** Single-letter aliases, keyed by short flag. */
+export const SHORT_ALIASES = {
+  h: "help",
+  v: "version",
+  y: "yes",
+} as const;
+
+// Mirrors minimist's own test for "the next token is another flag, not a value"
+// so a value is reported missing exactly when minimist would not consume one.
+const LOOKS_LIKE_FLAG = /^(-|--)[^-]/;
+
+/**
+ * Report argv tokens the CLI would otherwise silently drop: unknown long or
+ * short flags, value flags with no value, and positionals beyond the single
+ * destination. Returns null when argv is clean. Retired feature spellings
+ * count as known here because findRetiredFlagError() owns them.
+ */
+export function findArgError(argv: string[]): string | null {
+  const stringFlags = new Set<string>(STRING_FLAGS);
+  const negatable = new Set<string>([
+    ...NEGATABLE_FLAGS,
+    ...RETIRED_FEATURES.map((f) => f.cliFlag),
+  ]);
+  const unknown: string[] = [];
+  const missingValue: string[] = [];
+  const positionals: string[] = [];
+
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i]!;
+    if (token === "--") {
+      positionals.push(...argv.slice(i + 1));
+      break;
+    }
+    if (token.startsWith("--")) {
+      const eq = token.indexOf("=");
+      const name = token.slice(2, eq === -1 ? undefined : eq);
+      if (stringFlags.has(name)) {
+        if (eq === -1) {
+          const next = argv[i + 1];
+          if (next === undefined || next === "--" || LOOKS_LIKE_FLAG.test(next)) {
+            missingValue.push(token);
+          } else {
+            i++;
+          }
+        }
+        continue;
+      }
+      const positive = name.startsWith("no-") ? name.slice(3) : name;
+      if (
+        negatable.has(positive) ||
+        (ACTION_FLAGS as readonly string[]).includes(name)
+      ) {
+        // minimist lets a boolean consume a literal true/false that follows it.
+        if (eq === -1 && (argv[i + 1] === "true" || argv[i + 1] === "false")) i++;
+        continue;
+      }
+      unknown.push(token);
+      continue;
+    }
+    if (token.length > 1 && token.startsWith("-")) {
+      const letters = token.slice(1);
+      if (![...letters].every((c) => c in SHORT_ALIASES)) unknown.push(token);
+      continue;
+    }
+    positionals.push(token);
+  }
+
+  const problems: string[] = [];
+  if (unknown.length > 0) {
+    problems.push(
+      `Unknown option${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`,
+    );
+  }
+  if (missingValue.length > 0) {
+    problems.push(
+      `Missing value for ${missingValue.join(", ")}`,
+    );
+  }
+  if (positionals.length > 1) {
+    problems.push(
+      `Unexpected extra argument${positionals.length > 2 ? "s" : ""}: ${positionals.slice(1).join(" ")} (only one destination is accepted)`,
+    );
+  }
+  if (problems.length === 0) return null;
+  return `${problems.join(". ")}. Run "create-zudo-doc --help" for usage.`;
+}
+
+/** The package version, read from the package.json that ships beside src/ and dist/. */
+export function readPackageVersion(): string {
+  const pkg = JSON.parse(
+    fs.readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+  ) as { version: string };
+  return pkg.version;
 }
 
 /**
@@ -124,32 +257,13 @@ export function layerAdditionalLangs(
 
 export function parseArgs(argv: string[] = process.argv.slice(2)): CliArgs {
   const raw = minimist(argv, {
-    string: [
-      "name",
-      "lang",
-      "additional-langs",
-      "template",
-      "color-scheme-mode",
-      "scheme",
-      "light-scheme",
-      "dark-scheme",
-      "default-mode",
-      "theme-pack",
-      "changelog-packages",
-      "mcp-deploy",
-      "content-signals",
-      "github-url",
-      "preset",
-      "pm",
-    ],
-    // Do NOT declare booleans here — minimist would default them to false,
-    // making it impossible to distinguish "not passed" from "--no-flag".
-    // Instead we detect explicit usage by checking whether the original argv
-    // contains the flag (or its --no- variant).
-    alias: {
-      h: "help",
-      y: "yes",
-    },
+    string: [...STRING_FLAGS],
+    // Declared so a boolean never swallows the next token (`--yes my-docs`
+    // must keep my-docs as the destination). minimist then defaults every
+    // boolean to false, so "not passed" vs "--no-flag" is told apart by
+    // wasPassed() scanning the original argv, never by the parsed value.
+    boolean: [...NEGATABLE_FLAGS, ...ACTION_FLAGS],
+    alias: { ...SHORT_ALIASES },
   });
 
   /** Check if a boolean flag was explicitly passed in argv. */
@@ -163,6 +277,8 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): CliArgs {
 
   const retiredFlagError = findRetiredFlagError(argv);
   if (retiredFlagError) args.retiredFlagError = retiredFlagError;
+  const argError = findArgError(argv);
+  if (argError) args.argError = argError;
 
   // Destination: first positional arg. Project name: --name (a bare name), or
   // the destination's final segment when --name is absent.
@@ -220,6 +336,7 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): CliArgs {
   if (wasPassed("git")) args.git = raw["git"] !== false;
   if (raw.yes || raw.y) args.yes = true;
   if (raw.help || raw.h) args.help = true;
+  if (raw.version || raw.v) args.version = true;
 
   return args;
 }
@@ -267,6 +384,7 @@ ${featureHelp}
                                (default: on; enables doc-history metadata)
   -y, --yes                    Use defaults for unspecified options, skip prompts
   -h, --help                   Show this help message
+  -v, --version                Print the create-zudo-doc version
 
 ${pc.bold("Examples:")}
   ${pc.dim("# Interactive mode (default)")}
@@ -395,6 +513,10 @@ export function validateArgs(args: CliArgs): string | null {
       : splitDestination(args.destination);
     if (!result.ok) return result.error;
   }
+
+  // Last, so a value-specific diagnosis (e.g. a --content-signals list the
+  // shell split at a space) wins over the generic stray-argument report.
+  if (args.argError) return args.argError;
 
   return null;
 }

@@ -1,4 +1,4 @@
-import { execSync, execFileSync } from "child_process";
+import { execSync, execFileSync, type ExecFileSyncOptions } from "child_process";
 import fs from "fs-extra";
 import path from "path";
 import { resolveLocalePlan } from "./locale-plan.js";
@@ -141,16 +141,42 @@ export function resolveTargetDir(choices: DestinationChoices): string {
   return path.resolve(process.cwd(), destinationLabel(choices));
 }
 
+const INSTALL_COMMANDS: Record<string, string> = {
+  pnpm: "pnpm install",
+  npm: "npm install",
+  yarn: "yarn",
+  bun: "bun install",
+};
+
+/** The command that installs dependencies under `pm` (as run and as printed). */
+export function installCommand(pm: string): string {
+  return INSTALL_COMMANDS[pm] || "npm install";
+}
+
 export function installDependencies(dir: string, pm: string): void {
-  const commands: Record<string, string> = {
-    pnpm: "pnpm install",
-    npm: "npm install",
-    yarn: "yarn",
-    bun: "bun install",
-  };
-  const cmd = commands[pm] || "npm install";
-  // Use pipe to avoid garbled output when used alongside spinner
-  execSync(cmd, { cwd: dir, stdio: "pipe" });
+  // Pipe (not inherit) so the package manager's output does not garble the
+  // spinner; a failure's stderr stays on the thrown error for formatExecError().
+  execSync(installCommand(pm), { cwd: dir, stdio: "pipe" });
+}
+
+/**
+ * Turn a failed child-process error into something a user can act on: the
+ * last `maxLines` lines of its stderr (falling back to stdout, then the error
+ * message) — the package manager's own diagnosis usually sits at the end.
+ */
+export function formatExecError(err: unknown, maxLines = 20): string {
+  const e = err as { stderr?: unknown; stdout?: unknown; message?: unknown };
+  const asText = (v: unknown) =>
+    typeof v === "string" ? v : Buffer.isBuffer(v) ? v.toString("utf-8") : "";
+  const output = asText(e?.stderr).trim() || asText(e?.stdout).trim();
+  if (output) {
+    const lines = output.split(/\r?\n/);
+    const tail = lines.slice(-maxLines).join("\n");
+    return lines.length > maxLines
+      ? `… (last ${maxLines} of ${lines.length} lines)\n${tail}`
+      : tail;
+  }
+  return typeof e?.message === "string" ? e.message : String(err);
 }
 
 export type GitInitResult =
@@ -197,8 +223,9 @@ export function initGitRepo(dir: string): GitInitResult {
 
   const COMMIT_MESSAGE = "Initial commit from create-zudo-doc";
   try {
-    execFileSync("git", ["init", "-q"], { cwd: dir, stdio: "ignore" });
-    execFileSync("git", ["add", "-A"], { cwd: dir, stdio: "ignore" });
+    const quiet: ExecFileSyncOptions = { cwd: dir, stdio: ["ignore", "ignore", "pipe"] };
+    execFileSync("git", ["init", "-q"], quiet);
+    execFileSync("git", ["add", "-A"], quiet);
     try {
       execFileSync("git", ["commit", "-q", "-m", COMMIT_MESSAGE], {
         cwd: dir,
@@ -220,15 +247,12 @@ export function initGitRepo(dir: string): GitInitResult {
           "-m",
           COMMIT_MESSAGE,
         ],
-        { cwd: dir, stdio: "ignore" },
+        quiet,
       );
     }
     return { status: "ok" };
   } catch (err) {
-    return {
-      status: "failed",
-      message: err instanceof Error ? err.message : String(err),
-    };
+    return { status: "failed", message: formatExecError(err, 5) };
   }
 }
 

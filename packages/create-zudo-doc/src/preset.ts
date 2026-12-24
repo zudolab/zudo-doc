@@ -383,7 +383,72 @@ export function loadPreset(pathOrStdin: string): PartialChoices {
   if (error) {
     throw new Error(error);
   }
+  for (const key of findUnknownPresetKeys(json)) {
+    console.warn(`Warning: unknown key "${key}" in preset — ignored`);
+  }
   return presetToChoices(json as PresetJson);
+}
+
+// Runtime copies of the preset interfaces' keys; the `satisfies` clauses plus
+// the exhaustiveness checks below keep them in step with the types.
+const PRESET_KEYS = [
+  "projectName",
+  "defaultLang",
+  "additionalLangs",
+  "template",
+  "colorSchemeMode",
+  "singleScheme",
+  "lightScheme",
+  "darkScheme",
+  "defaultMode",
+  "respectPrefersColorScheme",
+  "themePack",
+  "features",
+  "mcpDeploy",
+  "changelogPackages",
+  "githubUrl",
+  "cjkFriendly",
+  "minifyHtml",
+  "packageManager",
+  "headerRightItems",
+  "metaTags",
+  "contentSignals",
+] as const satisfies readonly (keyof PresetJson)[];
+const META_TAG_KEYS = [
+  "description",
+  "keywords",
+  "ogImage",
+  "ogSiteName",
+  "twitterCard",
+  "twitterSite",
+  "twitterCreator",
+] as const satisfies readonly (keyof PresetMetaTagsConfig)[];
+type AssertNever<T extends never> = T;
+export type PresetKeysAreExhaustive = AssertNever<
+  Exclude<keyof PresetJson, (typeof PRESET_KEYS)[number]>
+>;
+export type MetaTagKeysAreExhaustive = AssertNever<
+  Exclude<keyof PresetMetaTagsConfig, (typeof META_TAG_KEYS)[number]>
+>;
+
+/**
+ * Keys a preset object carries that the generator does not read — usually a
+ * typo such as "feautres". Nested `metaTags` keys are reported as
+ * `metaTags.<key>`; unknown feature names are warned about by
+ * presetToChoices() and `contentSignals` keys are rejected by its validator.
+ */
+export function findUnknownPresetKeys(json: unknown): string[] {
+  if (json === null || typeof json !== "object" || Array.isArray(json)) return [];
+  const known = new Set<string>(PRESET_KEYS);
+  const unknown = Object.keys(json).filter((key) => !known.has(key));
+  const metaTags = (json as { metaTags?: unknown }).metaTags;
+  if (metaTags !== null && typeof metaTags === "object" && !Array.isArray(metaTags)) {
+    const knownMeta = new Set<string>(META_TAG_KEYS);
+    for (const key of Object.keys(metaTags)) {
+      if (!knownMeta.has(key)) unknown.push(`metaTags.${key}`);
+    }
+  }
+  return unknown;
 }
 
 const VALID_LANGS = new Set(SUPPORTED_LANGS.map((l) => l.value));

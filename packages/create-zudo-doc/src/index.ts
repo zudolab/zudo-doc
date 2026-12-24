@@ -4,6 +4,7 @@ import {
   layerAdditionalLangs,
   parseArgs,
   printHelp,
+  readPackageVersion,
   validateArgs,
 } from "./cli.js";
 import { FEATURES, DEFAULT_THEME_PACK_CHOICE } from "./constants.js";
@@ -12,12 +13,18 @@ import {
   normalizeAgentMcpChoices,
   parseContentSignals,
 } from "./preset.js";
-import { runPrompts, type PartialChoices } from "./prompts.js";
+import {
+  cancelAndExit,
+  runPrompts,
+  type PartialChoices,
+} from "./prompts.js";
 import { templateFeatureDefaults } from "./templates.js";
 import { scaffold } from "./scaffold.js";
 import {
   destinationLabel,
+  formatExecError,
   initGitRepo,
+  installCommand,
   installDependencies,
   normalizeDestination,
   pmExecCommand,
@@ -35,9 +42,21 @@ async function main() {
     process.exit(1);
   }
 
+  // Unknown flags, missing values and extra positionals fail even alongside
+  // --help, for the same reason: a mistyped command must not exit 0.
+  if (args.argError) {
+    console.error(pc.red(`Error: ${validateArgs(args) ?? args.argError}`));
+    process.exit(1);
+  }
+
   // Handle --help
   if (args.help) {
     printHelp();
+    process.exit(0);
+  }
+
+  if (args.version) {
+    console.log(readPackageVersion());
     process.exit(0);
   }
 
@@ -45,6 +64,18 @@ async function main() {
   const error = validateArgs(args);
   if (error) {
     console.error(pc.red(`Error: ${error}`));
+    process.exit(1);
+  }
+
+  // Without a terminal the wizard cannot read answers: clack would render the
+  // first prompt and exit as if cancelled. --yes and --preset answer every
+  // prompt (including "Install dependencies?") from defaults.
+  if (!args.yes && !args.preset && !process.stdin.isTTY) {
+    console.error(
+      pc.red(
+        "Error: stdin is not a terminal, so the interactive wizard cannot run. Pass --yes (with any flags you need) or --preset <file> to scaffold non-interactively.",
+      ),
+    );
     process.exit(1);
   }
 
@@ -236,22 +267,26 @@ async function main() {
     });
 
     if (p.isCancel(result)) {
-      p.outro(
-        `Done! cd ${cdTarget} and install dependencies manually.`,
+      cancelAndExit(
+        `The project was scaffolded at ${destination}; run "${installCommand(choices.packageManager)}" there to install dependencies.`,
       );
-      return;
     }
     shouldInstall = result;
   }
 
+  let installFailed = false;
   if (shouldInstall) {
     const s2 = p.spinner();
     s2.start(`Installing dependencies with ${choices.packageManager}...`);
     try {
       installDependencies(targetDir, choices.packageManager);
       s2.stop("Dependencies installed!");
-    } catch {
-      s2.stop("Installation failed. Run install manually.");
+    } catch (err) {
+      installFailed = true;
+      s2.error(
+        `Installation failed: "${installCommand(choices.packageManager)}" exited with an error.`,
+      );
+      p.log.error(formatExecError(err));
     }
   }
 
@@ -277,20 +312,27 @@ async function main() {
         break;
       case "failed":
         s3.stop("Could not initialize git — continuing without it.");
+        p.log.warn(result.message);
         break;
     }
   }
 
-  p.outro(
-    `${pc.green("Done!")} Your project is ready at ${pc.cyan(destination)}`,
-  );
+  if (installFailed) {
+    p.outro(
+      `${pc.red("Dependency installation failed.")} The project files are at ${pc.cyan(destination)}.`,
+    );
+  } else {
+    p.outro(
+      `${pc.green("Done!")} Your project is ready at ${pc.cyan(destination)}`,
+    );
+  }
 
+  const pm = choices.packageManager;
   console.log();
   console.log(`  ${pc.bold("Next steps:")}`);
   console.log(`  cd ${cdTarget}`);
   if (choices.features.includes("mcp")) {
-    const pm = choices.packageManager;
-    console.log(`  ${pm} install`);
+    console.log(`  ${installCommand(pm)}`);
     console.log(`  ${pmRunCommand(pm, "build")}`);
     console.log(`  ${pmRunCommand(pm, "preview")}  # verify locally`);
     console.log(
@@ -301,9 +343,12 @@ async function main() {
     );
     console.log(`  See README.md for setup details and the public-docs-only warning.`);
   } else {
-    console.log(`  ${pmRunCommand(choices.packageManager, "dev")}`);
+    if (!shouldInstall || installFailed) console.log(`  ${installCommand(pm)}`);
+    console.log(`  ${pmRunCommand(pm, "dev")}`);
   }
   console.log();
+  // Exit non-zero so scripts and CI notice; the scaffolded files stay in place.
+  if (installFailed) process.exit(1);
 }
 
 main().catch((err) => {
