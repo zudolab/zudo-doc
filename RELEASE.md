@@ -840,6 +840,13 @@ move to the same version together; a partial bump leaves the workspace peer floo
 unsatisfiable. `@takazudo/zudo-doc` and `@takazudo/zudo-doc-history-server` are
 produced here, not consumed — their versions belong to the release flow.
 
+On every zfb family bump:
+
+- Package `@takazudo/zfb*` peer floors stay `^` of the pinned family version.
+- Verify the locally built Darwin carriers against the ZFB release commit and its
+  admitted digests.
+- Removed bundler selectors stay unset — zfb bundles natively with Rolldown.
+
 A bump that changes `scaffold.ts` needs a `create-zudo-doc` release afterward so
 downstream scaffolds get the new pins.
 

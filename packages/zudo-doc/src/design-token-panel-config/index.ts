@@ -12,8 +12,7 @@
  * (`storagePrefix`, `consoleNamespace`, `modalClassPrefix`, `schemaId`,
  * `exportFilenameBase`) and the `FONT_ROLE_TO_SCALE` map are carried over
  * verbatim — `storagePrefix: "zudo-doc-tweak"` in particular MUST NOT change
- * (existing user-save carry-over guarantee, see `packages/zudo-doc/CLAUDE.md`
- * and `src/CLAUDE.md`).
+ * (existing user-save carry-over guarantee, see the repo's `src/CLAUDE.md`).
  *
  * A host that needs a fully custom panel (its own color schemes, its own
  * token manifest) points `settings.designTokenPanelConfigModule` at a module
