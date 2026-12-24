@@ -39,3 +39,4 @@ overrides:
 # List a third-party exception only as an exact version, and drop it once it ages out.
 minimumReleaseAgeExclude:
   - "@takazudo/*"
+  - cf@1.4.0
