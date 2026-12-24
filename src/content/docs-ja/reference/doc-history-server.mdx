@@ -79,6 +79,7 @@ GET /doc-history/ja/guides/writing-docs.json
 - ファイルインデックスは10秒ごとにリフレッシュされ、新しいファイルやリネームされたファイルを自動的に検出します
 - クロスオリジン開発アクセス用のCORSヘッダーが含まれます
 - 不明なスラッグへのリクエストは`{ "error": "No doc found for slug: ..." }`とともに404を返します
+- ポートが使用中の場合は`doc-history-server: port <n> is already in use`を表示し、ステータス1で終了します。ポートを使っているプロセスを停止することはありません。そのプロセスを止めるか、別の`--port`を指定してください
 
 ### zfbインテグレーション
 
@@ -104,6 +105,10 @@ pnpm generate -- --content-dir src/content/docs --locale ja:src/content/docs-ja 
 | `--locale <key>:<dir>` | いいえ | -- | 追加のロケールディレクトリ（繰り返し可） |
 | `--out-dir` | はい | -- | 生成されたJSONファイルの出力ディレクトリ |
 | `--max-entries` | いいえ | `50` | ドキュメントあたりの最大gitコミット数 |
+
+`doc-history-server`と`doc-history-generate`はどちらも、`--help`（または`-h`）で使い方を表示してステータス0で終了します。未知のオプションや必須オプションの不足では、エラーに続けて使い方を表示し、ステータス1で終了します。
+
+gitリポジトリの外では履歴は空になり、`git init`を促す警告が1回表示されます。git自体がインストールされていない場合は、その旨を伝える警告になります。
 
 ### CIパイプライン統合
 

@@ -143,6 +143,8 @@ pnpm exec zudo-doc eject details
 pnpm exec zudo-doc --help
 ```
 
+`zudo-doc help` も同じ使い方を表示し、`zudo-doc --version` はインストールされているパッケージのバージョンを表示します。サブコマンドグループをアクションなしで実行すると（`zudo-doc theme`、`zudo-doc check`、`zudo-doc sources`、`zudo-doc eject`）、そのグループの使い方を表示してステータス 1 で終了します。`zudo-doc <group> --help` は使い方を表示してステータス 0 で終了します。
+
 エジェクト可能な18コンポーネントには、3つの異なる範囲があります:
 
 - **コンテンツ層:** `tab-item`、`content-admonition`、`code-group`、`details`。ローカルコピーをレンダリングする必要があるときは、プロジェクト所有の bindings または MDX コンポーネント登録から再参照します。
