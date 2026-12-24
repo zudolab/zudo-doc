@@ -6,6 +6,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.3.0]
+
+Release date: 2026-12-24
+
 ### Features
 
 - `doc-history-server --help` and `doc-history-generate --help` (or `-h`) print usage and exit with status 0. They used to fail with "Unknown option: --help". Unknown or missing required options now print the usage after the error. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))

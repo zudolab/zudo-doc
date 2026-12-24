@@ -6,6 +6,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.3.0]
+
+Release date: 2026-12-24
+
 ### Features
 
 - `-v` / `--version` prints the `create-zudo-doc` version. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
@@ -16,6 +22,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 - Unknown flags, a value flag without its value, and extra positional arguments are errors that name the arguments, point to `--help` and exit with status 1. They used to be ignored and the wizard started. A boolean flag no longer takes the next argument, so `--yes my-docs` scaffolds into `my-docs`. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
 - A failed dependency install prints the package manager's error output, keeps the install command in the next steps and exits with status 1. It used to print "Done! Your project is ready" and exit 0. A failed `git init` now prints git's message (it stays non-fatal). ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
 - Cancelling a prompt prints `Cancelled.` and exits with status 1 instead of exiting 0 silently. Without a terminal and without `--yes` or `--preset`, the CLI explains what to pass and exits with status 1 instead of showing a prompt and exiting 0. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### Other Changes
+
+- Generated MCP projects pin the Cloudflare CLI `cf` 1.4.0. ([#4987](https://github.com/zudolab/zudo-doc/issues/4987))
 
 ## [19.2.0] - 2026-12-23
 

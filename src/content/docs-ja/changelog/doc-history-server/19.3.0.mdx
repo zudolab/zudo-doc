@@ -1,0 +1,16 @@
+---
+title: 19.3.0
+description: 19.3.0のリリースノート。
+sidebar_position: 1088
+---
+
+リリース日: 2026-12-24
+
+### 機能
+
+- `doc-history-server --help` と `doc-history-generate --help`（または `-h`）が使い方を表示してステータス 0 で終了します。以前は「Unknown option: --help」で失敗していました。未知のオプションや必須オプションの不足では、エラーに続けて使い方を表示するようになりました。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### バグ修正
+
+- 使用中のポートでサーバーを起動すると、未処理のエラースタックでクラッシュするのではなく、`doc-history-server: port <n> is already in use` を表示してステータス 1 で終了します。ポートを使っているプロセスには手を触れません。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- git がインストールされていない場合と、git リポジトリではないディレクトリの場合で、別々のヒントを表示します。git の生の `fatal:` 行は表示されなくなりました。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
