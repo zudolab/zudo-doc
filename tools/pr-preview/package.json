@@ -6,6 +6,6 @@
   "devDependencies": {
     "cf": "1.3.0",
     "smol-toml": "1.9.1",
-    "wrangler": "4.176.2"
+    "wrangler": "4.177.0"
   }
 }
