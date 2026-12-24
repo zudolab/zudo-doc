@@ -122,6 +122,15 @@ export interface PartialChoices {
   contentSignals?: PresetContentSignalsConfig;
 }
 
+/**
+ * A cancelled wizard (Ctrl+C / Esc) did not do what was asked, so it says so
+ * and exits non-zero; `detail` adds what the user can do next.
+ */
+export function cancelAndExit(detail?: string): never {
+  p.cancel(detail ? `Cancelled. ${detail}` : "Cancelled.");
+  process.exit(1);
+}
+
 export async function runPrompts(
   prefilled: PartialChoices = {},
 ): Promise<UserChoices> {
@@ -139,7 +148,7 @@ export async function runPrompts(
         return validateProjectName(value) ?? undefined;
       },
     });
-    if (p.isCancel(result) || result == null) process.exit(0);
+    if (p.isCancel(result) || result == null) cancelAndExit();
     projectName = result;
   }
 
@@ -156,7 +165,7 @@ export async function runPrompts(
       })),
       initialValue: "en",
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     defaultLang = result;
   }
 
@@ -174,7 +183,7 @@ export async function runPrompts(
       })),
       initialValue: DEFAULT_WIZARD_TEMPLATE,
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     template = result;
   }
   const featureDefaults = templateFeatureDefaults(template);
@@ -199,7 +208,7 @@ export async function runPrompts(
         },
       ],
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     colorSchemeMode = result;
   }
 
@@ -217,7 +226,7 @@ export async function runPrompts(
         message: "Choose a color scheme:",
         options: SINGLE_SCHEMES.map((s) => ({ value: s, label: s })),
       });
-      if (p.isCancel(scheme)) process.exit(0);
+      if (p.isCancel(scheme)) cancelAndExit();
       singleScheme = scheme;
     }
   } else {
@@ -247,7 +256,7 @@ export async function runPrompts(
           },
         ],
       });
-      if (p.isCancel(modeResult)) process.exit(0);
+      if (p.isCancel(modeResult)) cancelAndExit();
       defaultMode = modeResult;
     }
 
@@ -257,7 +266,7 @@ export async function runPrompts(
         message: "Respect system color scheme preference?",
         initialValue: true,
       });
-      if (p.isCancel(respect)) process.exit(0);
+      if (p.isCancel(respect)) cancelAndExit();
       respectPrefersColorScheme = respect;
     }
   }
@@ -277,7 +286,7 @@ export async function runPrompts(
       })),
       initialValue: DEFAULT_THEME_PACK_CHOICE,
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     themePack = result;
   }
 
@@ -304,7 +313,7 @@ export async function runPrompts(
       ),
       required: false,
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     features = result;
   }
 
@@ -343,7 +352,7 @@ export async function runPrompts(
       ],
       initialValue: "cloudflare",
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     mcpDeploy = result as McpDeployTarget;
   }
 
@@ -370,7 +379,7 @@ export async function runPrompts(
         return validateChangelogPackages(parsed) ?? undefined;
       },
     });
-    if (p.isCancel(result) || result == null) process.exit(0);
+    if (p.isCancel(result) || result == null) cancelAndExit();
     changelogPackages = parseChangelogPackages(result);
   }
 
@@ -387,7 +396,7 @@ export async function runPrompts(
           return "URL must start with http(s)://";
       },
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     githubUrl = result;
   }
 
@@ -405,7 +414,7 @@ export async function runPrompts(
         { value: "bun" as const, label: "bun" },
       ],
     });
-    if (p.isCancel(result)) process.exit(0);
+    if (p.isCancel(result)) cancelAndExit();
     packageManager = result;
   }
 

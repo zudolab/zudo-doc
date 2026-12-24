@@ -10,7 +10,7 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 import { existsSync } from "node:fs";
-import { parseCliArgs, parseServerArgs } from "../args.js";
+import { CLI_USAGE, SERVER_USAGE, parseCliArgs, parseServerArgs } from "../args.js";
 
 beforeEach(() => {
   vi.spyOn(process, "exit").mockImplementation((code) => {
@@ -77,7 +77,7 @@ describe("parseCliArgs", () => {
       "process.exit(1)",
     );
     expect(console.error).toHaveBeenCalledWith(
-      "Missing required --content-dir option",
+      `Missing required --content-dir option\n\n${CLI_USAGE}`,
     );
   });
 
@@ -86,7 +86,7 @@ describe("parseCliArgs", () => {
       parseCliArgs(["--content-dir", "src/content/docs"]),
     ).toThrow("process.exit(1)");
     expect(console.error).toHaveBeenCalledWith(
-      "Missing required --out-dir option",
+      `Missing required --out-dir option\n\n${CLI_USAGE}`,
     );
   });
 
@@ -148,7 +148,7 @@ describe("parseCliArgs", () => {
       ]),
     ).toThrow("process.exit(1)");
     expect(console.error).toHaveBeenCalledWith(
-      "Unknown option: --unknown-flag",
+      `Unknown option: --unknown-flag\n\n${CLI_USAGE}`,
     );
   });
 
@@ -267,5 +267,36 @@ describe("parseServerArgs", () => {
     ]);
     expect(result.host).toBe("localhost");
     expect(result.allowLan).toBe(false);
+  });
+});
+
+// #4988 — `--help` used to fail with "Unknown option: --help".
+describe("--help", () => {
+  it.each([["--help"], ["-h"]])("doc-history-server %s prints usage and exits 0", (flag) => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(() => parseServerArgs([flag])).toThrow("process.exit(0)");
+    expect(log).toHaveBeenCalledWith(SERVER_USAGE);
+    expect(SERVER_USAGE).toContain("--content-dir <dir>");
+    expect(SERVER_USAGE).toContain("--port <n>");
+  });
+
+  it("doc-history-generate --help prints its own usage and wins over other flag errors", () => {
+    vi.mocked(existsSync).mockReturnValue(false);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(() => parseCliArgs(["--content-dir", "missing", "--help"])).toThrow("process.exit(0)");
+    expect(log).toHaveBeenCalledWith(CLI_USAGE);
+    expect(CLI_USAGE).toContain("--out-dir <dir>");
+  });
+
+  it("server usage errors show the server usage", () => {
+    expect(() => parseServerArgs([])).toThrow("process.exit(1)");
+    expect(console.error).toHaveBeenCalledWith(
+      `Missing required --content-dir option\n\n${SERVER_USAGE}`,
+    );
+  });
+
+  it("rejects an unknown single-dash flag", () => {
+    expect(() => parseServerArgs(["--content-dir", "docs", "-x"])).toThrow("process.exit(1)");
+    expect(console.error).toHaveBeenCalledWith(`Unknown option: -x\n\n${SERVER_USAGE}`);
   });
 });

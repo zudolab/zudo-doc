@@ -104,6 +104,24 @@ async function handleDocHistory(
   sendJson(res, 404, { error: `No doc found for slug: ${requestedSlug}` }, origin);
 }
 
+/** One-line, actionable message for an error raised while binding the server. */
+export function describeListenError(
+  err: NodeJS.ErrnoException,
+  host: string,
+  port: number,
+): string {
+  if (err.code === "EADDRINUSE") {
+    return `doc-history-server: port ${port} is already in use on ${host}. Stop the process using it or pass --port <n>.`;
+  }
+  if (err.code === "EACCES") {
+    return `doc-history-server: permission denied binding ${host}:${port}. Choose a port above 1024 with --port <n>.`;
+  }
+  if (err.code === "EADDRNOTAVAIL") {
+    return `doc-history-server: address ${host} is not available on this machine. Check --host.`;
+  }
+  return `doc-history-server: failed to start on ${host}:${port}: ${err.message}`;
+}
+
 /** Create and start the HTTP server */
 export function startServer(options: ServerOptions): void {
   const { port, host, contentDir, locales, maxEntries, exclude } = options;
@@ -177,6 +195,13 @@ export function startServer(options: ServerOptions): void {
     }
 
     sendJson(res, 404, { error: "Not found" }, origin);
+  });
+
+  // Fail fast with one line instead of an unhandled 'error' stack. A busy
+  // port is reported, never reclaimed: the process holding it may be anything.
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    console.error(describeListenError(err, host, port));
+    process.exit(1);
   });
 
   server.listen(port, host, () => {

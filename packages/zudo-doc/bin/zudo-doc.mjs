@@ -25,7 +25,8 @@
 //   zudo-doc theme apply <slug>  # rewrite zfb.config.ts's themePack field
 //   zudo-doc check images        # fail when built HTML references a missing asset
 //   zudo-doc sources watch       # regenerate docSources output while `zfb dev` runs
-//   zudo-doc --help              # show help
+//   zudo-doc help | --help       # show help
+//   zudo-doc --version           # print the package version
 
 import minimist from "minimist";
 import pc from "picocolors";
@@ -43,11 +44,22 @@ if (cliArgs[0] === "check" && cliArgs[1] === "images" && cliArgs[2] === "--") {
 
 const argv = minimist(cliArgs, {
   string: ["allowlist", "base", "dist", "seed"],
-  boolean: ["help", "force"],
-  alias: { h: "help" },
+  boolean: ["help", "force", "version"],
+  alias: { h: "help", v: "version" },
 });
 
-const CHECK_IMAGES_USAGE = `Usage: zudo-doc check images [options]
+const THEME_USAGE = `Usage: zudo-doc theme list
+       zudo-doc theme apply <slug>`;
+
+const SOURCES_USAGE = "Usage: zudo-doc sources watch";
+
+const EJECT_USAGE = `Usage: zudo-doc eject <component>
+       zudo-doc eject logo [--seed <name>] [--force]
+Run \`zudo-doc --help\` for the list of ejectable components.`;
+
+const CHECK_USAGE = "Usage: zudo-doc check images [options]";
+
+const CHECK_IMAGES_USAGE = `${CHECK_USAGE}
 
 Options:
   -h, --help              Show this help message
@@ -73,12 +85,14 @@ ${pc.bold("Subcommands:")}
   sources watch        Regenerate docSources output when source files change.
                        Run it beside \`zfb dev\`; it reuses the configuration
                        the docSources build plugin recorded.
+  help                 Show this help message.
 
 ${pc.bold("Ejectable components:")}
   ${validNames}
 
 ${pc.bold("Options:")}
   -h, --help     Show this help message
+  -v, --version  Print the @takazudo/zudo-doc version
   --seed <name>  (eject logo) Seed for the generated logo, overriding siteName
   --force        (eject logo) Overwrite an existing public/img/logo.svg
 
@@ -107,15 +121,27 @@ function printCheckImagesHelp() {
   console.log(CHECK_IMAGES_USAGE);
 }
 
+function readPackageVersion() {
+  return JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+}
+
+// Subcommand groups that need an action. Bare `zudo-doc <group>` prints the
+// group's usage and exits 1 (nothing was done); `zudo-doc <group> --help`
+// prints it and exits 0.
+const GROUP_USAGE = {
+  eject: EJECT_USAGE,
+  theme: THEME_USAGE,
+  check: CHECK_USAGE,
+  sources: SOURCES_USAGE,
+};
+
+function failWithGroupUsage(group, message) {
+  console.error((message ? `${pc.red(message)}\n` : "") + GROUP_USAGE[group]);
+  process.exit(1);
+}
+
 async function runEject(componentArg) {
-  if (!componentArg) {
-    console.error(
-      pc.red(`Missing component name.`) +
-        `\nUsage: zudo-doc eject <component>` +
-        `\nRun \`zudo-doc --help\` for the list of ejectable components.`,
-    );
-    process.exit(1);
-  }
+  if (!componentArg) failWithGroupUsage("eject", "Missing component name.");
 
   await eject(componentArg, { cwd: process.cwd() });
 }
@@ -170,12 +196,7 @@ async function runTheme(themeArgs) {
   if (action === "list") return runThemeList();
   if (action === "apply") return runThemeApply(arg);
 
-  console.error(
-    pc.red(`Unknown "theme" action "${action}".`) +
-      `\nUsage: zudo-doc theme list` +
-      `\n       zudo-doc theme apply <slug>`,
-  );
-  process.exit(1);
+  failWithGroupUsage("theme", action === undefined ? "" : `Unknown "theme" action "${action}".`);
 }
 
 function readImageAllowlist(allowlistPath) {
@@ -200,7 +221,7 @@ function imageAllowlistKey(reference) {
 }
 
 function runCheckImages(checkArgs) {
-  const knownArgvKeys = new Set(["_", "allowlist", "base", "dist", "force", "h", "help"]);
+  const knownArgvKeys = new Set(["_", "allowlist", "base", "dist", "force", "h", "help", "v", "version"]);
   const unknownOption = Object.keys(argv).find((key) => !knownArgvKeys.has(key));
   const unsupportedOption = unknownOption ?? (argv.force ? "force" : undefined);
   if (unsupportedOption !== undefined) {
@@ -299,18 +320,34 @@ async function main() {
     process.exit(0);
   }
 
-  if (argv["help"] || argv._.length === 0) {
-    printHelp();
+  if (argv["version"]) {
+    console.log(readPackageVersion());
     process.exit(0);
   }
 
   const [subcommand, ...rest] = argv._;
+
+  if (argv["help"] && Object.hasOwn(GROUP_USAGE, subcommand)) {
+    console.log(GROUP_USAGE[subcommand]);
+    process.exit(0);
+  }
+
+  if (argv["help"] || subcommand === undefined || subcommand === "help") {
+    printHelp();
+    process.exit(0);
+  }
 
   if (subcommand === "eject" && rest[0] === "logo") return runEjectLogo();
   if (subcommand === "eject") return runEject(rest[0]);
   if (subcommand === "theme") return runTheme(rest);
   if (subcommand === "check" && rest[0] === "images") return runCheckImages(rest.slice(1));
   if (subcommand === "sources" && rest[0] === "watch") return runSourcesWatch(rest.slice(1));
+  if (subcommand === "check" || subcommand === "sources") {
+    failWithGroupUsage(
+      subcommand,
+      rest[0] === undefined ? "" : `Unknown "${subcommand}" action "${rest[0]}".`,
+    );
+  }
 
   console.error(
     pc.red(`Unknown subcommand "${subcommand}".`) +

@@ -1,6 +1,10 @@
 // zfb plugin module: search-index.
 //
-// Wires two lifecycle hooks for the search-index integration:
+// Wires three lifecycle hooks for the search-index integration:
+//
+//   preBuild — warns when `docsDir` or a locale `dir` is missing or holds no
+//               .md/.mdx files (#4988). Hosted here because this plugin is
+//               always registered and already receives those directories.
 //
 //   postBuild — invokes `emitSearchIndex` to write `dist/search-index.json`.
 //               There is no settings gate — the index is always emitted,
@@ -20,9 +24,21 @@ import type { ZfbBuildHookContext, ZfbDevMiddlewareContext, ZfbPlugin } from "@t
 import type { SearchIndexBuildOptions, SearchIndexConfig } from "./internal/search-index/index.js";
 import { emitSearchIndex, createSearchIndexDevMiddleware } from "./internal/search-index/index.js";
 import { connectToZfbHandler } from "./connect-adapter.js";
+import { findContentDirProblems } from "./internal/content-dir-check/index.js";
 
 const plugin: ZfbPlugin = {
   name: "search-index",
+
+  preBuild(ctx: ZfbBuildHookContext) {
+    const options = ctx.options as unknown as SearchIndexConfig;
+    for (const problem of findContentDirProblems({
+      projectRoot: ctx.projectRoot,
+      docsDir: options.docsDir,
+      locales: options.locales,
+    })) {
+      ctx.logger.warn(problem);
+    }
+  },
 
   async postBuild(ctx: ZfbBuildHookContext) {
     await emitSearchIndex({

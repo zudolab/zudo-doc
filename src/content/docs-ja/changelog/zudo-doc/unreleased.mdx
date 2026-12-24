@@ -4,4 +4,11 @@ description: 次のリリースに向けた変更。
 sidebar_position: 1183
 ---
 
-現時点で未リリースの変更はありません。
+### 機能
+
+- `zudo-doc --version`（`-v`）でパッケージのバージョンを、`zudo-doc help` で使い方を表示します。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- `docsDir` またはロケールの `dir` が存在しない場合や `.md`・`.mdx` ファイルを含まない場合、`zfb build` と `zfb dev` が警告を表示します。ビルドは引き続き成功します。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### バグ修正
+
+- `zudo-doc theme`、`zudo-doc check`、`zudo-doc sources`、`zudo-doc eject` をアクションなしで実行すると、「Unknown subcommand」や `Unknown "theme" action "undefined"` ではなく、そのグループの使い方を表示してステータス 1 で終了します。`zudo-doc <group> --help` はグループの使い方を表示します。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))

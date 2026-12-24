@@ -31,10 +31,10 @@ function getRepoRootOrNull(): string | null {
   if (repoRootResolved) return repoRootCache;
   repoRootResolved = true;
   try {
-    repoRootCache = execFileSync("git", ["rev-parse", "--show-toplevel"], {
-      encoding: "utf-8",
-    }).trim();
-  } catch {
+    // stderr piped (not inherited) so git's raw "fatal: ..." line never
+    // reaches the terminal; the hint below replaces it.
+    repoRootCache = execFileSync("git", ["rev-parse", "--show-toplevel"], QUIET).trim();
+  } catch (err) {
     // Not a git repository, or git is not installed. Callers guard on
     // isGitRepo() and degrade to empty history rather than throwing. Emit a
     // single hint (this catch runs at most once — see the repoRootResolved
@@ -42,12 +42,26 @@ function getRepoRootOrNull(): string | null {
     // explainable instead of mysterious. This replaces the old hard crash in a
     // non-git project (e.g. a freshly scaffolded site before `git init`).
     repoRootCache = null;
-    console.warn(
-      "doc-history-server: not inside a git repository — doc history will be empty. " +
-        "Run `git init` and commit to enable Created/Updated/Author metadata.",
-    );
+    console.warn(describeRepoProbeFailure(err));
   }
   return repoRootCache;
+}
+
+/**
+ * The one-time hint for a failed repo probe: a missing git binary (spawn
+ * ENOENT) needs an install, anything else means the cwd is not a repository.
+ */
+function describeRepoProbeFailure(err: unknown): string {
+  if ((err as NodeJS.ErrnoException | undefined)?.code === "ENOENT") {
+    return (
+      "doc-history-server: git is not installed (or not on PATH) — doc history will be empty. " +
+      "Install git to enable Created/Updated/Author metadata."
+    );
+  }
+  return (
+    "doc-history-server: not inside a git repository — doc history will be empty. " +
+    "Run `git init` and commit to enable Created/Updated/Author metadata."
+  );
 }
 
 /**

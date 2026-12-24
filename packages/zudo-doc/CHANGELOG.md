@@ -6,7 +6,14 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Features
+
+- `zudo-doc --version` (`-v`) prints the package version, and `zudo-doc help` prints the usage. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- `zfb build` and `zfb dev` warn when `docsDir` or a locale `dir` does not exist or contains no `.md` or `.mdx` files. The build still succeeds. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### Bug Fixes
+
+- `zudo-doc theme`, `zudo-doc check`, `zudo-doc sources` and `zudo-doc eject` without an action print that group's usage and exit with status 1, instead of "Unknown subcommand" or `Unknown "theme" action "undefined"`. `zudo-doc <group> --help` prints the group usage. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
 
 ## [19.2.0] - 2026-12-23
 

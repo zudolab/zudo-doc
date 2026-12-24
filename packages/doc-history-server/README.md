@@ -39,6 +39,8 @@ pnpm dev -- \
 
 The file index is refreshed every 10 seconds so newly added or renamed files are picked up without restarting the server. All responses include CORS headers.
 
+If the port is already taken, the server prints `doc-history-server: port <n> is already in use` and exits with status 1. It never stops the process holding the port; stop that process yourself or pass another `--port`.
+
 ### CLI mode (CI builds)
 
 Generates static `{slug}.json` files into an output directory. Used by the `build-history` CI job, which runs in parallel with the zfb `build-site` job.
@@ -56,6 +58,8 @@ pnpm generate -- \
 | `--locale <k>:<d>` | No       | —       | Extra locale directory (repeatable)       |
 | `--out-dir`        | Yes      | —       | Output directory for the generated JSONs  |
 | `--max-entries`    | No       | `50`    | Max commits to include per file           |
+
+Both binaries print their usage with `--help` (or `-h`) and exit 0. An unknown option or a missing required option prints the error followed by the usage and exits 1. Outside a git repository, history is empty and one hint suggests `git init`; when git itself is not installed, the hint says so instead.
 
 ## zfb integration
 

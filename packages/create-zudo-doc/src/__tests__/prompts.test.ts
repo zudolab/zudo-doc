@@ -1,19 +1,59 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const promptMocks = vi.hoisted(() => ({
   select: vi.fn(),
   multiselect: vi.fn(),
   info: vi.fn(),
+  cancel: vi.fn(),
+  isCancel: vi.fn(() => false),
 }));
 
 vi.mock("@clack/prompts", () => ({
   select: promptMocks.select,
   multiselect: promptMocks.multiselect,
-  isCancel: () => false,
+  isCancel: promptMocks.isCancel,
+  cancel: promptMocks.cancel,
   log: { info: promptMocks.info },
 }));
 
-import { runPrompts } from "../prompts.js";
+import { cancelAndExit, runPrompts } from "../prompts.js";
+
+// #4988 — a cancelled wizard used to exit 0 silently.
+describe("runPrompts — cancel", () => {
+  beforeEach(() => {
+    promptMocks.select.mockReset().mockResolvedValue(Symbol("cancel"));
+    promptMocks.cancel.mockReset();
+    promptMocks.isCancel.mockReset().mockReturnValue(true);
+  });
+  afterEach(() => {
+    promptMocks.isCancel.mockReset().mockReturnValue(false);
+  });
+
+  it('prints "Cancelled." and exits 1', async () => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    try {
+      await expect(runPrompts({ projectName: "my-docs" })).rejects.toThrow("exit 1");
+      expect(promptMocks.cancel).toHaveBeenCalledWith("Cancelled.");
+      expect(exit).toHaveBeenCalledWith(1);
+    } finally {
+      exit.mockRestore();
+    }
+  });
+
+  it("appends the follow-up detail when given", () => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    try {
+      expect(() => cancelAndExit("Run pnpm install.")).toThrow("exit 1");
+      expect(promptMocks.cancel).toHaveBeenCalledWith("Cancelled. Run pnpm install.");
+    } finally {
+      exit.mockRestore();
+    }
+  });
+});
 
 describe("runPrompts — theme pack", () => {
   beforeEach(() => {
