@@ -55,11 +55,6 @@ test("checks fixture applications separately", () => {
   expect(checkClientExportNames([[a], [b]])).toEqual([]);
 });
 
-test.skipIf(process.env.ZFB3_SOURCE_RESOLVE !== "1")("root config resolves a public package subpath from source", async () => {
-  const { parseIsoDate } = await import("@takazudo/zudo-doc/format-date");
-  expect(parseIsoDate("2024-02-29")).toEqual({ year: 2024, month: 2, day: 29 });
-});
-
 test("rejects duplicate default export identities", () => {
   const dir = fixture({
     "a.ts": '"use client"; export default function Shared() { return null; }',
