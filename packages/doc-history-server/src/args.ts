@@ -57,6 +57,36 @@ export function resolveContentPath(p: string): string {
   return fallback;
 }
 
+const COMMON_OPTIONS = `  --content-dir <dir>     Default-locale content directory (required)
+  --locale <key:dir>      Additional locale content directory (repeatable)
+  --max-entries <n>       Maximum history entries per document (default: 50)
+  --exclude <glob>        Skip matching slugs (repeatable)
+  -h, --help              Show this help message`;
+
+export const SERVER_USAGE = `Usage: doc-history-server --content-dir <dir> [options]
+
+Serves per-document git history over HTTP for local development.
+
+Options:
+${COMMON_OPTIONS}
+  --port <n>              Port to listen on (default: 4322)
+  --host <host>           Interface to bind (default: 127.0.0.1)
+  --allow-lan-history     Required with a non-loopback --host`;
+
+export const CLI_USAGE = `Usage: doc-history-generate --content-dir <dir> --out-dir <dir> [options]
+
+Writes one git-history JSON file per document into --out-dir.
+
+Options:
+${COMMON_OPTIONS}
+  --out-dir <dir>         Output directory for the JSON files (required)`;
+
+/** Print `message` and the usage to stderr, then exit 1. */
+function failWithUsage(message: string, usage: string): never {
+  console.error(`${message}\n\n${usage}`);
+  process.exit(1);
+}
+
 /** Safely get the next argument, or exit with an error if missing */
 function requireNextArg(args: string[], index: number, flag: string): string {
   const value = args[index];
@@ -109,8 +139,17 @@ export function parseCommonArgs(
   args: string[],
   extra: {
     onFlag: (flag: string, nextArg: () => string) => boolean;
+    /** Printed for --help / -h (stdout, exit 0) and after usage errors (stderr, exit 1). */
+    usage?: string;
   },
 ): CommonArgs {
+  const usage = extra.usage ?? SERVER_USAGE;
+  // Scanned first so `--help` wins over any other flag's validation.
+  if (args.includes("--help") || args.includes("-h")) {
+    console.log(usage);
+    process.exit(0);
+  }
+
   let contentDir = "";
   const locales: LocaleEntry[] = [];
   let maxEntries = 50;
@@ -144,17 +183,15 @@ export function parseCommonArgs(
       default:
         if (flag === "--") break; // pnpm passes "--" as arg separator; skip it
         if (!extra.onFlag(flag, next)) {
-          if (flag.startsWith("--")) {
-            console.error(`Unknown option: ${flag}`);
-            process.exit(1);
+          if (flag.startsWith("-")) {
+            failWithUsage(`Unknown option: ${flag}`, usage);
           }
         }
     }
   }
 
   if (!contentDir) {
-    console.error("Missing required --content-dir option");
-    process.exit(1);
+    failWithUsage("Missing required --content-dir option", usage);
   }
 
   return { contentDir, locales, maxEntries, exclude };
@@ -208,6 +245,7 @@ export function parseServerArgs(args: string[]): ServerArgs {
       }
       return false;
     },
+    usage: SERVER_USAGE,
   });
 
   // Safety gate: refuse non-loopback binding without explicit opt-in.
@@ -236,11 +274,11 @@ export function parseCliArgs(args: string[]): CliArgs {
       }
       return false;
     },
+    usage: CLI_USAGE,
   });
 
   if (!outDir) {
-    console.error("Missing required --out-dir option");
-    process.exit(1);
+    failWithUsage("Missing required --out-dir option", CLI_USAGE);
   }
 
   return { ...common, outDir };
