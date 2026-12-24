@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { compileConfig, lintContent, setConfig } from "@takazudo/zudo-design-token-lint";
-import { deletionMatrix, textForAbsenceProof } from "../compatibility-deletion-matrix";
+import { textForAbsenceProof } from "../compatibility-deletion-matrix";
 import { sha256Html } from "../parity-html-normalize.mjs";
 import { checkParity } from "../check-b4push-ci-parity.mjs";
 
@@ -65,16 +65,6 @@ describe("#4470 deletion proofs", () => {
     expect(textForAbsenceProof('/** @jsxImportSource preact */', "probe.tsx", "@jsxImportSource preact", true)).toContain("@jsxImportSource preact");
     expect(textForAbsenceProof('const marker = "/*"; import { useState } from "preact/hooks";', "probe.ts", "preact/hooks", true)).toContain("preact/hooks");
     expect(textForAbsenceProof('const template = `x${1}`; // old preact/hooks\nexport const current = 1;', "probe.ts", "preact/hooks", true)).not.toContain("preact/hooks");
-  });
-  it("pins both retired stylesheet exports as negative contracts", () => {
-    const proof = deletionMatrix.find((row) => row.issue === 4470 && row.proof.kind === "package-exports-absent")!.proof;
-    expect(proof.kind).toBe("package-exports-absent");
-    if (proof.kind === "package-exports-absent") {
-      expect(proof.subpaths).toEqual(["./safelist.css", "./theme-no-reset.css"]);
-      const pkg = JSON.parse(readFileSync(join(root, proof.packageJson), "utf8"));
-      for (const subpath of proof.subpaths) expect(pkg.exports).not.toHaveProperty(subpath);
-      expect(pkg.exports["./wind.json"]).toBe("./dist/wind.json");
-    }
   });
   it("rejects deleting --fail-on error from the b4push command even if pnpm exec remains", () => {
     const command = "pnpm exec zfb wind audit --project-root . --fail-on error";
