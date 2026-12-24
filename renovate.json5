@@ -8,15 +8,6 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\s+image:\\s+\\S+:(?<currentValue>v[\\d.]+-\\w+)"
       ]
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/(^|/)\\.github/workflows/.+\\.ya?ml$/"],
-      "matchStrings": [
-        "npx wrangler@(?<currentValue>[\\d.]+)"
-      ],
-      "datasourceTemplate": "npm",
-      "depNameTemplate": "wrangler"
     }
   ],
   "packageRules": [
