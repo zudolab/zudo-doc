@@ -6,6 +6,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.3.0]
+
+Release date: 2026-12-24
+
 ### Features
 
 - `zudo-doc --version` (`-v`) prints the package version, and `zudo-doc help` prints the usage. ([#4988](https://github.com/zudolab/zudo-doc/issues/4988))

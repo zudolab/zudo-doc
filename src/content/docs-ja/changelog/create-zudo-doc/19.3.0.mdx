@@ -1,0 +1,22 @@
+---
+title: 19.3.0
+description: 19.3.0のリリースノート。
+sidebar_position: 1089
+---
+
+リリース日: 2026-12-24
+
+### 機能
+
+- `-v` / `--version` で `create-zudo-doc` のバージョンを表示します。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- `--preset` ファイルの未知のキー（未知の `metaTags` キーを含む）について、キー名を示す警告を表示します。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### バグ修正
+
+- 未知のフラグ、値のない値フラグ、余分な位置引数は、該当する引数を示して `--help` を案内し、ステータス 1 で終了するエラーになります。以前は無視され、ウィザードが始まっていました。真偽値フラグが次の引数を取り込まなくなったため、`--yes my-docs` は `my-docs` にスキャフォールドします。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- 依存関係のインストールに失敗すると、パッケージマネージャーのエラー出力を表示し、次の手順にインストールコマンドを残して、ステータス 1 で終了します。以前は「Done! Your project is ready」と表示してステータス 0 で終了していました。`git init` の失敗時も git のメッセージを表示するようになりました（処理は続行します）。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+- プロンプトをキャンセルすると、黙ってステータス 0 で終了するのではなく、`Cancelled.` を表示してステータス 1 で終了します。端末がなく `--yes` も `--preset` もない場合は、プロンプトを表示してステータス 0 で終了するのではなく、指定すべきオプションを案内してステータス 1 で終了します。([#4988](https://github.com/zudolab/zudo-doc/issues/4988))
+
+### その他の変更
+
+- MCP を有効にした生成プロジェクトは Cloudflare CLI `cf` 1.4.0 を固定します。([#4987](https://github.com/zudolab/zudo-doc/issues/4987))
