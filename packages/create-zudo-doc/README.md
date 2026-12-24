@@ -145,6 +145,9 @@ Built-in UI translations resolve in this order:
 | `--[no-]install` | Install dependencies after scaffolding | prompted |
 | `-y, --yes` | Use defaults for all unspecified options, skip prompts | — |
 | `-h, --help` | Show help | — |
+| `-v, --version` | Print the `create-zudo-doc` version | — |
+
+An unknown flag, a value flag without its value (`--lang` with nothing after it) or more than one positional argument is an error: the CLI names it and exits with status 1 before any prompt. The interactive wizard needs a terminal; without one (for example `create-zudo-doc < /dev/null` or a CI step) pass `--yes` or `--preset <file>`, otherwise the CLI exits with status 1. Cancelling a prompt prints `Cancelled.` and exits with status 1. A failed dependency install prints the package manager's error output, keeps the install command in the printed next steps and exits with status 1; the scaffolded files stay in place. A failed `git init` is reported with git's message but does not change the exit status. Unknown keys in a `--preset` file are reported as warnings and ignored.
 
 ### Color scheme
 

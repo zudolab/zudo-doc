@@ -3,7 +3,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { FEATURES } from "../constants.js";
+import { vi } from "vitest";
 import {
+  findUnknownPresetKeys,
   loadPreset,
   parseContentSignals,
   presetToChoices,
@@ -558,5 +560,46 @@ describe("retired Tauri features in presets", () => {
     const choices = presetToChoices({ features, mcpDeploy: "cloudflare" });
     expect(choices.features).not.toHaveProperty("tauri");
     expect(choices.features).not.toHaveProperty("tauriDev");
+  });
+});
+
+// #4988 — a typo such as "feautres" used to be ignored without a word.
+describe("unknown preset keys", () => {
+  it("lists unknown top-level and metaTags keys", () => {
+    expect(
+      findUnknownPresetKeys({
+        feautres: ["search"],
+        projectName: "ok",
+        metaTags: { description: true, descripton: true },
+      }),
+    ).toEqual(["feautres", "metaTags.descripton"]);
+  });
+
+  it("returns nothing for a preset that uses only known keys", () => {
+    expect(
+      findUnknownPresetKeys({
+        projectName: "ok",
+        features: ["search"],
+        metaTags: { ogImage: false },
+        contentSignals: { search: true },
+      }),
+    ).toEqual([]);
+  });
+
+  it("loadPreset warns (does not fail) and still loads the known keys", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "preset-unknown-"));
+    const file = path.join(dir, "preset.json");
+    writeFileSync(file, JSON.stringify({ projectName: "docs", feautres: ["search"] }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const choices = loadPreset(file);
+      expect(choices.projectName).toBe("docs");
+      expect(warn).toHaveBeenCalledWith(
+        'Warning: unknown key "feautres" in preset — ignored',
+      );
+    } finally {
+      warn.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

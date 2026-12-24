@@ -1,8 +1,15 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
+import { spawnSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import fs from "fs-extra";
 import {
+  findArgError,
   layerAdditionalLangs,
   parseArgs,
   printHelp,
+  readPackageVersion,
   validateArgs,
   type CliArgs,
 } from "../cli.js";
@@ -162,6 +169,26 @@ describe("parseArgs", () => {
 
     it("-h sets help", () => {
       expect(parseArgs(["-h"]).help).toBe(true);
+    });
+
+    it("-v / --version set version", () => {
+      expect(parseArgs(["-v"]).version).toBe(true);
+      expect(parseArgs(["--version"]).version).toBe(true);
+    });
+  });
+
+  // #4988 — booleans are declared to minimist, so they never swallow the
+  // destination that follows them.
+  describe("booleans do not consume the next token", () => {
+    it.each([
+      [["--yes", "my-docs"]],
+      [["-y", "my-docs"]],
+      [["--search", "my-docs"]],
+      [["--install", "my-docs"]],
+    ])("%j keeps my-docs as the destination", (argv) => {
+      const args = parseArgs(argv);
+      expect(args.destination).toBe("my-docs");
+      expect(args.argError).toBeUndefined();
     });
   });
 
@@ -516,5 +543,147 @@ describe("retired Tauri flags", () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+// #4988 — unknown flags, value flags with no value, and extra positionals used
+// to be dropped silently and the wizard started anyway.
+describe("findArgError — rejected argv", () => {
+  it.each([
+    [["--bogus"], /Unknown option: --bogus/],
+    [["--bogus", "--nope=1"], /Unknown options: --bogus, --nope=1/],
+    [["-q"], /Unknown option: -q/],
+    [["-yq"], /Unknown option: -yq/],
+    [["--no-lang"], /Unknown option: --no-lang/],
+    [["--no-yes"], /Unknown option: --no-yes/],
+    [["--lang"], /Missing value for --lang/],
+    [["--lang", "--yes"], /Missing value for --lang/],
+    [["--preset", "--"], /Missing value for --preset/],
+    [["a", "b", "c", "-y"], /Unexpected extra arguments: b c/],
+    [["a", "b"], /Unexpected extra argument: b/],
+    [["a", "--", "b"], /Unexpected extra argument: b/],
+  ])("%j", (argv, message) => {
+    const error = findArgError(argv);
+    expect(error).toMatch(message);
+    expect(error).toContain("--help");
+    expect(parseArgs(argv).argError).toBe(error);
+    expect(validateArgs(parseArgs(argv))).toBe(error);
+  });
+
+  it("names every problem in one message", () => {
+    const error = findArgError(["a", "b", "--bogus", "--pm"]);
+    expect(error).toContain("--bogus");
+    expect(error).toContain("--pm");
+    expect(error).toContain("b");
+  });
+
+  it("accepts every documented flag, negation and alias", () => {
+    const argv = [
+      "dest",
+      "--name", "n",
+      "--lang=ja",
+      "--additional-langs", "de",
+      "--template", "standard",
+      "--color-scheme-mode", "single",
+      "--scheme", "Default Dark",
+      "--light-scheme", "Default Light",
+      "--dark-scheme", "Default Dark",
+      "--default-mode", "light",
+      "--theme-pack", "graphite",
+      "--changelog-packages", "a,b",
+      "--mcp-deploy", "cloudflare",
+      "--content-signals", "search=yes",
+      "--github-url", "",
+      "--preset", "-",
+      "--pm", "npm",
+      "--respect-system-preference",
+      "--no-respect-system-preference",
+      ...FEATURES.flatMap((f) => [`--${f.cliFlag}`, `--no-${f.cliFlag}`]),
+      "--install", "--no-install", "--git", "--no-git",
+      "--yes", "true", "-y", "-h", "-v", "-hy", "--help", "--version",
+    ];
+    expect(findArgError(argv)).toBeNull();
+  });
+
+  it("leaves retired Tauri spellings to findRetiredFlagError", () => {
+    expect(findArgError(["--no-tauri", "--tauri-dev=false", "--tauri"])).toBeNull();
+  });
+});
+
+describe("readPackageVersion", () => {
+  it("returns the package.json version", async () => {
+    const pkg = await fs.readJson(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../package.json"),
+    );
+    expect(readPackageVersion()).toBe(pkg.version);
+  });
+});
+
+// #4988 — end-to-end exit codes, from the source entry point (via tsx, as in
+// retired-tauri.test.ts). spawnSync's piped stdin is not a TTY.
+describe("CLI exit codes (source entry point)", () => {
+  const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const ENTRY = path.join(PKG_ROOT, "src/index.ts");
+  let tempDir: string;
+
+  beforeAll(async () => {
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "create-zudo-doc-cli-"));
+  });
+  afterAll(async () => {
+    await fs.remove(tempDir);
+  });
+
+  function runCli(args: string[], env: NodeJS.ProcessEnv = {}) {
+    return spawnSync(process.execPath, ["--import", "tsx", ENTRY, ...args], {
+      cwd: PKG_ROOT,
+      encoding: "utf-8",
+      env: { ...process.env, CI: "1", ...env },
+    });
+  }
+
+  it.each([
+    [["--bogus", "--yes"], /Unknown option: --bogus/],
+    [["--lang"], /Missing value for --lang/],
+    [["a", "b", "c", "-y"], /Unexpected extra arguments: b c/],
+    [["--help", "--bogus"], /Unknown option: --bogus/],
+  ])("%j exits 1 with an error and writes nothing", (argv, message) => {
+    const result = runCli(argv);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(message);
+    expect(result.stdout).not.toMatch(/project name/i);
+  });
+
+  it.each([["--version"], ["-v"]])("%s prints the version and exits 0", (flag) => {
+    const result = runCli([flag]);
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(readPackageVersion());
+  });
+
+  it("refuses to start the wizard without a TTY and without --yes/--preset", () => {
+    const result = runCli([path.join(tempDir, "no-tty")]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/not a terminal/);
+    expect(result.stderr).toContain("--yes");
+    expect(fs.existsSync(path.join(tempDir, "no-tty"))).toBe(false);
+  });
+
+  it("a failed install shows the package manager's error, keeps install in next steps, and exits 1", async () => {
+    const fakeBin = path.join(tempDir, "fakebin");
+    await fs.outputFile(
+      path.join(fakeBin, "pnpm"),
+      "#!/bin/sh\necho 'ERR_PNPM_FAKE  registry unreachable' >&2\nexit 1\n",
+      { mode: 0o755 },
+    );
+    const dest = path.join(tempDir, "install-fails");
+    const result = runCli([dest, "--yes", "--no-git"], {
+      PATH: `${fakeBin}${path.delimiter}${process.env.PATH ?? ""}`,
+    });
+    const out = result.stdout + result.stderr;
+    expect(result.status).toBe(1);
+    expect(out).toMatch(/Installation failed/);
+    expect(out).toContain("ERR_PNPM_FAKE  registry unreachable");
+    expect(out).not.toMatch(/Your project is ready/);
+    expect(out).toMatch(/Next steps:[\s\S]*pnpm install/);
+    expect(fs.existsSync(path.join(dest, "package.json"))).toBe(true);
   });
 });

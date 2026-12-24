@@ -5,7 +5,7 @@
 // scanner, not the package's TypeScript source.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -95,6 +95,8 @@ beforeAll(() => {
     mkdirSync(resolve(destPath, ".."), { recursive: true });
     cpSync(join(PACKAGE_ROOT, "dist", relativePath), destPath);
   }
+  // `--version` reads the package.json that ships beside bin/.
+  cpSync(join(PACKAGE_ROOT, "package.json"), join(snapshotDir, "package.json"));
   binPath = join(snapshotDir, "bin", "zudo-doc.mjs");
   if (!existsSync(join(snapshotDir, "dist", "plugins/internal/img-src-check/index.js"))) {
     throw new Error("CLI snapshot is missing the compiled image scanner");
@@ -201,5 +203,60 @@ describe("zudo-doc check images", () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("No broken image references found");
+  });
+});
+
+// #4988 — `help`, the bare groups and `--version` used to report
+// "Unknown subcommand" / `action "undefined"` or fall through to help.
+describe("zudo-doc top-level dispatch", () => {
+  function emptyDir(): string {
+    const dir = mkdtempSync(join(tmpdir(), TEMP_PREFIX));
+    tempDirs.push(dir);
+    return dir;
+  }
+
+  it.each([[["help"]], [["--help"]], [["-h"]], [[]]])("%j prints top-level usage and exits 0", (args) => {
+    const result = runCli(args, emptyDir());
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("zudo-doc <subcommand> [options]");
+  });
+
+  it.each([["--version"], ["-v"]])("%s prints the package version and exits 0", (flag) => {
+    const pkg = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")) as {
+      version: string;
+    };
+    const result = runCli([flag], emptyDir());
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(pkg.version);
+  });
+
+  it.each([
+    ["theme", "zudo-doc theme apply <slug>"],
+    ["check", "Usage: zudo-doc check images [options]"],
+    ["sources", "Usage: zudo-doc sources watch"],
+    ["eject", "Usage: zudo-doc eject <component>"],
+  ])("bare %s prints that group's usage and exits 1", (group, usage) => {
+    const result = runCli([group], emptyDir());
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(usage);
+    expect(result.stderr).not.toContain("Unknown subcommand");
+    expect(result.stderr).not.toContain("undefined");
+  });
+
+  it.each([["theme"], ["check"], ["sources"], ["eject"]])("%s --help prints the group usage and exits 0", (group) => {
+    const result = runCli([group, "--help"], emptyDir());
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`zudo-doc ${group}`);
+  });
+
+  it.each([
+    [["theme", "bogus"], 'Unknown "theme" action "bogus".'],
+    [["check", "bogus"], 'Unknown "check" action "bogus".'],
+    [["sources", "bogus"], 'Unknown "sources" action "bogus".'],
+    [["bogus"], 'Unknown subcommand "bogus".'],
+  ])("%j names the unknown action and exits 1", (args, message) => {
+    const result = runCli(args, emptyDir());
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(message);
   });
 });

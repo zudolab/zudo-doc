@@ -240,3 +240,36 @@ describe("Server routes", () => {
     }
   });
 });
+
+// #4988 — a second server on a busy port used to crash with an unhandled
+// 'error' event stack. It now fails fast with one line (and never kills the
+// process holding the port).
+describe("busy port", () => {
+  it("prints one line naming the port and exits 1", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const { mkdtempSync, rmSync } = await vi.importActual<typeof import("node:fs")>("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { dirname, join, resolve } = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+    const contentDir = mkdtempSync(join(tmpdir(), "doc-history-busy-"));
+    const blocker = http.createServer();
+    await new Promise<void>((done) => blocker.listen(0, "127.0.0.1", done));
+    const address = blocker.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    try {
+      const result = spawnSync(
+        process.execPath,
+        ["--import", "tsx", join(pkgRoot, "src/index.ts"), "--content-dir", contentDir, "--port", String(port)],
+        { cwd: pkgRoot, encoding: "utf-8", timeout: 20_000, env: { ...process.env, INIT_CWD: "" } },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`doc-history-server: port ${port} is already in use on 127.0.0.1.`);
+      expect(result.stderr).not.toMatch(/Unhandled 'error' event|\n\s+at /);
+      expect(blocker.listening).toBe(true);
+    } finally {
+      blocker.close();
+      rmSync(contentDir, { recursive: true, force: true });
+    }
+  });
+});

@@ -4,8 +4,11 @@ import os from "os";
 import path from "path";
 import {
   destinationLabel,
+  formatExecError,
   getSecondaryLang,
+  installCommand,
   hasAncestorPnpmWorkspace,
+  initGitRepo,
   normalizeDestination,
   pmRunCommand,
   resolveTargetDir,
@@ -218,5 +221,66 @@ describe("resolveTargetDir / destinationLabel — the one shared resolver", () =
     const choices = { projectName: "ref-doc" };
     expect(resolveTargetDir(choices)).toBe(path.resolve(process.cwd(), "ref-doc"));
     expect(destinationLabel(choices)).toBe("ref-doc");
+  });
+});
+
+// #4988 — a failed install used to swallow the package manager's stderr.
+describe("formatExecError — failure output shown to the user", () => {
+  it("prefers stderr and keeps only its tail", () => {
+    const stderr = Buffer.from(
+      Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join("\n"),
+    );
+    const text = formatExecError({ stderr, stdout: "ignored", message: "Command failed" }, 3);
+    expect(text).toBe("… (last 3 of 30 lines)\nline 28\nline 29\nline 30");
+  });
+
+  it("falls back to stdout, then to the error message", () => {
+    expect(formatExecError({ stderr: "", stdout: "out\n" })).toBe("out");
+    expect(formatExecError(new Error("spawn pnpm ENOENT"))).toBe("spawn pnpm ENOENT");
+  });
+});
+
+describe("installCommand", () => {
+  it("maps each package manager to its install command", () => {
+    expect(installCommand("pnpm")).toBe("pnpm install");
+    expect(installCommand("yarn")).toBe("yarn");
+    expect(installCommand("bun")).toBe("bun install");
+    expect(installCommand("unknown")).toBe("npm install");
+  });
+});
+
+// #4988 — the failure message used to be dropped; it now carries git's stderr.
+describe("initGitRepo — failed status carries git's diagnosis", () => {
+  let dir: string | undefined;
+  const originalPath = process.env.PATH;
+  afterEach(async () => {
+    process.env.PATH = originalPath;
+    if (dir) await fs.remove(dir);
+    dir = undefined;
+  });
+
+  it("returns git's stderr as the message", async () => {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), "init-git-fail-"));
+    const bin = path.join(dir, "bin");
+    await fs.outputFile(
+      path.join(bin, "git"),
+      [
+        "#!/bin/sh",
+        'case "$1" in',
+        "  --version) echo 'git version 2.99'; exit 0;;",
+        "  rev-parse) exit 128;;",
+        "  init) echo 'fatal: cannot mkdir .git: Permission denied' >&2; exit 128;;",
+        "esac",
+        "exit 1",
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
+    process.env.PATH = `${bin}${path.delimiter}${originalPath ?? ""}`;
+    const result = initGitRepo(dir);
+    expect(result).toEqual({
+      status: "failed",
+      message: "fatal: cannot mkdir .git: Permission denied",
+    });
   });
 });

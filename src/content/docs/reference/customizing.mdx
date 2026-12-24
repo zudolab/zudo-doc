@@ -143,6 +143,8 @@ pnpm exec zudo-doc eject details
 pnpm exec zudo-doc --help
 ```
 
+`zudo-doc help` prints the same usage, and `zudo-doc --version` prints the installed package version. A subcommand group given without its action (`zudo-doc theme`, `zudo-doc check`, `zudo-doc sources`, `zudo-doc eject`) prints that group's usage and exits with status 1; `zudo-doc <group> --help` prints it and exits with status 0.
+
 The 18 ejectable components include two different scopes:
 
 - **Content-layer:** `tab-item`, `content-admonition`, `code-group`, and `details`. Re-reference these from project-owned bindings or MDX component registration when you need the local copy to render.
