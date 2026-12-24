@@ -93,7 +93,7 @@
 // cycle); write-if-changed keeps that loop-free (an unchanged regeneration
 // does not re-trigger tsup's watcher).
 //
-// The `pnpm check:nav-overflow-drift` guard (b4push step + pr-checks CI step,
+// The `pnpm check:nav-overflow-drift` guard (run by check:prepack-contract in b4push and CI,
 // mirroring `check:search-widget-drift`) landed as sub-issue
 // zudolab/zudo-doc#3535 — see scripts/check-nav-overflow-script-drift.sh.
 
