@@ -21,9 +21,6 @@ allowBuilds:
   esbuild: true
   lefthook: true
   workerd: true
-  # msw ships a postinstall that pnpm 10 ignored because it was outside
-  # onlyBuiltDependencies. Keep that script off.
-  msw: false
 
 overrides:
   entities: "9.0.0"
@@ -42,3 +39,4 @@ overrides:
 # List a third-party exception only as an exact version, and drop it once it ages out.
 minimumReleaseAgeExclude:
   - "@takazudo/*"
+  - cf@1.4.0

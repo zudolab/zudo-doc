@@ -6,3 +6,5 @@ allowBuilds:
   workerd: true
   sharp: true
   fsevents: false
+minimumReleaseAgeExclude:
+  - cf@1.4.0
