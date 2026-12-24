@@ -42,8 +42,7 @@ const FONT_TOKEN_NAMES: readonly string[] = ["--font-sans", "--font-mono", "--fo
  *
  * HAND-SYNC DUTY: no canonical registry exists for these either — this list
  * must be kept in sync BY HAND with the `--zfb-hi-*` declarations in
- * `features.css` (mirrors the `zfb-config-shim.d.ts` hand-sync precedent
- * documented in `packages/zudo-doc/CLAUDE.md`).
+ * `features.css`.
  */
 const ZFB_HI_BRIDGE_NAMES: readonly string[] = [
   "--zfb-hi-fg",

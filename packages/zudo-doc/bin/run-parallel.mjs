@@ -41,7 +41,10 @@
 // inside another, so a fatal `dev:dts` exit takes down the whole dev session loudly
 // rather than leaving a dead watcher emitting stale output. Do NOT add a
 // --continue-on-error equivalent; #3129 rejects it explicitly (frozen .d.ts files
-// typecheck cleanly against stale types).
+// typecheck cleanly against stale types). If the watchers ever need supervising,
+// restart with capped backoff INDEFINITELY: a supervisor that gives up after N
+// retries but stays alive is the same trap -- a session that looks healthy while
+// its output is knowingly stale.
 //
 // Two implementation choices that look incidental and are not:
 //
