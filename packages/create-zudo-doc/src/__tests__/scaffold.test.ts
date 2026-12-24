@@ -2113,7 +2113,7 @@ describe("scaffold — generated package.json", () => {
       ROOT_ZFB_PINS["@takazudo/zfb-adapter-cloudflare"],
     );
     expect(pkg.dependencies["@modelcontextprotocol/sdk"]).toBe("1.32.3");
-    expect(pkg.devDependencies.cf).toBe("1.3.0");
+    expect(pkg.devDependencies.cf).toBe("1.4.0");
     expect(pkg.devDependencies.wrangler).toBeUndefined();
     const workspace = await fs.readFile(path.join(project, "pnpm-workspace.yaml"), "utf8");
     expect(workspace).not.toContain("onlyBuiltDependencies");

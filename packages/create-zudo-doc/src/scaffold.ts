@@ -1040,7 +1040,7 @@ function generatePackageJson(
     // runs `cf`; preview and deployment remain owner-controlled.
     // `@cloudflare/workers-types` stays a workspace devDependency and is not
     // written here.
-    devDeps["cf"] = "1.3.0";
+    devDeps["cf"] = "1.4.0";
   }
 
   // search ships as @takazudo/zudo-doc's own self-contained generated

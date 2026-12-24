@@ -98,7 +98,7 @@ pnpm install --frozen-lockfile
 node scripts/release/release.mjs preflight
 ```
 
-Tools: Node.js 26.15.0 and pnpm 12.29.0 (`mise.toml`), `git`, `gh`, `unzip`. `preflight` prints a
+Tools: Node.js 26.15.0 and pnpm 12.30.1 (`mise.toml`), `git`, `gh`, `unzip`. `preflight` prints a
 capability table. It makes only bounded read-only requests (no tag, release, dispatch or
 other mutation to test a permission), and each row states how it was established:
 

@@ -256,7 +256,7 @@ a rename are seen, and selects A2 when any changed path matches:
 | workspace-dependency | `packages/doc-history-server/` — built first by `build:workspace`; `zudo-doc` imports it. |
 | toolchain | root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `mise.toml`, `tsconfig.json` |
 | fixture-contract | `scripts/parity-html-normalize.mjs`, `scripts/__tests__/fixtures/a2-route-reference.json` |
-| evidence-maintenance | `scripts/a2-causal-diff.py`, its `scripts/__tests__/a2-causal-diff.test.ts` tests and `scripts/__tests__/fixtures/a2-causal-source-packs.json` source snapshot — changes to the offline diagnostic tool also require fresh strict A2 execution. |
+| evidence-maintenance | `scripts/a2-causal-diff.py`, its `scripts/__tests__/a2-causal-diff.slow.test.ts` tests and `scripts/__tests__/fixtures/a2-causal-source-packs.json` source snapshot — changes to the offline diagnostic tool also require fresh strict A2 execution. |
 | gate-execution | `.github/workflows/pr-checks.yml`, `.github/actions/setup-node-pnpm/`, `scripts/ensure-workspace-build.mjs`, `scripts/select-a2-parity.mjs` |
 
 Everything else — root README, showcase `src/content/docs` and `docs-ja`, other packages —
@@ -378,9 +378,9 @@ threshold. Use `pnpm b4push` to reproduce the lane and its timings.
 ### CI runtime parity (#3485)
 
 The heavy local lane must use CI's runtime: `mise.toml` selects Node.js 26.15.0
-and pnpm 12.29.0, and the dependency-installing `pr-checks.yml` jobs use
+and pnpm 12.30.1, and the dependency-installing `pr-checks.yml` jobs use
 `jdx/mise-action` against that file. Run `node --version && npm --version && pnpm --version`
-before T4 and use the Node.js 26.15.0 / pnpm 12.29.0 pairing used by CI. A local T4 pass under another Node/npm
+before T4 and use the Node.js 26.15.0 / pnpm 12.30.1 pairing used by CI. A local T4 pass under another Node/npm
 major is blind to runtime-dependent lifecycle behavior by construction; that is
 why `pnpm b4push` once passed while the release path died (#3485).
 

@@ -10,12 +10,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "minisearch": "^7.2.0"
+    "minisearch": "^7.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
     "typescript": "^7.1.2",
     "vitest": "5.1.2",
-    "wrangler": "^4.176.2"
+    "wrangler": "^4.177.0"
   }
 }
