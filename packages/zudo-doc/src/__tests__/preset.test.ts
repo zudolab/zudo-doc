@@ -895,21 +895,19 @@ describe("zudoDocPreset plugins (bare-specifier descriptors)", () => {
     expect(r.plugins[0]?.name).toBe("@takazudo/zudo-doc/plugins/routes");
   });
 
-  // ── explicit-false + content configured → diagnostic warning (#2404) ─────
-  describe("explicit false + configured content emits console.warn (#2404)", () => {
+  describe("routing diagnostics during config evaluation (#4998)", () => {
     afterEach(() => {
       vi.restoreAllMocks();
     });
 
-    it("warns when packageOwnedRoutes is false and docsDir is set", () => {
+    it("accepts host routing when docsDir is set", () => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       zudoDocPreset({
         settings: { ...fixtureSettings, packageOwnedRoutes: false },
         buildDocsSchema: buildFixtureSchema,
         directiveVocabulary: fixtureDirectives,
       });
-      expect(warnSpy).toHaveBeenCalledOnce();
-      expect(warnSpy.mock.calls[0]?.[0]).toContain("packageOwnedRoutes is off but doc content is configured");
+      expect(warnSpy).not.toHaveBeenCalled();
     });
 
     it("does NOT warn when packageOwnedRoutes is false and content roots are all empty", () => {
@@ -992,19 +990,14 @@ describe("zudoDocPreset silent-degradation diagnostic (#2405)", () => {
   });
 
   it("does NOT warn when packageOwnedRoutes is off (about missing bindings)", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
-      // suppress the #2404 'packageOwnedRoutes is off' warning
-    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     zudoDocPreset({
       settings: { ...fixtureSettings, packageOwnedRoutes: false },
       buildDocsSchema: buildFixtureSchema,
       directiveVocabulary: fixtureDirectives,
       // no colorSchemes, no translations — but routes are off so no binding warning
     });
-    // The only warn emitted is the #2404 one (packageOwnedRoutes is off + content configured).
-    expect(warnSpy).toHaveBeenCalledOnce();
-    expect(warnSpy.mock.calls[0]?.[0]).toContain("packageOwnedRoutes is off");
-    expect(warnSpy.mock.calls[0]?.[0]).not.toContain("packageOwnedRoutes is on");
+    expect(warnSpy).not.toHaveBeenCalled();
   });
 
   it("does NOT warn when both translations and colorSchemes are supplied", () => {

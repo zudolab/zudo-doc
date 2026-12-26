@@ -194,11 +194,8 @@ export interface PresetSettings {
   /**
    * When `true` (the **default** when omitted — #2404), the preset adds the
    * package-owned route-injection plugin (`@takazudo/zudo-doc/plugins/routes`).
-   * Set explicitly to `false` to opt out — only needed for projects shipping
-   * their own `pages/*.tsx` stubs for every doc route. When `false` AND doc
-   * content is configured (`docsDir` non-empty and/or locales/versions set),
-   * a single `console.warn` is emitted per build as a heads-up (the build
-   * succeeds). See `docs/adr/route-injection-seam.md`. (#2404)
+   * Set explicitly to `false` for host-owned doc routes. Only the completed
+   * build can tell whether the host provided any pages (#4998).
    */
   packageOwnedRoutes?: boolean;
   /**
@@ -716,24 +713,6 @@ function buildPlugins(
     }
   }
 
-  // Build-time diagnostic (#2404): when routes are explicitly turned off AND
-  // doc content is configured, emit a single actionable warning. Do NOT inspect
-  // the filesystem — this runs inside the config eval; the node-free guard
-  // (preset.test.ts) rejects any reachable `node:*` import.
-  if (!effectivePackageOwnedRoutes) {
-    const contentConfigured =
-      (typeof settings.docsDir === "string" && settings.docsDir.length > 0) ||
-      Object.keys(settings.locales).length > 0 ||
-      (Array.isArray(settings.versions) && settings.versions.length > 0);
-    if (contentConfigured) {
-      console.warn(
-        "zudo-doc: packageOwnedRoutes is off but doc content is configured — " +
-          "no doc routes will be injected; the build will produce only host pages/. " +
-          "Set packageOwnedRoutes: true in settings.",
-      );
-    }
-  }
-
   return [
     // Package-owned route injection — default-on (#2404), or asset-viewer-only
     // when requested. The descriptor is a
@@ -819,6 +798,7 @@ function buildPlugins(
         trailingSlash: settings.trailingSlash,
         assetScan,
         maxBodyLength: settings.searchMaxBodyLength,
+        ...(!effectivePackageOwnedRoutes ? { packageOwnedRoutes: false } : {}),
       },
     },
     // Theme packs (ADR docs/adr/theme-packs.md, Decision 2, #2820) — a

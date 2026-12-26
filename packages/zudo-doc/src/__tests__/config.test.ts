@@ -721,14 +721,12 @@ describe("zudoDoc() build-time diagnostics", () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  it("still warns when packageOwnedRoutes is off and content is configured (#2404)", () => {
+  it("accepts host-owned doc routes silently during config evaluation (#4998)", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    // DEFAULT_SETTINGS.docsDir is non-empty, so content is configured.
-    zudoDoc({ packageOwnedRoutes: false });
-    expect(warnSpy).toHaveBeenCalledOnce();
-    expect(warnSpy.mock.calls[0]?.[0]).toContain(
-      "packageOwnedRoutes is off but doc content is configured",
-    );
+    const config = zudoDoc({ docsDir: "src/content/docs", packageOwnedRoutes: false });
+    expect(warnSpy).not.toHaveBeenCalled();
+    const search = config.plugins?.find((p) => p.name === "@takazudo/zudo-doc/plugins/search-index");
+    expect(search?.options).toMatchObject({ packageOwnedRoutes: false });
   });
 });
 
