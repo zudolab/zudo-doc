@@ -8,6 +8,15 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.3.1] - 2026-12-26
+
+### Other Changes
+
+- New projects depend on `@takazudo/zudo-doc` `^19.3.1` and, when doc history is enabled, `@takazudo/zudo-doc-history-server` `^19.3.1`.
+- New standalone projects pin the ZFB family to 10.2.0.
+- New projects that enable the design token panel pin `@takazudo/zdtp` 0.12.0.
+- New projects that enable doc history pin `diff` at `^8.0.4 || ^9.0.0 || ^10.0.0`.
+
 ## [19.3.0]
 
 Release date: 2026-12-24

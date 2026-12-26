@@ -8,6 +8,15 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.3.1] - 2026-12-26
+
+### Other Changes
+
+- Update `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` together. Their minimum supported version is now 10.2.0. ZFB 10.2.0 fails the build on previously warned page, frontmatter, island, and MDX cases.
+- The workspace pins `@takazudo/zdtp` at 0.12.0. Its optional peer is now `^0.11.0 || ^0.12.0`, which admits 0.12.0 and keeps 0.11.x.
+- Pin `@takazudo/zudo-icons` at 0.2.0.
+- The optional `diff` peer now also admits `^10.0.0`. Compare view still calls `diffLines` and reads `added`, `removed`, and `value`.
+
 ## [19.3.0]
 
 Release date: 2026-12-24

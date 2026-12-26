@@ -1,0 +1,14 @@
+---
+title: 19.3.1
+description: 19.3.1のリリースノート。
+sidebar_position: 1184
+---
+
+リリース日: 2026-12-26
+
+### その他の変更
+
+- `@takazudo/zfb`、`@takazudo/zfb-runtime`、`@takazudo/zfb-md-wasm` をまとめて更新しました。最小サポートバージョンは 10.2.0 になります。ZFB 10.2.0 は、以前は警告だったページ、frontmatter、island、MDX のケースでビルドを失敗させます。
+- ワークスペースは `@takazudo/zdtp` を 0.12.0 にピン留めします。任意ピアは `^0.11.0 || ^0.12.0` になり、0.12.0 を受け入れつつ 0.11.x も残します。
+- `@takazudo/zudo-icons` を 0.2.0 にピン留めします。
+- 任意ピアの `diff` は `^10.0.0` も受け入れます。比較ビューは引き続き `diffLines` を呼び、`added`、`removed`、`value` を読みます。
