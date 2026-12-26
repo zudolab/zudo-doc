@@ -25,6 +25,7 @@ import type { SearchIndexBuildOptions, SearchIndexConfig } from "./internal/sear
 import { emitSearchIndex, createSearchIndexDevMiddleware } from "./internal/search-index/index.js";
 import { connectToZfbHandler } from "./connect-adapter.js";
 import { findContentDirProblems } from "./internal/content-dir-check/index.js";
+import { warnIfNoHostPages } from "./internal/host-routes.js";
 
 const plugin: ZfbPlugin = {
   name: "search-index",
@@ -41,7 +42,7 @@ const plugin: ZfbPlugin = {
   },
 
   async postBuild(ctx: ZfbBuildHookContext) {
-    await emitSearchIndex({
+    const index = await emitSearchIndex({
       ...(ctx.options as unknown as SearchIndexBuildOptions),
       // `projectRoot` cannot cross the preset's serialized options boundary;
       // inject the runtime value supplied by zfb immediately before the
@@ -50,6 +51,7 @@ const plugin: ZfbPlugin = {
       outDir: ctx.outDir,
       logger: ctx.logger,
     });
+    warnIfNoHostPages(ctx, index);
   },
 
   devMiddleware(ctx: ZfbDevMiddlewareContext) {
