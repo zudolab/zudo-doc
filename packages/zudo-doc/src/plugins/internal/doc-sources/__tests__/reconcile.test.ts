@@ -63,7 +63,9 @@ describe("owned-output reconciliation", () => {
     run(project, kb());
     const before = listTree(docs);
     // A collision introduced later fails the run before any mutation.
-    write(path.join(project.root, "kb", "A.md"), "# Upper\n");
+    // `a!.md` and `a.md` both slug to `a`, including on case-insensitive volumes
+    // where `A.md` would overwrite `a.md` instead of colliding.
+    write(path.join(project.root, "kb", "a!.md"), "# Bang\n");
     write(path.join(project.root, "kb", "b.md"), "# B\n");
     expect(() => run(project, kb())).toThrow(/route collision/);
     expect(listTree(docs)).toEqual(before);

@@ -295,6 +295,10 @@ describe("strict zfb validation", () => {
     // #4430: zfb v4 adds native flow-root; unknown candidates must still be rejected.
     expect(validateCandidates(new Set(["flex", "invisible", "flow-root", "not-a-wind-utility"]))).toEqual(["flex", "flow-root", "invisible"]);
   });
+
+  it("drops a leading important-modifier candidate that zfb 10.2 reports without an index", () => {
+    expect(validateCandidates(new Set(["!result", "flex", "hidden"]))).toEqual(["flex", "hidden"]);
+  });
 });
 
 describe("non-class words", () => {

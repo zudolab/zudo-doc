@@ -383,6 +383,10 @@ export function validateCandidates(tokens) {
       const invalid = new Set([...output.matchAll(/manifest zudo-doc\[(\d+)\]\): ZW(?:00[1-8]|014)\b/g)]
         .map((match) => candidates[Number(match[1])])
         .filter((candidate) => candidate !== undefined));
+      // zfb 10.2 reports the first diagnostic as `error: ZW004 <candidate>: …`
+      // without a manifest index. Later diagnostics still carry the index.
+      const primary = output.match(/error:\s*ZW(?:00[1-8]|014)\s+(\S+?):/);
+      if (primary && candidates.includes(primary[1])) invalid.add(primary[1]);
       if (invalid.size === 0) {
         throw new Error(`zfb rejected manifest without parseable candidate diagnostics: ${output}`);
       }

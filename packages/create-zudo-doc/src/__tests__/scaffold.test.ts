@@ -2266,7 +2266,7 @@ describe("scaffold — generated package.json", () => {
     const withDocHistory = await fs.readJson(
       projectPath("test-diff-dochistory", "package.json"),
     );
-    expect(withDocHistory.dependencies["diff"]).toBe("^8.0.4 || ^9.0.0");
+    expect(withDocHistory.dependencies["diff"]).toBe("^8.0.4 || ^9.0.0 || ^10.0.0");
 
     await scaffold({
       ...baseChoices,
@@ -2276,7 +2276,7 @@ describe("scaffold — generated package.json", () => {
     const withBodyFootUtil = await fs.readJson(
       projectPath("test-diff-bodyfootutil", "package.json"),
     );
-    expect(withBodyFootUtil.dependencies["diff"]).toBe("^8.0.4 || ^9.0.0");
+    expect(withBodyFootUtil.dependencies["diff"]).toBe("^8.0.4 || ^9.0.0 || ^10.0.0");
 
     // assetViewer reaches @takazudo/zudo-doc-history-server (see the test
     // below) but not the Compare view's `import("diff")`, so it must not
@@ -2302,7 +2302,7 @@ describe("scaffold — generated package.json", () => {
       features: ["designTokenPanel"],
     });
     const pkg = await fs.readJson(projectPath("test-doc-dtp", "package.json"));
-    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.11.5");
+    expect(pkg.dependencies["@takazudo/zdtp"]).toBe("0.12.0");
     // zdtp 0.9.0 has no Preact dependency, and the project does not declare one.
     expect(pkg.dependencies["preact"]).toBeUndefined();
   });
