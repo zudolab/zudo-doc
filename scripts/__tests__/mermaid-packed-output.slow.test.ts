@@ -35,8 +35,8 @@ it("installed public code-syntax export emits the patched browser import", { tim
     import { MERMAID_CDN_MODULE_URL, buildMermaidInitScript } from '@takazudo/zudo-doc/code-syntax';
     console.log(JSON.stringify({ url: MERMAID_CDN_MODULE_URL, script: buildMermaidInitScript(MERMAID_CDN_MODULE_URL), resolved: import.meta.resolve('@takazudo/zudo-doc/code-syntax'), jsxRuntime: import.meta.resolve('@takazudo/zfb/zudo-react/jsx-runtime') }));
   `], { cwd: temporary, encoding: "utf8" }));
-  expect(proof.url).toBe("https://esm.sh/mermaid@11.17.2");
-  expect(proof.script).toContain('import("https://esm.sh/mermaid@11.17.2")');
+  expect(proof.url).toBe("https://esm.sh/mermaid@12.4.1?deps=katex@0.18.10&bundle=false");
+  expect(proof.script).toContain('import("https://esm.sh/mermaid@12.4.1?deps=katex@0.18.10&bundle=false")');
   const installed = realpathSync(join(temporary, "node_modules/@takazudo/zudo-doc"));
   expect(installed.startsWith(temporary + "/")).toBe(true);
   expect(proof.resolved).toBe(`file://${installed}/dist/code-syntax/index.js`);

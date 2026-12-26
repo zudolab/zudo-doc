@@ -48,14 +48,9 @@ describe("<MermaidInit />", () => {
 });
 
 describe("MERMAID_INIT_SCRIPT", () => {
-  it("pins a stable patched 11.x release independently of script generation (#4573)", () => {
-    const match = /^https:\/\/esm\.sh\/mermaid@(11)\.(\d+)\.(\d+)$/.exec(MERMAID_CDN_MODULE_URL);
-    expect(match, "default must remain an exact stable Mermaid 11.x URL").not.toBeNull();
-    const minor = Number(match![2]);
-    const patch = Number(match![3]);
-    // GHSA-c4c3-pg64-4m4v / 6x64-9x62-f2gx / 3rrr-jr9j-h3q3 /
-    // 2v8p-3f2j-5mp7 / rhh3-jpg6-66xh were patched in 11.16.1.
-    expect(minor > 16 || (minor === 16 && patch >= 1)).toBe(true);
+  it("preserves compact flowchart defaults across the 12.x migration", () => {
+    expect(MERMAID_INIT_SCRIPT).toContain('layout: "dagre"');
+    expect(MERMAID_INIT_SCRIPT).toContain("flowchart: { minNodeWidth: 0, wrappingWidth: 200 }");
   });
 
   it("is a non-empty string", () => {
@@ -583,12 +578,9 @@ describe("resolveColor", () => {
 });
 
 describe("MERMAID_CDN_MODULE_URL", () => {
-  it("is an https ESM CDN URL pinned to a major version", () => {
-    expect(MERMAID_CDN_MODULE_URL).toMatch(/^https:\/\//);
-    // Must encode some version pin (major-only `@11`, exact `@11.x.y`,
-    // or range `@11.x`) so the runtime resolution can't drift across a
-    // mermaid major bump.
-    expect(MERMAID_CDN_MODULE_URL).toMatch(/mermaid@\d+/);
+  it("requires the reviewed Mermaid and KaTeX pins independently of script generation (#4573, #4991)", () => {
+    // An unqualified 12.4.1 import permits KaTeX 0.18.0 and 0.18.1.
+    expect(MERMAID_CDN_MODULE_URL).toBe("https://esm.sh/mermaid@12.4.1?deps=katex@0.18.10&bundle=false");
   });
 });
 
