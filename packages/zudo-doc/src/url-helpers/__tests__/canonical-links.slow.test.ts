@@ -25,7 +25,7 @@ it("matches sidebar, category and search links to zfb static routes (#4992)", ()
       });
     }
     execFileSync("zfb", ["build"], {
-      cwd: root, env: { ...process.env, SKIP_DOC_HISTORY: "1" }, timeout: 150_000,
+      cwd: root, timeout: 150_000,
     });
 
     const read = (file: string) => readFileSync(join(root, "dist", file), "utf8");
