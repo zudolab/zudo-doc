@@ -1,3 +1,4 @@
+import { encodeDocSlug } from "@takazudo/zudo-doc/slug";
 import { settings } from "@/config/settings";
 import { defaultLocale, locales, getLocaleLabel, type Locale } from "@/config/i18n";
 import type { LocaleLink } from "@/types/locale";
@@ -58,7 +59,7 @@ export function absoluteUrl(pageUrl: string): string | undefined {
 
 /** Build a docs URL for the given slug and lang. */
 export function docsUrl(slug: string, lang: Locale | string = defaultLocale): string {
-  const path = lang === defaultLocale ? `/docs/${slug}` : `/${lang}/docs/${slug}`;
+  const path = lang === defaultLocale ? `/docs/${encodeDocSlug(slug)}` : `/${lang}/docs/${encodeDocSlug(slug)}`;
   return withBase(path);
 }
 
@@ -158,7 +159,7 @@ export function isDefaultLocaleOnlyPath(path: string): boolean {
 /** Build a versioned docs URL for the given slug, version, and lang. */
 export function versionedDocsUrl(slug: string, versionSlug: string, lang: Locale | string = defaultLocale): string {
   const path = lang === defaultLocale
-    ? `/v/${versionSlug}/docs/${slug}`
-    : `/v/${versionSlug}/${lang}/docs/${slug}`;
+    ? `/v/${versionSlug}/docs/${encodeDocSlug(slug)}`
+    : `/v/${versionSlug}/${lang}/docs/${encodeDocSlug(slug)}`;
   return withBase(path);
 }

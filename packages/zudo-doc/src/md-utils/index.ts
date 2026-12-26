@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { matter } from "../frontmatter/index.js";
-import { toRouteSlug } from "../slug/index.js";
+import { encodeDocSlug, toRouteSlug } from "../slug/index.js";
 
 const NAMED_CHARACTER_REFERENCES: Readonly<Record<string, string>> = {
   lt: "<",
@@ -221,8 +221,8 @@ export function slugToUrl(
 ): string {
   const trimmedBase = base.replace(/\/$/, "");
   const rawPath = locale
-    ? `${trimmedBase}/${locale}/docs/${slug}`
-    : `${trimmedBase}/docs/${slug}`;
+    ? `${trimmedBase}/${locale}/docs/${encodeDocSlug(slug)}`
+    : `${trimmedBase}/docs/${encodeDocSlug(slug)}`;
   const path = trailingSlash && !rawPath.endsWith("/") ? `${rawPath}/` : rawPath;
   if (siteUrl) {
     return `${siteUrl.replace(/\/$/, "")}${path}`;

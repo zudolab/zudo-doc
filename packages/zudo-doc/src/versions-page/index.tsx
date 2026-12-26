@@ -7,6 +7,7 @@
 // receives those as injected dependencies so the logic lives in the package
 // while the host stub keeps the singleton imports.
 
+import { encodeDocSlug } from "../slug/index.js";
 import type { Child } from "@takazudo/zfb/zudo-react";
 import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 import { DocLayoutWithDefaults } from "../doclayout/index.js";
@@ -131,8 +132,8 @@ export function createVersionsPageView<S extends Settings = Settings>(
     // route, so the locale prefix must be dropped even on a non-default-locale
     // surface — mirrors docsUrl/navHref (#2569).
     const entryDocSlug = settings.entryDocSlug ?? "getting-started";
-    const entryDocPath = `/docs/${entryDocSlug}`;
-    const entryDocPrefix = isDefaultLocaleOnlyPath(entryDocPath) ? "" : prefix;
+    const entryDocPath = `/docs/${encodeDocSlug(entryDocSlug)}`;
+    const entryDocPrefix = isDefaultLocaleOnlyPath(`/docs/${entryDocSlug}`) ? "" : prefix;
     const latestHref = withBase(`${entryDocPrefix}${entryDocPath}`);
 
     // Past version entries from settings
@@ -142,7 +143,7 @@ export function createVersionsPageView<S extends Settings = Settings>(
           label: v.label ?? v.slug,
           // Version prefix comes BEFORE the locale — the only routed shape is
           // pages/v/[version]/{locale}/docs/...; /{locale}/v/... has no route.
-          docsHref: withBase(`/v/${v.slug}${entryDocPrefix}/docs/${entryDocSlug}/`),
+          docsHref: withBase(`/v/${v.slug}${entryDocPrefix}${entryDocPath}/`),
           ...(v.banner !== undefined
             ? { banner: v.banner as "unmaintained" | "unreleased" }
             : {}),

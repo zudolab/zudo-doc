@@ -10,6 +10,7 @@
  * Ported from src/utils/docs.ts in the legacy zudo-doc Astro project.
  */
 
+import { encodeDocSlug } from "../slug/index.js";
 import type {
   BuildHref,
   BuildSidebarTreeOptions,
@@ -40,7 +41,7 @@ function toTitleCase(str: string): string {
  */
 const defaultBuildHref: BuildHref = (slug, locale) => {
   const prefix = locale ? `/${locale}/docs/` : "/docs/";
-  return slug ? `${prefix}${slug}/` : prefix;
+  return slug ? `${prefix}${encodeDocSlug(slug)}/` : prefix;
 };
 
 /** Default visibility predicate — drops `unlisted` and `standalone` docs. */

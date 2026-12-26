@@ -51,3 +51,13 @@ export function toTitleCase(str: string): string {
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
+
+/** Encode a raw docs slug for zfb static routes. A literal % is filename
+ * data, even in a sequence like %3F. Never pass a constructed href here. */
+export function encodeDocSlug(slug: string): string {
+  return slug.split("/").map((segment) =>
+    encodeURIComponent(segment).replace(/[!'()*]/g, (char) =>
+      "%" + char.charCodeAt(0).toString(16).toUpperCase(),
+    ),
+  ).join("/");
+}

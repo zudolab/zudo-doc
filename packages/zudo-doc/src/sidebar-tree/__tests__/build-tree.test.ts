@@ -367,3 +367,16 @@ describe("flattenSidebarTree", () => {
     ]);
   });
 });
+
+it("encodes default hrefs but keeps identities and custom builder input raw", () => {
+  const entries = [entry("safe", { slug: "group#/what?" })];
+  const tree = buildSidebarTree(entries, "ja");
+  expect(tree[0]?.children[0]).toMatchObject({
+    id: "group#/what?",
+    href: "/ja/docs/group%23/what%3F/",
+  });
+  const custom = buildSidebarTree(entries, "ja", {
+    buildHref: (slug) => slug === "group#/what?" ? "/custom%3F?q=x#anchor" : "/group",
+  });
+  expect(custom[0]?.children[0]?.href).toBe("/custom%3F?q=x#anchor");
+});

@@ -9,6 +9,7 @@
 // the singleton import. Pure functions, node-builtin-free — safe in the config
 // eval graph and in client islands.
 
+import { encodeDocSlug } from "../slug/index.js";
 import type { Settings } from "../settings.js";
 import type { FactoryI18n } from "../factory-context/index.js";
 
@@ -123,14 +124,14 @@ export function makeUrlHelpers(
 
   /** Build a docs URL for the given slug and lang. */
   function docsUrl(slug: string, lang: string = defaultLocale): string {
-    const defaultPath = `/docs/${slug}`;
+    const defaultPath = `/docs/${encodeDocSlug(slug)}`;
     // defaultLocaleOnly docs (settings.defaultLocaleOnlyPrefixes, epic #1592) ship
     // ONLY default-locale routes, so a non-default locale must still resolve into the
     // default-locale URL space — a `/${lang}/docs/...` href would 404 (#2569).
     const path =
-      lang === defaultLocale || isDefaultLocaleOnlyPath(defaultPath)
+      lang === defaultLocale || isDefaultLocaleOnlyPath(`/docs/${slug}`)
         ? defaultPath
-        : `/${lang}/docs/${slug}`;
+        : `/${lang}${defaultPath}`;
     return withBase(path);
   }
 
@@ -260,8 +261,8 @@ export function makeUrlHelpers(
     const localePrefixed =
       lang !== defaultLocale && !isDefaultLocaleOnlyPath(`/docs/${slug}`);
     const path = localePrefixed
-      ? `/v/${versionSlug}/${lang}/docs/${slug}`
-      : `/v/${versionSlug}/docs/${slug}`;
+      ? `/v/${versionSlug}/${lang}/docs/${encodeDocSlug(slug)}`
+      : `/v/${versionSlug}/docs/${encodeDocSlug(slug)}`;
     return withBase(path);
   }
 

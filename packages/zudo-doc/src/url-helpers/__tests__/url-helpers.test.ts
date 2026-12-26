@@ -182,3 +182,27 @@ describe("docsUrl / versionedDocsUrl / absoluteUrl / resolveHref", () => {
     expect(h.resolveHref("/docs/x")).toBe("/docs/x/");
   });
 });
+
+describe("canonical document paths (#4992)", () => {
+  it.each([
+    ["what-is-this?", "what-is-this%3F"],
+    ["name#fragment", "name%23fragment"],
+    ["percent%3F", "percent%253F"],
+    ["日本語-page", "%E6%97%A5%E6%9C%AC%E8%AA%9E-page"],
+    ["!'()*", "%21%27%28%29%2A"],
+  ])("encodes raw %s once in latest and versioned URLs", (raw, encoded) => {
+    const h = helpers({ base: "/app/" });
+    const slug = "nested dir/x/" + raw;
+    const path = "/docs/nested%20dir/x/" + encoded;
+    expect(h.docsUrl(slug)).toBe("/app" + path + "/");
+    expect(h.versionedDocsUrl(slug, "1.0", "ja")).toBe("/app/v/1.0/ja" + path + "/");
+    expect(helpers({ trailingSlash: false }).docsUrl(slug, "ja")).toBe("/ja" + path);
+  });
+
+  it("keeps locale fallback and authored href suffixes", () => {
+    const h = helpers();
+    expect(h.docsUrl("claude-md/why?", "ja")).toBe("/docs/claude-md/why%3F/");
+    expect(h.resolveHref("/docs/why%3F?q=x#y")).toBe("/docs/why%3F/?q=x#y");
+    expect(h.resolveHref("https://example.com/x?y#z")).toBe("https://example.com/x?y#z");
+  });
+});
