@@ -392,6 +392,7 @@ export function buildMermaidInitScript(cdnUrl: string): string {
         // Preserve Mermaid 11's compact flowcharts. The 12.x ELK layout
         // and 120px minimum label width make short labels too small on mobile.
         layout: "dagre",
+        look: "classic",
         flowchart: { minNodeWidth: 0, wrappingWidth: 200 },
         theme: "base",
         themeVariables: themeVariables,

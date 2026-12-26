@@ -50,6 +50,7 @@ describe("<MermaidInit />", () => {
 describe("MERMAID_INIT_SCRIPT", () => {
   it("preserves compact flowchart defaults across the 12.x migration", () => {
     expect(MERMAID_INIT_SCRIPT).toContain('layout: "dagre"');
+    expect(MERMAID_INIT_SCRIPT).toContain('look: "classic"');
     expect(MERMAID_INIT_SCRIPT).toContain("flowchart: { minNodeWidth: 0, wrappingWidth: 200 }");
   });
 
