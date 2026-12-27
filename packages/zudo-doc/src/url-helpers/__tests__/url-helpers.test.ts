@@ -140,6 +140,36 @@ describe("buildLocaleLinks", () => {
     expect(links[0]?.code).toBe("en");
     expect(links[0]?.active).toBe(true);
   });
+  it("matches encoded current paths to raw default-only prefixes without changing hrefs", () => {
+    const h = helpers({
+      base: "/app/",
+      defaultLocaleOnlyPrefixes: ["/docs/限定/", "/docs/sub/p%3F/"],
+    });
+    for (const slug of ["限定/only", "sub/p%3F/only"]) {
+      const path = h.docsUrl(slug, "ja");
+      expect(h.buildLocaleLinks(path, "en")).toEqual([
+        { code: "en", label: "EN", href: path, active: true },
+      ]);
+      const versioned = h.versionedDocsUrl(slug, "1.0", "ja");
+      expect(h.buildLocaleLinks(versioned, "en").map((link) => link.href)).toEqual([versioned]);
+    }
+    expect(h.docsUrl("限定/only", "ja")).toBe("/app/docs/%E9%99%90%E5%AE%9A/only/");
+    expect(h.docsUrl("sub/p%3F/only", "ja")).toBe("/app/docs/sub/p%253F/only/");
+
+    // "%3F" in a URL represents "?", distinct from a literal filename "%3F".
+    const bilingual = "/app/docs/sub/p%3F/normal/?q=ok#here";
+    expect(h.buildLocaleLinks(bilingual, "en").map((link) => link.href)).toEqual([
+      bilingual, "/app/ja/docs/sub/p%3F/normal/?q=ok#here",
+    ]);
+    expect(h.buildLocaleLinks("/app/docs/sub%2Fp%253F/only/", "en")).toHaveLength(2);
+  });
+
+  it("keeps a literal percent prefix distinct from the encoded Japanese route", () => {
+    const h = helpers({ defaultLocaleOnlyPrefixes: ["/docs/%E9%99%90%E5%AE%9A/"], trailingSlash: false });
+    expect(h.buildLocaleLinks(h.docsUrl("限定/page"), "en")).toHaveLength(2);
+    expect(h.buildLocaleLinks(h.docsUrl("%E9%99%90%E5%AE%9A"), "en")).toHaveLength(1);
+  });
+
   it("returns all locales for a bilingual page with routed hrefs", () => {
     const links = h.buildLocaleLinks("/v/1.0/ja/docs/x/", "ja");
     expect(links.find((l) => l.code === "en")?.href).toBe("/v/1.0/docs/x/");

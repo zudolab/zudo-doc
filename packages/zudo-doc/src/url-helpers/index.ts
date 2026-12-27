@@ -226,13 +226,19 @@ export function makeUrlHelpers(
     return matchesDefaultLocaleOnlyPath(stripBase(path), settings.defaultLocaleOnlyPrefixes);
   }
 
+  // The switcher receives a constructed URL. Compare in URL space so literal
+  // percent sequences stay distinct and an encoded slash cannot add a segment.
+  // Route enumeration and docsUrl still match the original raw prefixes.
+  const localeOnlyUrlPrefixes = settings.defaultLocaleOnlyPrefixes.map(encodeDocSlug);
+
   /** Build locale links for locale switcher UI components. */
   function buildLocaleLinks(currentPath: string, currentLang: string): LocaleLink[] {
     let defaultLocalePath = splitVersionPrefix(stripBase(currentPath)).rest;
     if (currentLang !== defaultLocale) {
       defaultLocalePath = defaultLocalePath.replace(new RegExp(`^/${currentLang}(?:/|$)`), "/");
     }
-    if (isDefaultLocaleOnlyPath(defaultLocalePath)) {
+    const pathname = defaultLocalePath.replace(/[?#].*$/, "");
+    if (matchesDefaultLocaleOnlyPath(pathname, localeOnlyUrlPrefixes)) {
       return [{
         code: currentLang,
         label: getLocaleLabel(currentLang),
