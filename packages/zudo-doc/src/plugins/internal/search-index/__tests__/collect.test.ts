@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { emitSearchIndex } from "../build-emitter.js";
 import { collectSearchEntries } from "../collect.js";
 import type { AssetScanProjection } from "../../asset-viewer/asset-pages.js";
 import { MAX_BODY_LENGTH, type SearchIndexConfig } from "../types.js";
@@ -125,6 +126,20 @@ describe("collectSearchEntries frontmatter slug override", () => {
 });
 
 describe("collectSearchEntries asset pages", () => {
+  it("counts authored documents independently of asset-like or identical IDs (#4998)", () => {
+    const options = { ...assetConfig({ locales: {} }), outDir: join(docsDir, "dist") };
+    writeAsset("example.txt", "asset");
+    expect(emitSearchIndex(options)).toMatchObject({ entryCount: 1, documentCount: 0 });
+
+    writeDoc("intro.mdx", "slug: asset:intro", "intro");
+    writeDoc("example.mdx", "slug: asset:files/example.txt", "doc");
+    const index = emitSearchIndex(options);
+    expect(index.documentCount).toBe(2);
+    expect(index.entries.map((entry) => entry.id).sort()).toEqual([
+      "asset:files/example.txt", "asset:files/example.txt", "asset:intro",
+    ]);
+  });
+
   it("indexes text and binary assets with localized route parity", () => {
     // Comfortably longer than MAX_BODY_LENGTH so the excerpt is truncated
     // regardless of the configured default.

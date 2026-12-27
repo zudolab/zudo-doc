@@ -1,6 +1,6 @@
 // Pure entry-collection logic for the search index.
 //
-// `collectSearchEntries` is the single source of truth shared by the
+// `collectSearchIndex` is the single source of truth shared by the
 // build emitter and the dev middleware — keeping the walk in one place
 // guarantees `pnpm dev` and `pnpm build` produce the same JSON shape.
 
@@ -127,9 +127,9 @@ function buildAssetEntries(
  * order of the `locales` map. Downstream consumers should not rely on
  * order beyond that, but keep it stable for diff-friendly builds.
  */
-export function collectSearchEntries(
+export function collectSearchIndex(
   config: SearchIndexConfig,
-): SearchIndexEntry[] {
+): { entries: SearchIndexEntry[]; documentCount: number } {
   // Fails loudly here too (not just at `zudoDoc()`/`zudoDocPreset()` config
   // resolution) since this function is directly callable — a bad value would
   // otherwise silently clamp to nothing (≤ 0) or produce a wrongly-sized
@@ -149,7 +149,14 @@ export function collectSearchEntries(
     }
   }
 
+  // Authored slugs can equal asset IDs. Keep provenance out of the public
+  // search JSON by counting documents before appending asset entries.
+  const documentCount = entries.length;
   entries.push(...buildAssetEntries(config, maxBodyLength));
 
-  return entries;
+  return { entries, documentCount };
+}
+
+export function collectSearchEntries(config: SearchIndexConfig): SearchIndexEntry[] {
+  return collectSearchIndex(config).entries;
 }
