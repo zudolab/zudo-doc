@@ -238,8 +238,8 @@ importers:
         specifier: 1.66.1
         version: 1.66.1
       '@takazudo/mdx-formatter':
-        specifier: 2.0.0
-        version: 2.0.0
+        specifier: 2.0.1
+        version: 2.0.1
       '@takazudo/zudo-design-token-lint':
         specifier: ^3.0.1
         version: 3.0.1
@@ -415,8 +415,8 @@ importers:
         specifier: 1.32.3
         version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       '@takazudo/mdx-formatter':
-        specifier: 2.0.0
-        version: 2.0.0
+        specifier: 2.0.1
+        version: 2.0.1
       '@takazudo/zfb':
         specifier: 10.2.0
         version: 10.2.0
@@ -1384,33 +1384,33 @@ packages:
   '@tailwindcss/browser@4.3.5':
     resolution: {integrity: sha512-jm+efl1BzNaCMLSd1gSApQjaXYbuiwUtJLVPA2JVEZqN1MluOlZLR2LVnWvokY9B6Di1uJKq4SGMS/rupr0kbg==}
 
-  '@takazudo/mdx-formatter-darwin-arm64@2.0.0':
-    resolution: {integrity: sha512-mcvZMMsgsZr6pUfa81keX/MVViNdxAoSrd0cdDxU+RJJ8VCHcuw7pcNObmApBHPTQbfNL6XB6uK5VKyO9tfhdA==}
+  '@takazudo/mdx-formatter-darwin-arm64@2.0.1':
+    resolution: {integrity: sha512-Y8W214P6aIl+y1WR2RkpcIX+QihsqNlkVIRIV00enpvQx32AHYfdu5nwC6VB2Ty3HfwOOGoEI6BHZhc92Qk6ZA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@takazudo/mdx-formatter-darwin-x64@2.0.0':
-    resolution: {integrity: sha512-Zb929mJZNNw2EYZ/IlyrXVEsuzmayRiKE7wmEw6xbiMaya7BaNUhspuykAlWExhFk6u96nYH1C/GJSTUS6j26A==}
+  '@takazudo/mdx-formatter-darwin-x64@2.0.1':
+    resolution: {integrity: sha512-4xQrMqPgJQuCHBQCZiJWKqIvxS2GUXcFOq6U9cjxcpAuEvcsHImvV+UElaOmoyCK+aKWRRzpI8I7lStGNWo8rg==}
     cpu: [x64]
     os: [darwin]
 
-  '@takazudo/mdx-formatter-linux-arm64-gnu@2.0.0':
-    resolution: {integrity: sha512-p5IrC2QsbTMvVb4it+DWNmMPTG3ACvqJrhUol373GVwumt+UZQODQu1aVPyWsZd3bmSnSB8TEYUAsCnLUEntfA==}
+  '@takazudo/mdx-formatter-linux-arm64-gnu@2.0.1':
+    resolution: {integrity: sha512-CobZeRow3qLerCVvhRQqzGOc5T68n0XFoSKBclI2GUkLIiXj+Tj2ifly1m6/2eHhzqRTcwjNflz8x5ZsQxIsYw==}
     cpu: [arm64]
     os: [linux]
 
-  '@takazudo/mdx-formatter-linux-x64-gnu@2.0.0':
-    resolution: {integrity: sha512-Imkuodq7ls0avVfBz8rUSy4+Q8UutGnZs7w3PW1twafx/KFhxmvaicOsElkr9/4DOXTVwvFlcynFmq3L6Ihh2Q==}
+  '@takazudo/mdx-formatter-linux-x64-gnu@2.0.1':
+    resolution: {integrity: sha512-CdnyJSE/AU+YbXA5B2OXoNK1MbIA3Yzis2rUD2NndFoCLr2FBLrkA/2lJx9grrDtGUB9oKCNq29eHoJyUXNorQ==}
     cpu: [x64]
     os: [linux]
 
-  '@takazudo/mdx-formatter-win32-x64-msvc@2.0.0':
-    resolution: {integrity: sha512-vOCLLPq1P9qPOG91w9vnmjKVbZSc64b4n7apu85vrR6ga5o3On4RHCQoxsN5A0YykWR7fJjAIT2R5JD6b/7Z+w==}
+  '@takazudo/mdx-formatter-win32-x64-msvc@2.0.1':
+    resolution: {integrity: sha512-QbagZr6ThwVHWhccB5ETLOAU9LgEx88Jcv2D3yVwqX6Jxy/D7rus6Bh5q5fxGwMJG533CRwhqwLz+K/tOe9bCA==}
     cpu: [x64]
     os: [win32]
 
-  '@takazudo/mdx-formatter@2.0.0':
-    resolution: {integrity: sha512-YztrBN/TGKBwvddsyKCbFsYze7CcNFLGTjCesZDaOuBUR2L8b9s6kgtF4ZvNGjhzmTkCpIp6Ha+GBffBWqL73Q==}
+  '@takazudo/mdx-formatter@2.0.1':
+    resolution: {integrity: sha512-C9wTxzuUzUTKZfjJpUsAmN1qba+q+orObUiYjORY6fwfC7sAe14V+oH8HRlAuBHVenQtiQgqJaGiRDLahjTWPg==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -2025,6 +2025,10 @@ packages:
     resolution: {integrity: sha512-JkjkvDiWnQ5FkEJrS8ttopgKak3MZMshiBVQBEEiisSdiw1bcE8rGmAz/WkfLXNU9XljJwpWyqvZQIlyg5YTgw==}
     engines: {node: 20 || >=22}
 
+  glob@15.0.15:
+    resolution: {integrity: sha512-pCsvw1D5SH+xXpdQlJvTeWpC7KaiRK0B5odOKqhtRa5UgOOWlsfdT62vjwNqALiNhRpsy9EY9WhlkTmdtE2lZg==}
+    engines: {node: 20 || >=22}
+
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
@@ -2430,6 +2434,10 @@ packages:
     resolution: {integrity: sha512-WI2868MTC3bkfoY/6xWsokxhcQe6vELiVHGqdC2u2d1trdIbSk3+fX9gVBkY84RXBP1zVntpcqySanCH9LzhJA==}
     engines: {node: 20 || >=22}
 
+  minimatch@11.0.27:
+    resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==}
+    engines: {node: 20 || >=22}
+
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
@@ -2499,6 +2507,10 @@ packages:
 
   path-scurry@4.1.5:
     resolution: {integrity: sha512-yVN2n74Tx+DidAeKDI3u4qjpzNdlbCKQOYZD9pXJ1AD2FiT/ND3t6Mgvh+bMob/wmJMvY3W2dxHHA39EYmx0NA==}
+    engines: {node: 20 || >=22}
+
+  path-scurry@4.1.6:
+    resolution: {integrity: sha512-s/ShmLvkGuw2IJ86bTLN+/CdttmMGWtmRjpgeaWCgisossA+iAxvIGuwaQvmTjNap7GXDgoN6Dan+X9G7z8I1g==}
     engines: {node: 20 || >=22}
 
   path-to-regexp@6.3.0:
@@ -3616,33 +3628,33 @@ snapshots:
 
   '@tailwindcss/browser@4.3.5': {}
 
-  '@takazudo/mdx-formatter-darwin-arm64@2.0.0':
+  '@takazudo/mdx-formatter-darwin-arm64@2.0.1':
     optional: true
 
-  '@takazudo/mdx-formatter-darwin-x64@2.0.0':
+  '@takazudo/mdx-formatter-darwin-x64@2.0.1':
     optional: true
 
-  '@takazudo/mdx-formatter-linux-arm64-gnu@2.0.0':
+  '@takazudo/mdx-formatter-linux-arm64-gnu@2.0.1':
     optional: true
 
-  '@takazudo/mdx-formatter-linux-x64-gnu@2.0.0':
+  '@takazudo/mdx-formatter-linux-x64-gnu@2.0.1':
     optional: true
 
-  '@takazudo/mdx-formatter-win32-x64-msvc@2.0.0':
+  '@takazudo/mdx-formatter-win32-x64-msvc@2.0.1':
     optional: true
 
-  '@takazudo/mdx-formatter@2.0.0':
+  '@takazudo/mdx-formatter@2.0.1':
     dependencies:
       chalk: 6.0.1
       commander: 15.1.0
-      glob: 15.0.14
+      glob: 15.0.15
       ignore: 7.0.18
     optionalDependencies:
-      '@takazudo/mdx-formatter-darwin-arm64': 2.0.0
-      '@takazudo/mdx-formatter-darwin-x64': 2.0.0
-      '@takazudo/mdx-formatter-linux-arm64-gnu': 2.0.0
-      '@takazudo/mdx-formatter-linux-x64-gnu': 2.0.0
-      '@takazudo/mdx-formatter-win32-x64-msvc': 2.0.0
+      '@takazudo/mdx-formatter-darwin-arm64': 2.0.1
+      '@takazudo/mdx-formatter-darwin-x64': 2.0.1
+      '@takazudo/mdx-formatter-linux-arm64-gnu': 2.0.1
+      '@takazudo/mdx-formatter-linux-x64-gnu': 2.0.1
+      '@takazudo/mdx-formatter-win32-x64-msvc': 2.0.1
 
   '@takazudo/zdtp@0.12.0(@takazudo/zfb@10.2.0)':
     dependencies:
@@ -4216,6 +4228,11 @@ snapshots:
       minimatch: 11.0.26
       path-scurry: 4.1.5
 
+  glob@15.0.15:
+    dependencies:
+      minimatch: 11.0.27
+      path-scurry: 4.1.6
+
   gopd@1.2.0: {}
 
   graceful-fs@4.2.12: {}
@@ -4723,6 +4740,11 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.4
 
+  minimatch@11.0.27:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.13
+      brace-expansion: 5.1.4
+
   minimist@1.2.8: {}
 
   minisearch@7.3.0: {}
@@ -4786,6 +4808,8 @@ snapshots:
   path-key@3.1.1: {}
 
   path-scurry@4.1.5: {}
+
+  path-scurry@4.1.6: {}
 
   path-to-regexp@6.3.0: {}
 
