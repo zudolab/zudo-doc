@@ -598,7 +598,7 @@ function generatePackageJson(
   const deps: Record<string, string> = {
     // zfb engine — distributed as published native engine packages (the
     // platform package ships via an optionalDependency of
-    // @takazudo/zfb-<platform>); pinned to the exact stable 10.2.0 package
+    // @takazudo/zfb-<platform>); pinned to the exact stable 10.2.1 package
     // family. 10.2.0 fails the build on previously warned page, frontmatter,
     // Island `when`, and MDX import/export paragraph errors, and `$` math
     // no longer opens after a space. 10.0.0 writes static output under decoded UTF-8 paths.
@@ -626,7 +626,7 @@ function generatePackageJson(
     // entry.slug, getStaticProps runs for every route and must return
     // { props }, and createPageRouter takes content. The release also
     // exports HostProviderOptions / createHostRuntimeProvider and accepts
-    // watchDirectories on addVirtualModule. Peers are ^10.2.0. Linux
+    // watchDirectories on addVirtualModule. Peers are ^10.2.1. Linux
     // x64, macOS and Windows npm installs keep a native carrier.
     // The two literals below must match root package.json's
     // dependencies["@takazudo/zfb"] / ["@takazudo/zfb-runtime"] —
@@ -945,14 +945,14 @@ function generatePackageJson(
     // changes. The four md-wasm WASM digests change with the embedded version.
     // 10.0.0 writes static output under decoded UTF-8 paths. Route URLs stay
     // percent-encoded. Rebuild and drop host rules that rewrote requests to
-    // encoded on-disk names. zfb-runtime's peer is the exact 10.2.0 zfb pin,
+    // encoded on-disk names. zfb-runtime's peer is the exact 10.2.1 zfb pin,
     // so the family moves together. Static scaffolds need no config migration.
     // 10.1.0 accepts `enterkeyhint` in zudo-react and searches ancestor installs
     // after a partial project node_modules (hoisted npm workspaces).
     // 10.2.0 is a minor with several former warnings now failing the build.
-    "@takazudo/zfb": "10.2.0",
-    "@takazudo/zfb-runtime": "10.2.0",
-    "@takazudo/zfb-md-wasm": "10.2.0",
+    "@takazudo/zfb": "10.2.1",
+    "@takazudo/zfb-runtime": "10.2.1",
+    "@takazudo/zfb-md-wasm": "10.2.1",
     // @takazudo/zudo-doc — published from this monorepo via
     // .github/workflows/publish-zudo-doc.yml. The pin here is bumped in
     // lockstep by scripts/release-create-zudo-doc.sh whenever zudo-doc's
@@ -1018,7 +1018,7 @@ function generatePackageJson(
     // barebone sites remain provider-independent.
     // Keep the adapter in lockstep with the zfb family (and root pin), checked
     // by scripts/check-pin-parity.mjs.
-    deps["@takazudo/zfb-adapter-cloudflare"] = "10.2.0";
+    deps["@takazudo/zfb-adapter-cloudflare"] = "10.2.1";
     // Match @takazudo/zudo-doc's optional peer exactly. The package-owned MCP
     // route imports the SDK only when this feature is enabled.
     deps["@modelcontextprotocol/sdk"] = "1.32.3";
