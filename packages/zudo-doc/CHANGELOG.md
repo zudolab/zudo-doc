@@ -6,7 +6,11 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-### Fixes
+No unreleased changes yet.
+
+## [19.3.2] - 2026-12-30
+
+### Bug Fixes
 
 - Encode document path segments consistently so links to reserved characters and Japanese filenames work across navigation and search.
 - Avoid misleading missing-route warnings when host-owned documents are served by existing or dynamic routes.
@@ -15,6 +19,7 @@ The format is based on Keep a Changelog, and release notes are generated from th
 ### Other Changes
 
 - Update the default browser Mermaid module to 12.4.1 with KaTeX 0.18.10 while retaining classic rendering and custom module URL support.
+- The minimum supported ZFB version is now 10.2.1. Update `@takazudo/zfb`, `@takazudo/zfb-runtime` and `@takazudo/zfb-md-wasm` together.
 
 ## [19.3.1] - 2026-12-26
 
