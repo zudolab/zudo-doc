@@ -675,9 +675,10 @@ export interface Settings {
    * a kept `pages/` stub is silently dropped (user `pages/` wins), so existing
    * stubs are a harmless no-op if you later re-enable this.
    *
-   * When `false` AND doc content is configured (`docsDir` non-empty and/or
-   * locales/versions set), a single `console.warn` is emitted per build to
-   * flag a potentially-empty build (#2404). No throw — the build succeeds.
+   * When `false`, the build warns if documents were indexed but the static
+   * route manifest proves no HTML or dynamic host pages were produced.
+   * Builds with an adapter or unavailable route evidence are not diagnosed
+   * as missing host pages (#4998). No throw — the build succeeds.
    */
   packageOwnedRoutes?: boolean;
   /**

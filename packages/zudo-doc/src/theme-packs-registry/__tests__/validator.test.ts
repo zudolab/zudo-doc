@@ -18,7 +18,7 @@ const VALID_FOUNDRY_META = {
       bg: "#ffffff",
       fg: "#1f2328",
       accent: "#0969da",
-      syntax: { keyword: "#cf222e", string: "#0a3069", comment: "#6e7781", callable: "#8250df" },
+      syntax: { keyword: "#cf222e", string: "#0a3069", comment: "#59636e", callable: "#8250df" },
     },
     dark: {
       bg: "#0d1117",

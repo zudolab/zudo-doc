@@ -4,7 +4,7 @@
   "name": "Foundry",
   "description": "GitHub-neutral baseline — white paper, near-black ink, Primer-blue links, quiet gray rules. Restraint, perfected.",
   "mode": "light",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "fonts": {
     "sans": "Inter",
     "mono": "System",
@@ -18,7 +18,7 @@
       "syntax": {
         "keyword": "#cf222e",
         "string": "#0a3069",
-        "comment": "#6e7781",
+        "comment": "#59636e",
         "callable": "#8250df"
       }
     },

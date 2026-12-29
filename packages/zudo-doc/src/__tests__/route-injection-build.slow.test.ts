@@ -1832,6 +1832,25 @@ describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:tr
 // ---------------------------------------------------------------------------
 
 describe("A2 sitemap disabled-branch warning: manual pages/sitemap.xml.tsx re-export on a sitemap:false host", () => {
+  // Count live diagnostics once per line. The message names settings.sitemap
+  // twice, and a prefixed ZFB summary would repeat the live warning.
+  function sitemapWarnings(output: string): string[] {
+    return output.split("\n").filter((line) =>
+      line.trimStart().startsWith("[zudo-doc] routes/sitemap.xml was rendered"),
+    );
+  }
+
+  const warning = "[zudo-doc] routes/sitemap.xml was rendered while settings.sitemap is false/unset";
+  it.each([
+    ["no output", "", 0],
+    ["one live warning", warning, 1],
+    ["duplicate live warnings", warning + "\n" + warning, 2],
+    ["unrelated warning", "[zudo-doc] settings.sitemap is invalid", 0],
+    ["live warning and summary", warning + "\n[warn] " + warning, 1],
+  ] as const)("counts sitemap diagnostics with %s", (_, output, count) => {
+    expect(sitemapWarnings(output)).toHaveLength(count);
+  });
+
   it("warns exactly once, naming settings.sitemap, and still emits the empty <urlset>", { timeout: 180_000 }, () => {
     const dir = setupFixture({ emptyPages: true });
     writeFileSync(
@@ -1841,21 +1860,12 @@ describe("A2 sitemap disabled-branch warning: manual pages/sitemap.xml.tsx re-ex
 
     const output = runZfbBuild(dir);
 
-    // zfb prints every SSR `console.warn` twice — once live during rendering,
-    // once again in its own "runtime logs:" build summary (verified against
-    // an intentionally-doubled call: two warn() calls produce two summary
-    // lines, one produces one). The structured `[warn]` summary line is
-    // therefore the reliable 1-line-per-call signal; the live line and the
-    // fact that the message itself names "settings.sitemap" twice both make
-    // counting raw substring occurrences the wrong proxy for call count.
-    const warnSummaryLines = output
-      .split("\n")
-      .filter((line) => line.includes("[warn]") && line.includes("routes/sitemap.xml was rendered"));
-    expect(warnSummaryLines).toHaveLength(1);
-    expect(warnSummaryLines[0]).toContain("settings.sitemap");
+    const warnings = sitemapWarnings(output);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("settings.sitemap");
     expect(existsSync(join(dir, "dist", "sitemap.xml"))).toBe(true);
     expect(readFileSync(join(dir, "dist", "sitemap.xml"), "utf-8")).toContain(
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>',
     );
   });
 });

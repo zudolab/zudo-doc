@@ -866,7 +866,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
-    "@takazudo/mdx-formatter": "2.0.0",
+    "@takazudo/mdx-formatter": "2.0.1",
     "@takazudo/zfb": "10.2.0",
     "@takazudo/zfb-md-wasm": "10.2.0",
     "@takazudo/zfb-runtime": "10.2.0",

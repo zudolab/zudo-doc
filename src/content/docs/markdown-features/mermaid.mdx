@@ -101,7 +101,7 @@ See the [Mermaid documentation](https://mermaid.js.org/) for every supported dia
 
 ## Browser delivery
 
-The unreleased default imports `https://esm.sh/mermaid@11.17.2` only when a page contains a diagram. This exact 11.x pin includes the fixes released in Mermaid 11.16.1; it does not change the copy in the published zudo-doc 6.1.1 package. Source integration and npm publication are separate.
+The browser imports `https://esm.sh/mermaid@12.4.1?deps=katex@0.18.10&bundle=false` only on pages with diagrams. The explicit KaTeX pin keeps math labels on 0.18.10 because Mermaid’s default range also allows 0.18.0 and 0.18.1, which are affected by GHSA-238p-pmpm-9mq7.
 
 Rendering requires access to esm.sh and its remote dependencies. A host’s npm audit cannot inspect that graph, including Mermaid’s separate KaTeX dependency; upgrading the host’s KaTeX does not update the CDN copy. The exact Mermaid pin does not lock every transitive URL. A custom URL passed to `buildMermaidInitScript` remains the host’s responsibility.
 

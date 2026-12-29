@@ -67,6 +67,8 @@ test.describe("Mermaid Enlarge: browser behavior", () => {
     await expect(diagram).toBeVisible();
     await expect(diagram.locator(".node")).not.toHaveCount(0);
     await expect(diagram).toContainText("Start");
+    await expect(diagram.locator(".katex math msup")).toBeVisible();
+    await expect(diagram.locator(".edgePaths path[d]")).toHaveCount(3);
   });
 
   test("zoom controls enablement: −/pan start disabled, + enabled; after + they enable; − clamps and re-disables", async ({

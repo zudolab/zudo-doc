@@ -2,7 +2,7 @@
 //
 // The integration ships two runtime entry points — a build emitter and
 // a dev-server middleware — plus the shared types and the route
-// constant. Both entry points reuse `collectSearchEntries`, so the dev
+// constant. Both entry points reuse `collectSearchIndex`, so the dev
 // server and the production JSON cannot diverge.
 //
 // Note on the search-worker dual mode (preserved, no changes needed):

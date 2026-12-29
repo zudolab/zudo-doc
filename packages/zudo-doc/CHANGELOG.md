@@ -6,7 +6,15 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Fixes
+
+- Encode document path segments consistently so links to reserved characters and Japanese filenames work across navigation and search.
+- Avoid misleading missing-route warnings when host-owned documents are served by existing or dynamic routes.
+- Improve the contrast of highlighted comments in the Foundry light theme.
+
+### Other Changes
+
+- Update the default browser Mermaid module to 12.4.1 with KaTeX 0.18.10 while retaining classic rendering and custom module URL support.
 
 ## [19.3.1] - 2026-12-26
 

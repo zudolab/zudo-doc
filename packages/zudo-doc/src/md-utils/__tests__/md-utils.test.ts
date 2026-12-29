@@ -177,3 +177,11 @@ describe("md-utils stripMarkdown directives and inline code (zudo-doc#4647)", ()
     expect(out).toBe("Before.\n\nInside.\n\nAfter.");
   });
 });
+
+it("uses static route encoding for search and absolute export links", () => {
+  const slug = "x#/test*slug/percent%3F?";
+  const path = "/base/ja/docs/x%23/test%2Aslug/percent%253F%3F";
+  expect(slugToUrl(slug, "ja", "/base/")).toBe(path);
+  expect(slugToUrl(slug, "ja", "/base/", "https://example.com/", true))
+    .toBe("https://example.com" + path + "/");
+});

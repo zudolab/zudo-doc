@@ -6,7 +6,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { collectSearchEntries } from "./collect.js";
+import { collectSearchIndex } from "./collect.js";
 import type { SearchIndexConfig, SearchIndexEntry } from "./types.js";
 
 export interface SearchIndexBuildResult {
@@ -14,6 +14,8 @@ export interface SearchIndexBuildResult {
   jsonPath: string;
   /** Number of entries serialised. */
   entryCount: number;
+  /** Indexed Markdown documents across all locales, excluding viewer assets. */
+  documentCount: number;
   /** The raw entries — exposed so callers can pipe the same data into a Worker bundle if needed. */
   entries: SearchIndexEntry[];
 }
@@ -38,7 +40,7 @@ export function emitSearchIndex(
   options: SearchIndexBuildOptions,
 ): SearchIndexBuildResult {
   const { outDir, logger, ...config } = options;
-  const entries = collectSearchEntries(config);
+  const { entries, documentCount } = collectSearchIndex(config);
 
   mkdirSync(outDir, { recursive: true });
   const jsonPath = join(outDir, "search-index.json");
@@ -46,5 +48,5 @@ export function emitSearchIndex(
 
   logger?.info(`Generated search index with ${entries.length} entries`);
 
-  return { jsonPath, entryCount: entries.length, entries };
+  return { jsonPath, entryCount: entries.length, documentCount, entries };
 }

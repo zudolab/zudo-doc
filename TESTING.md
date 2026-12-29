@@ -378,9 +378,9 @@ threshold. Use `pnpm b4push` to reproduce the lane and its timings.
 ### CI runtime parity (#3485)
 
 The heavy local lane must use CI's runtime: `mise.toml` selects Node.js 26.15.0
-and pnpm 12.30.1, and the dependency-installing `pr-checks.yml` jobs use
+and pnpm 12.31.0, and the dependency-installing `pr-checks.yml` jobs use
 `jdx/mise-action` against that file. Run `node --version && npm --version && pnpm --version`
-before T4 and use the Node.js 26.15.0 / pnpm 12.30.1 pairing used by CI. A local T4 pass under another Node/npm
+before T4 and use the Node.js 26.15.0 / pnpm 12.31.0 pairing used by CI. A local T4 pass under another Node/npm
 major is blind to runtime-dependent lifecycle behavior by construction; that is
 why `pnpm b4push` once passed while the release path died (#3485).
 

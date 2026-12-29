@@ -11,10 +11,11 @@ const helper = join(root, "scripts/a2-causal-diff.py");
 const reference = "scripts/__tests__/fixtures/a2-route-reference.json";
 const normalizer = "scripts/parity-html-normalize.mjs";
 const packsRoot = "packages/zudo-doc/src/theme-packs/";
+const tooltipSource = "packages/zudo-doc/src/section-cue/tooltip-island.tsx";
 const components: Record<string, string[]> = {
   "404.html": ["SidebarToggle"],
-  "docs/getting-started/index.html": ["SidebarToggle", "SidebarTree"],
-  "docs/getting-started/coverage/index.html": ["SidebarToggle", "SidebarTree", "MobileToc", "Toc"],
+  "docs/getting-started/index.html": ["SidebarToggle", "SidebarTree", "SectionCueTooltip"],
+  "docs/getting-started/coverage/index.html": ["SidebarToggle", "SidebarTree", "MobileToc", "Toc", "SectionCueTooltip"],
 };
 const pages = Object.keys(components);
 const oldToken = "1234567890abcdef";
@@ -22,8 +23,8 @@ const newToken = "fedcba0987654321";
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
-function html(page: string, token = oldToken, version = "1.0.0") {
-  const islands = components[page]!.map((name) => `<div data-zfb-island=${name} data-zfb-build=${token} data-zfb-protocol=zudo-react/1 data-zfb-transport=json/1 data-props='{"label":"日本語"}'><!--zr:1:0:c-->body<!--/zr:1:0--></div>`).join("");
+function html(names: string[], token = oldToken, version = "1.0.0") {
+  const islands = names.map((name) => `<div data-zfb-island=${name} data-zfb-build=${token} data-zfb-protocol=zudo-react/1 data-zfb-transport=json/1 data-props='{"label":"日本語"}'><!--zr:1:0:c-->body<!--/zr:1:0--></div>`).join("");
   return `<html><head><script>var packs={"default":"1.0.0","washi":"${version}"};</script><link href=/assets/styles-abcdef.css></head><body><header data-zfb-transition-persist=header-en>Header</header><h1>日本語</h1><a href=/docs/getting-started/>route</a>${islands}<p class=note>content</p></body></html>`;
 }
 
@@ -49,10 +50,11 @@ function fixture(options: { version?: string; css?: string; token?: string; tran
     return git("rev-parse", "HEAD");
   }
   git("init", "-q");
+  write(tooltipSource, "export function SectionCueTooltip() {}");
   write(normalizer, readFileSync(join(root, normalizer), "utf8"));
   for (const slug of ["default", "washi"]) write(`${packsRoot}${slug}/meta.json`, JSON.stringify({ slug, version: "1.0.0" }));
   write(`${packsRoot}washi/pack.css`, "body {color: black}");
-  const baselineHtml = Object.fromEntries(pages.map((page) => [page, html(page)]));
+  const baselineHtml = Object.fromEntries(pages.map((page) => [page, html(components[page]!)]));
   write(reference, JSON.stringify(Object.fromEntries(pages.map((page) => [page, sha256Html(baselineHtml[page])]))));
   const baselineSource = commit();
   if (options.version) write(`${packsRoot}washi/meta.json`, JSON.stringify({ slug: "washi", version: options.version }));
@@ -72,7 +74,7 @@ function fixture(options: { version?: string; css?: string; token?: string; tran
     writeFileSync(join(path, "manifest.json"), JSON.stringify({ sourceHead, pages: rows }));
   }
   const candidateHtml = Object.fromEntries(pages.map((page) => {
-    const content = html(page, options.token, options.version);
+    const content = html(components[page]!, options.token, options.version);
     return [page, options.transform?.(content, page) ?? content];
   }));
   capture(baseline, baselineSource, baselineHtml);
@@ -100,10 +102,43 @@ describe("offline A2 causal evidence (strict fingerprints remain authoritative)"
     const before = [f.git("status", "--porcelain"), readFileSync(join(f.repo, reference), "utf8"), readFileSync(join(f.candidate, "manifest.json"), "utf8")];
     const result = f.run();
     expect(result.status, result.text).toBe(0);
+    expect(result.report.pages.map((p: any) => p.candidateIslands.length)).toEqual([1, 3, 5]);
     expect(result.report.identityVerification).toBe("OBSERVED_ONLY_UNVERIFIED_FRESHNESS");
     expect(result.report.acceptance).toContain("No build, CI, reference update or release approval");
     expect(result.report.pages.every((p: any) => p.normalizedEqual && p.residualEqual)).toBe(true);
     expect([f.git("status", "--porcelain"), readFileSync(join(f.repo, reference), "utf8"), readFileSync(join(f.candidate, "manifest.json"), "utf8")]).toEqual(before);
+  });
+
+  it.each([
+    ["404 tooltip", "404.html", ["SidebarToggle", "SectionCueTooltip"]],
+    ["missing index tooltip", "docs/getting-started/index.html", ["SidebarToggle", "SidebarTree"]],
+    ["missing coverage tooltip", "docs/getting-started/coverage/index.html", ["SidebarToggle", "SidebarTree", "MobileToc", "Toc"]],
+    ["duplicate tooltip", "docs/getting-started/index.html", ["SidebarToggle", "SidebarTree", "SectionCueTooltip", "SectionCueTooltip"]],
+    ["misordered tooltip", "docs/getting-started/coverage/index.html", ["SidebarToggle", "SidebarTree", "MobileToc", "SectionCueTooltip", "Toc"]],
+  ] as const)("rejects %s in current evidence", (_label, route, names) => {
+    const result = fixture({ transform: (h, page) => page === route ? html([...names]) : h }).run();
+    expect(result.status, result.text).toBe(2);
+    expect(result.text).toContain("Native component order/multiplicity mismatch: " + route);
+    expect(result.report).toBeNull();
+  });
+
+  it("rejects a complete historical inventory for a current source", () => {
+    const f = fixture({ transform: (_, page) => html(components[page]!.filter((name) => name !== "SectionCueTooltip")) });
+    const result = f.run();
+    expect(result.status, result.text).toBe(2);
+    expect(result.text).toContain("Native component order/multiplicity mismatch: docs/getting-started/index.html");
+    expect(result.report).toBeNull();
+  });
+
+  it("rejects a current inventory for a source predating the tooltip", () => {
+    const f = fixture();
+    f.git("rm", tooltipSource);
+    const source = f.commit();
+    f.capture(f.candidate, source, f.candidateHtml);
+    const result = f.run({ "candidate-source": source });
+    expect(result.status, result.text).toBe(2);
+    expect(result.text).toContain("Native component order/multiplicity mismatch: docs/getting-started/index.html");
+    expect(result.report).toBeNull();
   });
 
   it("uses exactly the existing content-hash normalization", () => {
@@ -321,6 +356,7 @@ describe("offline A2 causal evidence (strict fingerprints remain authoritative)"
 
   it("replays original checksum-verified #4535 HTML with independent source-map snapshots", () => {
     const f = fixture();
+    f.git("rm", tooltipSource); // #4535 predates the docs tooltip island.
     const snapshots = JSON.parse(readFileSync(join(root, "scripts/__tests__/fixtures/a2-causal-source-packs.json"), "utf8"));
     const archives = [
       ["accepted-main-a2-diagnostics.zip", "857f47c4016b2b4b922034f1264a9ea1946b75822f8cb726c8d9a6315f52aa9a"],

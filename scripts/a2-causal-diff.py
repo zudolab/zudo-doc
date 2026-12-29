@@ -14,6 +14,8 @@ import re
 import subprocess
 import sys
 
+# #4535 predates the docs-only tooltip introduced in #4871.
+TOOLTIP_SOURCE = "packages/zudo-doc/src/section-cue/tooltip-island.tsx"
 COMPONENTS = {
     "404.html": ["SidebarToggle"],
     "docs/getting-started/index.html": ["SidebarToggle", "SidebarTree"],
@@ -191,6 +193,8 @@ def main():
         normalized = json.loads(subprocess.check_output(
             ["node", "--input-type=module", "-e", code, normalizer.as_uri()],
             input=json.dumps(raw).encode(), stderr=subprocess.PIPE))
+        # Select the inventory from the immutable source, never from captured HTML.
+        has_tooltip = bool(git("ls-tree", "--name-only", sources[variant], "--", TOOLTIP_SOURCE))
         pages, tokens = {}, set()
         for page, original, html in zip(COMPONENTS, raw, normalized):
             row = next(row for row in rows if row["page"] == page)
@@ -200,7 +204,10 @@ def main():
             if variant == 0:
                 require(references[page] == digest(html), "Baseline reference mismatch: " + page)
             islands = Islands(html)
-            require([i["component"] for i in islands.items] == COMPONENTS[page], "Native component order/multiplicity mismatch: " + page)
+            expected = COMPONENTS[page]
+            if has_tooltip and page != "404.html":
+                expected = [*expected, "SectionCueTooltip"]
+            require([i["component"] for i in islands.items] == expected, "Native component order/multiplicity mismatch: " + page)
             page_tokens = {i["observedBuild"] for i in islands.items}
             require(len(page_tokens) == 1, "Mixed native identities: " + page)
             tokens.update(page_tokens)

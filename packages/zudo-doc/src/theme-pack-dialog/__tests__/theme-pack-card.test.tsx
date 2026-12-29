@@ -22,7 +22,7 @@ const FOUNDRY: ThemePackMeta = {
       bg: "#ffffff",
       fg: "#1f2328",
       accent: "#0969da",
-      syntax: { keyword: "#cf222e", string: "#0a3069", comment: "#6e7781", callable: "#8250df" },
+      syntax: { keyword: "#cf222e", string: "#0a3069", comment: "#59636e", callable: "#8250df" },
     },
     dark: {
       bg: "#0d1117",
@@ -67,7 +67,7 @@ describe("ThemePackCard — rendering from meta fixtures", () => {
     expect(html).toContain("color:#0969da"); // the styled link (accent)
     expect(html).toContain("color:#cf222e"); // syntax.keyword
     expect(html).toContain("color:#0a3069"); // syntax.string
-    expect(html).toContain("color:#6e7781"); // syntax.comment
+    expect(html).toContain("color:#59636e"); // syntax.comment
     expect(html).toContain("color:#8250df"); // syntax.callable
   });
 

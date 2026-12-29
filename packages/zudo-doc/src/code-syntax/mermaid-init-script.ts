@@ -41,8 +41,8 @@
 //     and emit their own script that imports mermaid through their own
 //     bundler.
 //
-// The version pin is a specific `@11.x.y` — see the constant below for
-// the rationale and bump policy. Floating on `@11` would silently pull
+// The version pin is a specific `@12.x.y` — see the constant below for
+// the rationale and bump policy. Floating on `@12` would silently pull
 // in upstream theme-API or behaviour changes between deploys.
 import { AFTER_NAVIGATE_EVENT } from "../transitions/page-events.js";
 
@@ -50,7 +50,7 @@ import { AFTER_NAVIGATE_EVENT } from "../transitions/page-events.js";
  * ESM CDN URL the inline init script imports `mermaid` from. esm.sh
  * resolves npm package specifiers to publishable ESM modules.
  *
- * Pinned to a specific minor.patch (not the bare `@11` major) so the
+ * Pinned to a specific minor.patch (not the bare `@12` major) so the
  * top-level package version is stable across deploys; floating on the major
  * would silently pull in upstream theme-API or behaviour changes. Bump
  * policy: there is no `mermaid` package.json dependency to keep in sync
@@ -63,9 +63,12 @@ import { AFTER_NAVIGATE_EVENT } from "../transitions/page-events.js";
  * tests can override the URL — e.g. self-hosted mirrors, version-
  * locked deployments — without re-templating the whole script.
  */
-// #4573: 11.16.1 is the advisory floor; 11.17.2 also restores edgePaths.
+// #4991: Mermaid 12.4.1 requests KaTeX ^0.18.0 for math labels. Pin
+// that import too: GHSA-238p-pmpm-9mq7 is fixed in KaTeX >=0.18.2.
+// Keep shared configuration across dynamically loaded diagram modules.
+// With esm.sh default bundling the flowchart chunk uses its own defaults.
 // An exact package pin does not lock esm.sh's remote transitive graph.
-export const MERMAID_CDN_MODULE_URL = "https://esm.sh/mermaid@11.17.2";
+export const MERMAID_CDN_MODULE_URL = "https://esm.sh/mermaid@12.4.1?deps=katex@0.18.10&bundle=false";
 
 /**
  * Build the inline init script with a caller-supplied module URL.
@@ -386,6 +389,11 @@ export function buildMermaidInitScript(cdnUrl: string): string {
       setIfDefined("noteBorderColor", lineColor);
       mermaid.initialize({
         startOnLoad: false,
+        // Preserve Mermaid 11's compact flowcharts. The 12.x ELK layout
+        // and 120px minimum label width make short labels too small on mobile.
+        layout: "dagre",
+        look: "classic",
+        flowchart: { minNodeWidth: 0, wrappingWidth: 200 },
         theme: "base",
         themeVariables: themeVariables,
       });
