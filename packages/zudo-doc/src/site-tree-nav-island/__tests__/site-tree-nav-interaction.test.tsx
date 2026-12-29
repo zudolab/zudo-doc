@@ -130,6 +130,12 @@ describe("SiteTreeNav hydration and interaction", () => {
     root.querySelector<HTMLButtonElement>('button[aria-label="Expand Utilities"]')!.click();
     await flushAll();
     expect(root.querySelector('a[href="/docs/a/utilities/page"]')).not.toBeNull();
+    const lists = root.querySelectorAll(".zd-site-tree-list");
+    expect(lists).toHaveLength(2);
+    for (const list of lists) {
+      expect(list.matches("nav[data-site-nav] ul:not([role])")).toBe(true);
+      expect(list.querySelector(":scope > li")).not.toBeNull();
+    }
     root.querySelector<HTMLButtonElement>('button[aria-label="Collapse A"]')!.click();
     await flushAll();
     expect(root.querySelector('a[href="/docs/a/utilities/page"]')).toBeNull();

@@ -360,7 +360,7 @@ function NodeList({
     nodes.value.filter((node) => node.children.length > 0 || Boolean(node.href)),
   );
   return (
-    <ul class="zd-site-tree-list" role="list">
+    <ul class="zd-site-tree-list">
       <For each={visible} by={(node) => node.slug}>
         {(node, index) => {
           const isLast = computed(() => index.value === visible.value.length - 1);
