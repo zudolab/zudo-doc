@@ -252,3 +252,67 @@ test.describe("i18n language dialog: no JavaScript", () => {
     }
   });
 });
+
+for (const mobile of [false, true]) {
+  test(`localized errors in the ${mobile ? "drawer" : "header"} survive history and reverse selection`, async ({ page }) => {
+    if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+    const switcher = page.locator(mobile ? "aside[data-zd-mobile-sidebar] [data-language-switcher]" : SWITCHER);
+    const missing = "/ja/docs/no-such-page-5004/";
+    const response = await page.goto(missing);
+    expect(response?.status()).toBe(404);
+    expect(new URL(page.url()).pathname).toBe(missing);
+
+    async function openLanguage(locale: "en" | "ja") {
+      if (mobile) {
+        const sidebar = page.locator("aside[data-zd-mobile-sidebar]");
+        if ((await sidebar.getAttribute("inert")) !== null) {
+          await page.getByRole("button", { name: locale === "en" ? "Open sidebar" : "サイドバーを開く" }).click();
+        }
+      }
+      await switcher.locator("[data-language-toggle]").click();
+      const current = switcher.locator("[aria-current]");
+      await expect(current).toHaveAttribute("lang", locale);
+      await expect(switcher.locator(`a[lang="${locale}"]`)).toHaveCount(0);
+      return current;
+    }
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await openLanguage("en");
+    const ja = switcher.locator('a[lang="ja"]');
+    await expect(ja).toHaveAttribute("href", "/ja/404/");
+    await ja.click();
+    await expect(page).toHaveURL(/\/ja\/404\/$/);
+    await expect(page.locator(".zd-not-found p")).toHaveText("ページが見つかりませんでした。");
+    await page.reload();
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(missing + "$"));
+    await expect(page.locator(".zd-not-found p")).toHaveText("Page not found.");
+    await page.goForward();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await expect(page).toHaveTitle(/^ページが見つかりません/);
+    await expect(page.locator(".zd-not-found a")).toHaveAttribute("href", "/ja/");
+    const current = await openLanguage("ja");
+    await current.click();
+    await expect(page).toHaveURL(/\/ja\/404\/$/);
+    await openLanguage("ja");
+    const en = switcher.locator('a[lang="en"]');
+    await expect(en).toHaveAttribute("href", "/404/");
+    await en.click();
+    await expect(page).toHaveURL(/\/404\/?$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator(".zd-not-found a")).toHaveAttribute("href", "/");
+    await expect(ja).toHaveAttribute("href", "/ja/404/");
+  });
+}
+
+test("the persisted header returns to normal locale URLs on recovery", async ({ page }) => {
+  await page.goto("/ja/404/");
+  const en = page.locator(`${SWITCHER} a[lang="en"]`);
+  await expect(en).toHaveAttribute("href", "/404/");
+  expect(await spaClick(page, "/ja/")).toBe(true);
+  await expect(page.locator(".zd-not-found")).toHaveCount(0);
+  await expect(en).toHaveAttribute("href", "/");
+  await page.goBack();
+  await expect(page.locator(".zd-not-found")).toBeVisible();
+  await expect(en).toHaveAttribute("href", "/404/");
+});

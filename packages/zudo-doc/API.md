@@ -395,6 +395,7 @@ reachable from this subpath — through the bundled JS graph OR the transitive
 | `./routes/mcp` | Read-only MCP endpoint at `<base>/mcp` (enabled by `mcp`) |
 | `./routes/mcp-server-card` | MCP Server Card at `<base>/mcp/server-card` (enabled by `mcp`) |
 | `./routes/ai-catalog` | AI Catalog at `/.well-known/ai-catalog.json` (enabled by `mcp` at a root `base`) |
+| `./routes/locale-404` | Localized error document route |
 | `./routes/locale-index` | Locale index route |
 | `./routes/locale-docs-slug` | Locale docs slug route |
 | `./routes/locale-docs-versions` | Locale docs versions route |

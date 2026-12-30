@@ -360,6 +360,7 @@ function deriveRoutes(
   // locale is configured — otherwise `[locale]` paths() would enumerate empty.
   if (localeCodes.length > 0) {
     routes.push({ pattern: "/[locale]", entrypoint: "@takazudo/zudo-doc/routes/locale-index", includedInDtpShadowDiagnostic: true });
+    routes.push({ pattern: "/[locale]/404", entrypoint: "@takazudo/zudo-doc/routes/locale-404", includedInDtpShadowDiagnostic: false });
     routes.push({ pattern: "/[locale]/docs/[[...slug]]", entrypoint: "@takazudo/zudo-doc/routes/locale-docs-slug", includedInDtpShadowDiagnostic: true });
     if (docTags) {
       routes.push({ pattern: "/[locale]/docs/tags", entrypoint: "@takazudo/zudo-doc/routes/locale-docs-tags-index", includedInDtpShadowDiagnostic: true });

@@ -780,6 +780,10 @@
     "./diff-loader-gate": {
       "types": "./dist/diff-loader-gate.d.ts",
       "default": "./dist/diff-loader-gate.js"
+    },
+    "./routes/locale-404": {
+      "types": "./dist/routes/locale-404.d.ts",
+      "default": "./dist/routes/locale-404.js"
     }
   },
   "bin": {

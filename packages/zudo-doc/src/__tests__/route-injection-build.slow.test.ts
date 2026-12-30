@@ -428,6 +428,71 @@ describe("asset viewer injected-route regression", () => {
 // Case A — No-stub: injected routes own the URL (the mandatory case).
 // ---------------------------------------------------------------------------
 
+describe("localized error documents (#5004)", () => {
+  // Use the public config entry, which merges translations. The low-level
+  // preset fixtures intentionally omit their UI translation tables.
+  function buildErrors(options: string, localized = true, stub = false) {
+    const dir = setupFixture({ emptyPages: true, fixtureSrc: localized ? FIXTURE_I18N_SRC : FIXTURE_SRC });
+    writeFileSync(join(dir, "zfb.config.ts"), `
+      import { defineConfig } from "zfb/config";
+      import { zudoDoc } from "@takazudo/zudo-doc/config";
+      import { settings } from "./src/config/settings";
+      export default defineConfig(zudoDoc({
+        ...settings, noindex: false,
+        headerRightItems: [{ type: "component", component: "language-switcher" }],
+        ${options}
+      }));
+    `);
+    if (stub) {
+      mkdirSync(join(dir, "pages/[locale]"));
+      writeFileSync(join(dir, "pages/[locale]/404.tsx"),
+        'export function paths() { return [{ params: { locale: "ja" } }]; }' +
+        'export default function Custom() { return <html><body>HOST-ERROR</body></html>; }');
+    }
+    runZfbBuild(dir);
+    return dir;
+  }
+
+  it("localizes a Japanese-only root fallback even when site indexing is enabled", () => {
+    const dir = buildErrors('defaultLocale: "ja"', false);
+    const html = readBuiltHtml(dir, "404.html");
+    expect(html).toMatch(/<html[^>]*lang=["']?ja/);
+    expect(html).toContain("<title>ページが見つかりません");
+    expect(html).toContain("ページが見つかりませんでした。");
+    expect(html).toContain("ホームに戻る");
+    expectHtmlAttr(html.slice(html.indexOf("zd-not-found")), "href", "/");
+    expectHtmlAttr(html, "content", "noindex, nofollow");
+    expect(existsSync(join(dir, "dist/ja/404/index.html"))).toBe(false);
+  });
+
+  it("renders reciprocal desktop and drawer links with a base and partial overrides", () => {
+    const dir = buildErrors('base: "/manual/", trailingSlash: false, translations: { ja: { "notFound.message": "独自の案内" } }');
+    const root = readBuiltHtml(dir, "404.html");
+    const ja = readBuiltHtml(dir, "ja/404/index.html");
+    expect(root).toContain("<title>Page Not Found");
+    expect(root).toContain("Page not found.");
+    expect(root).toContain("Back to Home");
+    expect(ja).toContain("<title>ページが見つかりません");
+    expect(ja).toContain("独自の案内");
+    expect(ja).toContain("ホームに戻る");
+    expectHtmlAttr(ja, "content", "noindex, nofollow");
+    expectHtmlAttr(ja.slice(ja.indexOf("zd-not-found")), "href", "/manual/ja/");
+    expect(countHtmlAttr(root, "href", "/manual/ja/404")).toBe(2);
+    expect(countHtmlAttr(ja, "href", "/manual/404")).toBe(2);
+    expect(countHtmlAttr(ja, "data-current-locale", "ja")).toBe(2);
+  });
+
+  it("honors a locale route stub and falls back to English for untranslated keys", () => {
+    const dir = buildErrors('defaultLocale: "fr"', true, true);
+    expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
+    const root = readBuiltHtml(dir, "404.html");
+    expect(root).toMatch(/<html[^>]*lang=["']?fr/);
+    expect(root).toContain("<title>Page Not Found");
+    expect(root).toContain("Page not found.");
+    expect(root).toContain("Back to Home");
+  });
+});
+
 describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:true, empty pages/)", () => {
   let fixtureDir: string;
 

@@ -175,6 +175,7 @@ describe("package.json exports keyset snapshot", () => {
         "./routes/docs-versions",
         "./routes/files-path",
         "./routes/index",
+        "./routes/locale-404",
         "./routes/locale-docs-slug",
         "./routes/locale-docs-tags-index",
         "./routes/locale-docs-tags-tag",

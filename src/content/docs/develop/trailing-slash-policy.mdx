@@ -131,6 +131,14 @@ the platform's built-in asset handling covers the trailing-slash case, so no
 | nginx | `try_files` + `return 301 $uri/` |
 | AWS CloudFront | Lambda@Edge or CloudFront Function for the viewer-request event |
 
+### Localized error pages
+
+With package-owned routes enabled, `dist/404.html` uses the default locale. Each additional locale gets an explicit error page. For example, `/ja/404/` maps to `dist/ja/404/index.html`. A clean-URL host may return HTTP 200 for that file. The language switcher links to these error pages, so it never needs to guess a translation of the missing path.
+
+Configure the host to serve a missing URL with HTTP 404 and keep the requested URL in the address bar. Test an unknown path both at the root and under `/ja/`. A host that only serves the root fallback shows the default language in both cases. Serving a localized fallback for arbitrary missing URLs requires host support.
+
+Override `notFound.title`, `notFound.message` and `notFound.backHome` in `translations` for each language.
+
 ## Summary
 
 | Layer | Owner | Mechanism |

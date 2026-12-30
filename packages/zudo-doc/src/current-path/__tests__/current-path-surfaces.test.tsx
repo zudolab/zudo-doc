@@ -171,6 +171,30 @@ describe("frozen switcher scripts", () => {
     }
   });
 
+  it("uses the live error body for both controls and drops that state on ordinary swaps", () => {
+    const win = open("/manual/ja/docs/missing/");
+    const { document } = win;
+    const controls = languageHtml("/manual", true, "en");
+    document.body.innerHTML = controls + controls + versionHtml("/manual", true, "en")
+      + '<main><div class="zd-not-found"></div></main>';
+    const main = document.querySelector("main")!;
+    const targets = () => Array.from(document.querySelectorAll('a[lang="ja"]'), a => a.getAttribute("href"));
+    win.eval(LANGUAGE_SWITCHER_INIT_SCRIPT);
+    win.eval(VERSION_SWITCHER_REWIRE_SCRIPT);
+    expect(targets()).toEqual(["/manual/ja/404/", "/manual/ja/404/"]);
+    expect(href(win, "[data-version-latest]")).toBe("/manual/docs/versions/");
+    main.innerHTML = "";
+    document.documentElement.dataset.zdCurrentPath = "/manual/docs/real/";
+    document.dispatchEvent(new win.Event(AFTER_NAVIGATE_EVENT));
+    expect(targets()).toEqual(["/manual/ja/docs/real/", "/manual/ja/docs/real/"]);
+    expect(href(win, "[data-version-latest]")).toBe("/manual/docs/real/");
+    delete document.documentElement.dataset.zdCurrentPath;
+    main.innerHTML = '<div class="zd-not-found"></div>';
+    document.dispatchEvent(new win.Event(AFTER_NAVIGATE_EVENT));
+    win.eval(LANGUAGE_SWITCHER_INIT_SCRIPT);
+    expect(targets()).toEqual(["/manual/ja/404/", "/manual/ja/404/"]);
+  });
+
   it("rewires hrefs and active state after the canonical navigation event", () => {
     const language = open("/ja/docs/first");
     language.document.body.innerHTML = languageHtml("", false, "ja");

@@ -32,3 +32,15 @@ test.describe("404 page: renders correctly", () => {
     ]);
   });
 });
+
+test("a missing resource retains its URL and HTTP status", async ({ request }) => {
+  const path = "/missing-smoke-5004/";
+  const response = await request.get(path, { maxRedirects: 0 });
+  expect(response.status()).toBe(404);
+  expect(new URL(response.url()).pathname).toBe(path);
+  const html = await response.text();
+  expectHtmlTagWithAttrs(html, "html", [["lang", "en"]]);
+  expect(html).toContain("<title>Page Not Found");
+  expect(html).toContain("Page not found.");
+  expect(html).toContain("Back to Home");
+});
