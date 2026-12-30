@@ -712,6 +712,14 @@ const plugin = definePlugin({
         beginLoader("context");
         if (assetViewer && !highlightCodeReady) await assetBodiesLoader(false);
         const prepared = await prepareCategoryIcons(categoryIcons);
+        // ZFB resolves identical patterns itself. A concrete pages/ja/404
+        // instead collides at expansion time, so omit only that locale.
+        const hostErrorLocales = options.packageOwnedRoutes === false ? [] :
+          Object.keys(settings.locales ?? {}).filter((locale) =>
+            derivePagesCandidates(`/${locale}/404`).some((file) =>
+              statSync(join(ctx.projectRoot, "pages", file), { throwIfNoEntry: false })?.isFile(),
+            ),
+          );
         const homeIntros = await prepareHomeIntros(settings as unknown as HomeIntroSettings);
         const assetManifest = assetViewer ? (await getSnapshot()).manifest : null;
         return (
@@ -723,6 +731,7 @@ const plugin = definePlugin({
             themePackRegistry,
             assetManifest,
             homeIntros,
+            ...(hostErrorLocales.length ? { hostErrorLocales } : {}),
             ...(prepared ? { categoryIcons: prepared } : {}),
           })};\n`
         );

@@ -431,7 +431,7 @@ describe("asset viewer injected-route regression", () => {
 describe("localized error documents (#5004)", () => {
   // Use the public config entry, which merges translations. The low-level
   // preset fixtures intentionally omit their UI translation tables.
-  function buildErrors(options: string, localized = true, stub = false) {
+  function buildErrors(options: string, localized = true, stub?: string) {
     const dir = setupFixture({ emptyPages: true, fixtureSrc: localized ? FIXTURE_I18N_SRC : FIXTURE_SRC });
     writeFileSync(join(dir, "zfb.config.ts"), `
       import { defineConfig } from "zfb/config";
@@ -444,9 +444,12 @@ describe("localized error documents (#5004)", () => {
       }));
     `);
     if (stub) {
-      mkdirSync(join(dir, "pages/[locale]"));
-      writeFileSync(join(dir, "pages/[locale]/404.tsx"),
-        'export function paths() { return [{ params: { locale: "ja" } }]; }' +
+      const file = join(dir, "pages", stub);
+      mkdirSync(dirname(file), { recursive: true });
+      const paths = stub.startsWith("[locale]/")
+        ? 'export function paths() { return [{ params: { locale: "ja" } }]; }'
+        : "";
+      writeFileSync(file, paths +
         'export default function Custom() { return <html><body>HOST-ERROR</body></html>; }');
     }
     runZfbBuild(dir);
@@ -482,8 +485,33 @@ describe("localized error documents (#5004)", () => {
     expect(countHtmlAttr(ja, "data-current-locale", "ja")).toBe(2);
   });
 
+  it.each([
+    { stub: "ja/404.tsx", base: "/", trailingSlash: true },
+    { stub: "ja/404/index.tsx", base: "/manual/", trailingSlash: false },
+  ])("preserves concrete $stub and still generates the German error page", ({ stub, base, trailingSlash }) => {
+    const dir = buildErrors(`
+      base: "${base}", trailingSlash: ${trailingSlash},
+      locales: { ...settings.locales, de: { label: "DE", dir: "src/content/docs-de" } },
+    `, true, stub);
+    expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
+    const de = readBuiltHtml(dir, "de/404/index.html");
+    expect(de).toMatch(/<html[^>]*lang=["']?de/);
+    expect(de).toContain("zd-not-found");
+    const suffix = trailingSlash ? "/" : "";
+    expect(countHtmlAttr(de, "href", `${base}ja/404${suffix}`)).toBe(2);
+    expect(countHtmlAttr(de, "href", `${base}404${suffix}`)).toBe(2);
+    expect(readBuiltHtml(dir, "404.html")).toContain("Page not found.");
+    expect(readBuiltHtml(dir, "ja/docs/getting-started/index.html")).not.toContain("HOST-ERROR");
+  });
+
+  it("accepts a concrete host page for the only additional locale", () => {
+    const dir = buildErrors("", true, "ja/404.tsx");
+    expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
+    expect(readBuiltHtml(dir, "404.html")).toContain("Page not found.");
+  });
+
   it("honors a locale route stub and falls back to English for untranslated keys", () => {
-    const dir = buildErrors('defaultLocale: "fr"', true, true);
+    const dir = buildErrors('defaultLocale: "fr"', true, "[locale]/404.tsx");
     expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
     const root = readBuiltHtml(dir, "404.html");
     expect(root).toMatch(/<html[^>]*lang=["']?fr/);

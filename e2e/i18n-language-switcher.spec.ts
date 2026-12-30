@@ -256,11 +256,11 @@ test.describe("i18n language dialog: no JavaScript", () => {
 test("the persisted header returns to normal locale URLs on recovery", async ({ page }) => {
   await page.goto("/ja/404/");
   const en = page.locator(`${SWITCHER} a[lang="en"]`);
-  await expect(en).toHaveAttribute("href", "/404/");
+  await expect(en).toHaveAttribute("href", "/404");
   expect(await spaClick(page, "/ja/")).toBe(true);
   await expect(page.locator(".zd-not-found")).toHaveCount(0);
   await expect(en).toHaveAttribute("href", "/");
   await page.goBack();
   await expect(page.locator(".zd-not-found")).toBeVisible();
-  await expect(en).toHaveAttribute("href", "/404/");
+  await expect(en).toHaveAttribute("href", "/404");
 });
