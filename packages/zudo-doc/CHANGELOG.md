@@ -8,6 +8,12 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 No unreleased changes yet.
 
+## [19.3.3] - 2026-12-30
+
+### Bug Fixes
+
+- Site tree navigation now uses native lists inside the navigation landmark. Removing the redundant `role="list"` attribute from each `<ul>` fixes `no-redundant-role` errors in HTML validation (#5009).
+
 ## [19.3.2] - 2026-12-30
 
 ### Bug Fixes
