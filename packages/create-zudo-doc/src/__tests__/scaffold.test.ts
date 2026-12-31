@@ -1306,6 +1306,8 @@ describe("scaffold — zfb.config.ts content shape (integration with generateZfb
       "claudeResources",
       "codexResources",
       "designTokenPanel",
+      "dynamicPageTransition",
+      "clientRouterFallback",
       "tagGovernance",
       "footer:",
       "versions:",
@@ -1313,6 +1315,13 @@ describe("scaffold — zfb.config.ts content shape (integration with generateZfb
     ]) {
       expect(config).not.toContain(token);
     }
+  });
+
+  it("enables dynamic transitions without pinning the router fallback", async () => {
+    await scaffold({ ...baseChoices, features: ["dynamicPageTransition"] });
+    const config = await fs.readFile(projectPath("test-doc", "zfb.config.ts"), "utf-8");
+    expect(config).toContain("dynamicPageTransition: true");
+    expect(config).not.toContain("clientRouterFallback");
   });
 
   it("scaffolds the GitHub header item when a usable GitHub URL is configured", async () => {
@@ -2700,6 +2709,8 @@ describe("scaffold — settings-drift guard: generator-known fields must cover e
       tocMaxDepth: "no CLI/prompt surface yet — package default is correct for all scaffolds",
       reserveTocSpace:
         "no CLI/prompt surface — package default true reserves the desktop TOC column on headingless docs; hand-edit zfb.config.ts post-scaffold to opt out",
+      clientRouterFallback:
+        "the CLI only toggles dynamicPageTransition; keep the router default unless the host sets a fallback in zfb.config.ts after scaffolding",
       searchMaxBodyLength: "no CLI/prompt surface yet — package default is correct for all scaffolds",
       frontmatterPreview: "no CLI/prompt surface yet — hand-edit post-scaffold",
       assetViewerIndexing: "no CLI/prompt surface yet — hand-edit post-scaffold; each output is independently opt-in",

@@ -374,6 +374,84 @@ describe("zudoDocPreset collections", () => {
   });
 });
 
+describe("zudoDocPreset clientRouterFallback", () => {
+  function routeSettings(settings: PresetSettings) {
+    const { plugins } = zudoDocPreset({
+      settings,
+      buildDocsSchema: buildFixtureSchema,
+      directiveVocabulary: fixtureDirectives,
+    });
+    return plugins.find((p) => p.name === "@takazudo/zudo-doc/plugins/routes")
+      ?.options?.["settings"];
+  }
+
+  it("leaves the runtime fallback unset when omitted", () => {
+    expect(routeSettings(fixtureSettings)).not.toHaveProperty("clientRouterFallback");
+  });
+
+  it.each(["animate", "swap", "none"] as const)(
+    "preserves %s without changing the host's transition setting",
+    (clientRouterFallback) => {
+      for (const dynamicPageTransition of [false, true]) {
+        const host = { ...fixtureSettings, dynamicPageTransition };
+        const settings = routeSettings({ ...host, clientRouterFallback });
+        expect(JSON.parse(JSON.stringify(settings))).toMatchObject({
+          dynamicPageTransition,
+          clientRouterFallback,
+        });
+      }
+    },
+  );
+
+  it.each(["custom", "SWAP", " swap ", null, false, true, 0])(
+    "rejects untyped %j even when routing is disabled",
+    (clientRouterFallback) => {
+      const host = { ...fixtureSettings, dynamicPageTransition: false };
+      // @ts-expect-error Exercise invalid input from an untyped direct caller.
+      expect(() => routeSettings({ ...host, clientRouterFallback })).toThrow(/clientRouterFallback/);
+    },
+  );
+
+  it("rejects a raw object without invoking its toJSON method", () => {
+    const toJSON = vi.fn(() => "swap");
+    // @ts-expect-error A serializable object is not a fallback mode.
+    const settings: PresetSettings = { ...fixtureSettings, clientRouterFallback: { toJSON } };
+    expect(() => routeSettings(settings)).toThrow(/clientRouterFallback/);
+    expect(toJSON).not.toHaveBeenCalled();
+  });
+
+  it.each(["object", "invalid string"])(
+    "forwards the validated getter value without a second read returning an %s",
+    (trap) => {
+      const toJSON = vi.fn(() => "none");
+      const get = vi.fn<() => unknown>(() => trap === "object" ? { toJSON } : "custom")
+        .mockReturnValueOnce("swap");
+      const settings = Object.defineProperty({ ...fixtureSettings }, "clientRouterFallback", {
+        enumerable: true,
+        get,
+      });
+
+      const serialized = JSON.stringify(routeSettings(settings));
+      expect(get).toHaveBeenCalledOnce();
+      expect(toJSON).not.toHaveBeenCalled();
+      expect(JSON.parse(serialized).clientRouterFallback).toBe("swap");
+    },
+  );
+
+  it("rejects an invalid first getter value without reading a valid replacement", () => {
+    const toJSON = vi.fn(() => "none");
+    const get = vi.fn<() => unknown>(() => "swap").mockReturnValueOnce({ toJSON });
+    const settings = Object.defineProperty({ ...fixtureSettings }, "clientRouterFallback", {
+      enumerable: true,
+      get,
+    });
+
+    expect(() => routeSettings(settings)).toThrow(/clientRouterFallback/);
+    expect(get).toHaveBeenCalledOnce();
+    expect(toJSON).not.toHaveBeenCalled();
+  });
+});
+
 describe("zudoDocPreset headerBrand validation, called directly (bypassing zudoDoc())", () => {
   const callPreset = (headerBrand: unknown) =>
     zudoDocPreset({

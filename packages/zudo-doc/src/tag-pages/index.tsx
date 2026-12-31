@@ -51,6 +51,7 @@ export type { TagInfo };
 export interface TagPagesSettings {
   noindex?: boolean;
   dynamicPageTransition?: boolean;
+  clientRouterFallback?: Settings["clientRouterFallback"];
   docTags?: boolean;
   base: string;
 }
@@ -218,6 +219,7 @@ export function createTagPages<S extends Settings = Settings>(
         breadcrumbOverride={<Breadcrumb items={breadcrumbItems} labels={breadcrumbLabels(t, locale)} />}
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
+        clientRouterFallback={settings.clientRouterFallback}
         {...(settings.dynamicPageTransition !== undefined
           ? { enableClientRouter: settings.dynamicPageTransition }
           : {})}
@@ -272,6 +274,7 @@ export function createTagPages<S extends Settings = Settings>(
         breadcrumbOverride={<Breadcrumb items={breadcrumbItems} labels={breadcrumbLabels(t, locale)} />}
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
+        clientRouterFallback={settings.clientRouterFallback}
         {...(settings.dynamicPageTransition !== undefined
           ? { enableClientRouter: settings.dynamicPageTransition }
           : {})}

@@ -36,6 +36,7 @@ export interface VersionsPageVersionEntry {
 export interface VersionsPageSettings {
   noindex?: boolean;
   dynamicPageTransition?: boolean;
+  clientRouterFallback?: Settings["clientRouterFallback"];
   versions: VersionsPageVersionEntry[] | false;
   base: string;
   /**
@@ -167,6 +168,7 @@ export function createVersionsPageView<S extends Settings = Settings>(
         headerOverride={<HeaderWithDefaults lang={locale} currentPath={withBase(`${prefix}/docs/versions`)} />}
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
+        clientRouterFallback={settings.clientRouterFallback}
         {...(settings.dynamicPageTransition !== undefined
           ? { enableClientRouter: settings.dynamicPageTransition }
           : {})}

@@ -637,6 +637,11 @@ export interface Settings {
   reserveTocSpace?: boolean;
   imageEnlarge: boolean;
   dynamicPageTransition: boolean;
+  /**
+   * Omit to keep the router default ("animate"). Keep this declaration
+   * engine-free for browser payloads. A type test checks ClientRouterProps.
+   */
+  clientRouterFallback?: "animate" | "swap" | "none";
   frontmatterPreview: FrontmatterPreviewConfig | false;
   docHistory: boolean;
   /** Whether the doc history dropdown UI and related artifacts are enabled. */
