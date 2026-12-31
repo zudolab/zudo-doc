@@ -518,7 +518,9 @@ describe("localized error documents (#5004)", () => {
     expect(de).toContain("zd-not-found");
     const suffix = trailingSlash ? "/" : "";
     expect(countHtmlAttr(de, "href", `${base}ja/404${suffix}`)).toBe(2);
-    expect(countHtmlAttr(de, "href", `${base}404${suffix}`)).toBe(2);
+    // The default document is a file (404.html), even on directory-style sites.
+    expect(countHtmlAttr(de, "href", `${base}404`)).toBe(2);
+    expect(countHtmlAttr(de, "href", `${base}404/`)).toBe(0);
     expect(readBuiltHtml(dir, "404.html")).toContain("Page not found.");
     expect(readBuiltHtml(dir, "ja/docs/getting-started/index.html")).not.toContain("HOST-ERROR");
   });

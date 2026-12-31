@@ -279,6 +279,20 @@ describe("switchLocaleHref (client re-wire) matches SSR buildLocaleLinks", () =>
     });
   }
 
+  it.each([
+    ["/ja/404/", "/404", "/de/404/"],
+    ["/ja/404", "/404", "/de/404/"],
+    ["/v/1.0/ja/404/", "/v/1.0/404/", "/v/1.0/de/404/"],
+    ["/ja/docs/404/", "/docs/404/", "/de/docs/404/"],
+  ])("distinguishes the default error file from directory routes at %s", (path, en, de) => {
+    const config = { base: "/app", defaultLocale: "en", trailingSlash: true };
+    const helpers = makeUrlHelpers({ ...config, siteUrl: "", defaultLocaleOnlyPrefixes: [] }, i18n);
+    for (const [lang, expected] of [["en", en], ["de", de]] as const) {
+      expect(helpers.getPathForLocale("/app" + path, "ja", lang)).toBe("/app" + expected);
+      expect(switchLocaleHref("/app" + path, config, "ja", lang)).toBe("/app" + expected);
+    }
+  });
+
   it("default-locale-only pages render one (active) link — nothing to re-wire", () => {
     const helpers = makeUrlHelpers(
       { base: "/", trailingSlash: true, siteUrl: "", defaultLocaleOnlyPrefixes: ["/docs/versions/"] },

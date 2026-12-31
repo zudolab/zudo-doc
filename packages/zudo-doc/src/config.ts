@@ -68,7 +68,6 @@ import { assertCategoryIcons } from "./config-assertions/category-icons.js";
  * import-graph side (passed as `zudoDocPreset()` arguments, not serialized).
  */
 
-import type { ClientRouterProps } from "@takazudo/zfb-runtime";
 import type { ZfbConfig, BundleConfig, WindConfig } from "@takazudo/zfb/config";
 import type { ZodType } from "zod";
 
@@ -599,7 +598,7 @@ export interface ZudoDocConfig {
    * alone does not enable dynamic page transitions.
    * @default undefined (the router defaults to "animate")
    */
-  clientRouterFallback?: ClientRouterProps["fallback"];
+  clientRouterFallback?: Settings["clientRouterFallback"];
   /**
    * Frontmatter-preview config (ignore-key overrides), or `false` to disable
    * the preview panel.

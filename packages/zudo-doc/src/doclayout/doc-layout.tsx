@@ -62,7 +62,8 @@ import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 // import is side-effect-free: it only renders the router's head metadata/CSS.
 // Browser activation remains the host ClientRouterBootstrap island's explicit
 // `@takazudo/zfb-runtime/client-router` side-effect import.
-import { ClientRouter, type ClientRouterProps } from "@takazudo/zfb-runtime";
+import { ClientRouter } from "@takazudo/zfb-runtime";
+import type { Settings } from "../settings.js";
 import { assertClientRouterFallback } from "../settings-defaults.js";
 import { buildChromeTransitionBootstrap } from "../transitions/chrome-transition-bootstrap.js";
 
@@ -254,7 +255,7 @@ export interface DocLayoutProps extends DocLayoutHtmlAttrs {
    */
   enableClientRouter?: boolean;
   /** Fallback without native view transitions. Does not enable the router. */
-  clientRouterFallback?: ClientRouterProps["fallback"];
+  clientRouterFallback?: Settings["clientRouterFallback"];
 }
 
 /**

@@ -195,6 +195,23 @@ describe("frozen switcher scripts", () => {
     expect(targets()).toEqual(["/manual/ja/404/", "/manual/ja/404/"]);
   });
 
+  it("keeps both reverse links slashless only for the default error file", () => {
+    const win = open("/manual/ja/404/");
+    const { document } = win;
+    const controls = languageHtml("/manual", true, "ja");
+    document.body.innerHTML = controls + controls + '<main><div class="zd-not-found"></div></main>';
+    const targets = () => Array.from(document.querySelectorAll('a[lang="en"]'), a => a.getAttribute("href"));
+    win.eval(LANGUAGE_SWITCHER_INIT_SCRIPT);
+    expect(targets()).toEqual(["/manual/404", "/manual/404"]);
+    document.querySelector("main")!.innerHTML = "";
+    document.documentElement.dataset.zdCurrentPath = "/manual/ja/docs/404/";
+    document.dispatchEvent(new win.Event(AFTER_NAVIGATE_EVENT));
+    expect(targets()).toEqual(["/manual/docs/404/", "/manual/docs/404/"]);
+    document.querySelector("main")!.innerHTML = '<div class="zd-not-found"></div>';
+    document.dispatchEvent(new win.Event(AFTER_NAVIGATE_EVENT));
+    expect(targets()).toEqual(["/manual/404", "/manual/404"]);
+  });
+
   it("rewires hrefs and active state after the canonical navigation event", () => {
     const language = open("/ja/docs/first");
     language.document.body.innerHTML = languageHtml("", false, "ja");
