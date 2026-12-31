@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+### Features
+
+- Use `clientRouterFallback` to choose how the router navigates in browsers without the View Transitions API. Omitting it preserves the existing `"animate"` behavior. [#5012](https://github.com/zudolab/zudo-doc/issues/5012)
+
 ### Bug Fixes
 
 - Package-owned 404 pages now use the configured language for the title, message and home link. On multilingual sites, switching languages opens the corresponding error page even when the original URL is missing. [#5004](https://github.com/zudolab/zudo-doc/issues/5004)

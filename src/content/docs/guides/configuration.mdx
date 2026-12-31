@@ -1055,6 +1055,12 @@ Enable the dynamic (view-transition) page-loading overlay.
 
 Default: `false`
 
+### clientRouterFallback
+
+Choose how to navigate in browsers without the View Transitions API. Use `"animate"` for an animated swap, `"swap"` for an immediate swap, or `"none"` for a full page load.
+
+Omit this option to use the router default of `"animate"`. Setting it alone leaves the router disabled. See [Dynamic Page Transition](./dynamic-page-transitions.mdx) for an example.
+
 ### frontmatterPreview
 
 Frontmatter-preview config (ignore-key overrides), or `false` to disable the preview panel.

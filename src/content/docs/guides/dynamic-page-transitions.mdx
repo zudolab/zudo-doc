@@ -8,9 +8,9 @@ tags:
 
 ## Overview
 
-By default, zudo-doc navigates between pages without a full browser reload. It fetches the destination document, swaps the page body in place, and animates the changing article and table of contents. The header stays still, and the desktop sidebar stays still when you move between pages in the same navigation category and context. Destination labels, links, and metadata still update.
+With dynamic page transitions enabled, zudo-doc navigates between pages without a full browser reload. It fetches the destination document, swaps the page body in place, and animates the changing article and table of contents. The header stays still, and the desktop sidebar stays still when you move between pages in the same navigation category and context. Destination labels, links, and metadata still update.
 
-This behaviour is called **Dynamic page transition**, and it is **on by default**.
+This site and the default `create-zudo-doc` scaffold enable the feature. If you omit `dynamicPageTransition` from `zudoDoc()`, it stays off.
 
 <Note>
 
@@ -24,7 +24,7 @@ A dynamic navigation combines three pieces:
 
 1. **Same-document body swap.** When you click an internal link, the router fetches the target page in the background, then replaces the current page's body content with the new page's content — without tearing down and rebuilding the entire document. Compatible navigation state is preserved, while markup and interactive components are refreshed when the destination requires it. A region can remain visually still even when its DOM is replaced.
 2. **History handling.** The router updates the browser history with `pushState` so the URL changes and the Back/Forward buttons work exactly as they would with a normal navigation. Pressing Back fires a `popstate` event, which the router handles by swapping back to the previous page — again without a full reload.
-3. **View Transitions API cross-fade.** The swap is wrapped in the browser's [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API), which captures a snapshot of the old and new states and animates between them. The article and table of contents animate while stationary navigation regions use separate snapshots. Browsers without this API still perform the same-document swap, without the snapshot animation.
+3. **View Transitions API cross-fade.** The swap is wrapped in the browser's [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API), which captures a snapshot of the old and new states and animates between them. The article and table of contents animate while stationary navigation regions use separate snapshots. Browsers without this API use the configured `clientRouterFallback`.
 
 <Info>
 
@@ -65,7 +65,7 @@ The navigation itself still works the same way (same-document swap, history hand
 
 ## Toggling the Feature
 
-Dynamic page transition is controlled by the `dynamicPageTransition` setting, and it is **enabled by default**.
+Set `dynamicPageTransition` to enable the client router.
 
 ### In zfb.config.ts
 
@@ -74,11 +74,16 @@ export default defineConfig(
   zudoDoc({
     // ...
     dynamicPageTransition: true,
+    clientRouterFallback: "swap",
   }),
 );
 ```
 
 Set it to `false` to disable dynamic transitions entirely.
+
+In this example, `"swap"` replaces the content immediately when the browser lacks the View Transitions API. Omit `clientRouterFallback` to let the router simulate the animation with `"animate"`. Choose `"none"` to let the browser load a new document instead. Browsers with native support use native transitions in all three cases.
+
+Package layouts use the same setting on localized error pages. If you render `DocLayout` or `DocLayoutWithDefaults` directly, pass `clientRouterFallback` to that layout. Setting `enableClientRouter={false}` keeps the router off.
 
 ### In the preset generator
 

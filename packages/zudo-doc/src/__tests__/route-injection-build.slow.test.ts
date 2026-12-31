@@ -456,6 +456,25 @@ describe("localized error documents (#5004)", () => {
     return dir;
   }
 
+  it.each(["swap", "none"])("forwards %s to one router on both error documents (#5012)", (fallback) => {
+    const dir = buildErrors(`dynamicPageTransition: true, clientRouterFallback: "${fallback}"`);
+    for (const file of ["404.html", "ja/404/index.html"]) {
+      const html = readBuiltHtml(dir, file);
+      const metas = html.match(/<meta\b[^>]*>/g) ?? [];
+      const expectSingleMeta = (name: string, content: string) => {
+        const matches = metas.filter((tag) => htmlAttrPattern("name", name).test(tag));
+        expect(matches, file).toHaveLength(1);
+        expectHtmlAttr(matches[0]!, "content", content);
+      };
+      expectSingleMeta("zfb-view-transitions-enabled", "true");
+      expectSingleMeta("zfb-view-transitions-fallback", fallback);
+      expectSingleMeta("zfb-preserve-html-attrs",
+        "data-sidebar-hidden data-theme data-theme-pack style data-toc-hidden data-asset-details-hidden");
+      expect(html.match(/document\.__zdChromeTransitionPolicy=true/g)).toHaveLength(1);
+      expectHtmlAttr(html, "content", "noindex, nofollow");
+    }
+  });
+
   it("localizes a Japanese-only root fallback even when site indexing is enabled", () => {
     const dir = buildErrors('defaultLocale: "ja"', false);
     const html = readBuiltHtml(dir, "404.html");

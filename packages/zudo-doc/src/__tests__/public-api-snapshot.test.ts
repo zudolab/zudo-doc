@@ -342,6 +342,7 @@ describe("Settings public field set snapshot", () => {
         "reserveTocSpace",
         "imageEnlarge",
         "dynamicPageTransition",
+        "clientRouterFallback",
         "frontmatterPreview",
         "docHistory",
         "docHistoryUi",

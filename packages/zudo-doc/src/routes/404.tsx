@@ -45,6 +45,7 @@ export async function renderNotFound(locale: string, content: PageContext["conte
       footerOverride={<FooterWithDefaults lang={locale} />}
       bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
       enableClientRouter={settings.dynamicPageTransition}
+      clientRouterFallback={settings.clientRouterFallback}
     >
       <div class="zd-not-found flex flex-col items-center justify-center px-hsp-2xl py-vsp-xl">
         <h1 class="text-display font-bold mb-vsp-md">404</h1>

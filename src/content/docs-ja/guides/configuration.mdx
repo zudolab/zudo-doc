@@ -1051,6 +1051,12 @@ reserve_toc_space: true
 
 デフォルト: `false`
 
+### clientRouterFallback
+
+View Transitions API に対応していないブラウザでのページ遷移方法を指定します。`"animate"` はアニメーション付きで内容を差し替え、`"swap"` はすぐに差し替えます。`"none"` はブラウザの通常のページ読み込みを使います。
+
+省略するとルーターの既定値 `"animate"` が使われます。この設定だけではルーターは有効になりません。[ダイナミックページトランジション](./dynamic-page-transitions.mdx)の設定例を参照してください。
+
 ### frontmatterPreview
 
 フロントマタープレビュー設定（無視キーの上書き）、またはプレビューパネルを無効化するなら `false`。
