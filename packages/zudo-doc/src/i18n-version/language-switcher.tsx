@@ -66,6 +66,9 @@ export function LanguageSwitcher({
   const menuId = `language-menu${idSuffix ? `-${idSuffix}` : ""}`;
   const toggleId = `language-toggle${idSuffix ? `-${idSuffix}` : ""}`;
   const activeLink = links.find((link) => link.active) ?? links[0];
+  // ZFB's base rewrite would append "/" to the already-prefixed 404.html link.
+  // Localized error pages are directory indexes and keep normal rewriting.
+  const defaultErrorHref = config?.base && config.trailingSlash ? `${config.base}/404` : undefined;
 
   // Config attributes drive the SPA re-wire script; omitted when no config
   // is supplied so static callers render exactly as before.
@@ -136,6 +139,7 @@ export function LanguageSwitcher({
               ) : (
                 <a
                   href={link.href}
+                  data-no-base={link.code === config?.defaultLocale && link.href === defaultErrorHref ? "" : undefined}
                   lang={link.code}
                   hreflang={link.code}
                   class="flex items-center rounded px-hsp-md text-fg hover:bg-accent/10 hover:text-accent hover:underline focus-visible:text-accent focus-visible:underline focus-visible:outline-2 focus-visible:outline-accent"

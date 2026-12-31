@@ -98,6 +98,25 @@ describe("LanguageSwitcher", () => {
     expect(html).toContain(">JA</a>");
   });
 
+  it("opts only the resolved default error file out of base rewriting", () => {
+    const config = { base: "/manual", defaultLocale: "ja", trailingSlash: true };
+    const render = (href: string, options = config) => serialize(
+      <LanguageSwitcher
+        links={[enJa[0]!, { ...enJa[1]!, href }]}
+        accessibleLabel="Language"
+        config={options}
+      />,
+    );
+    expect(render("/manual/404")).toContain("data-no-base");
+    expect(render("/manual/404", { ...config, trailingSlash: false })).not.toContain("data-no-base");
+    expect(render("/404", { ...config, base: "" })).not.toContain("data-no-base");
+    expect(render("/manual/404", { ...config, defaultLocale: "en" })).not.toContain("data-no-base");
+    expect(render("/manual/ja/404/")).not.toContain("data-no-base");
+    expect(render("/manual/docs/404")).not.toContain("data-no-base");
+    expect(render("/manual/v/1/404")).not.toContain("data-no-base");
+    expect(render("/404")).not.toContain("data-no-base");
+  });
+
   it("renders every configured locale in order inside the dialog", () => {
     const enJaDe: LocaleLink[] = [
       ...enJa,

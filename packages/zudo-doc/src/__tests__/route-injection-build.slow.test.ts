@@ -487,8 +487,8 @@ describe("localized error documents (#5004)", () => {
     expect(existsSync(join(dir, "dist/ja/404/index.html"))).toBe(false);
   });
 
-  it("renders reciprocal desktop and drawer links with a base and partial overrides", () => {
-    const dir = buildErrors('base: "/manual/", trailingSlash: false, translations: { ja: { "notFound.message": "独自の案内" } }');
+  it.each([false, true])("renders reciprocal desktop and drawer links with a base, partial overrides and trailingSlash=%s", (trailingSlash) => {
+    const dir = buildErrors(`base: "/manual/", trailingSlash: ${trailingSlash}, translations: { ja: { "notFound.message": "独自の案内" } }`);
     const root = readBuiltHtml(dir, "404.html");
     const ja = readBuiltHtml(dir, "ja/404/index.html");
     expect(root).toContain("<title>Page Not Found");
@@ -499,8 +499,10 @@ describe("localized error documents (#5004)", () => {
     expect(ja).toContain("ホームに戻る");
     expectHtmlAttr(ja, "content", "noindex, nofollow");
     expectHtmlAttr(ja.slice(ja.indexOf("zd-not-found")), "href", "/manual/ja/");
-    expect(countHtmlAttr(root, "href", "/manual/ja/404")).toBe(2);
+    expect(countHtmlAttr(root, "href", trailingSlash ? "/manual/ja/404/" : "/manual/ja/404")).toBe(2);
+    if (!trailingSlash) expect(countHtmlAttr(root, "href", "/manual/ja/404/")).toBe(0);
     expect(countHtmlAttr(ja, "href", "/manual/404")).toBe(2);
+    expect(countHtmlAttr(ja, "href", "/manual/404/")).toBe(0);
     expect(countHtmlAttr(ja, "data-current-locale", "ja")).toBe(2);
   });
 
