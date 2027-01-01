@@ -329,6 +329,16 @@ else
   fail "Bash 3.2 compatibility lint"
 fi
 
+# ── Step 17b: Agent instruction/skill layout (#5018) ─
+# Pure Node: AGENTS.md canonical + CLAUDE.md "@AGENTS.md", generated
+# Claude/Grok skill entries current, docSources privacy, resolver contract.
+step "Agent workflow layout (check:agent-workflows)"
+if (cd "$ROOT_DIR" && pnpm check:agent-workflows); then
+  pass "Agent workflow layout passed"
+else
+  fail "Agent workflow layout"
+fi
+
 # ── Step 18: Guard-manifest meta-checks ──────────────
 # Both checks are pure Node and dependency-free. The first verifies that every
 # PR workflow job is classified as required or reasoned-allowlisted; the second

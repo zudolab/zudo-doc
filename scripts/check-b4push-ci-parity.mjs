@@ -131,6 +131,13 @@ export const REQUIRED_CI_GUARDS = [
     comment: "No-host-alias-in-package guard (scripts/check-no-host-alias-in-package.mjs, #2344)",
   },
   {
+    // Agent instruction/skill layout: node scripts/agent-workflows/check.mjs
+    // (CI, inside the B4push/CI Parity Check job) / pnpm check:agent-workflows (b4push).
+    ciNeedle: "scripts/agent-workflows/check.mjs",
+    b4pushScript: "check:agent-workflows",
+    comment: "Agent instruction/skill layout and docSources privacy (#5018)",
+  },
+  {
     // This parity check itself — must also appear in CI
     ciNeedle: "check-b4push-ci-parity.mjs",
     b4pushScript: "check:b4push-ci-parity",

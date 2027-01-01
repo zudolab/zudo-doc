@@ -847,7 +847,7 @@ export function collectContentFiles(
         // `<locale>/<slug>.json` composition both reject ""). The canonical
         // ROUTE slug for the same page is "" (→ /docs/) — see
         // src/utils/slug.ts `toRouteSlug` / `toHistorySlug` in the host repo;
-        // this package cannot import across the boundary (see its CLAUDE.md),
+        // this package cannot import across the boundary (see its AGENTS.md),
         // so the one-line rule is duplicated here with this pointer.
         const rel = relative(baseDir, fullPath)
           .replace(/\.mdx?$/, "")

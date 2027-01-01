@@ -1,6 +1,6 @@
 # Pull request quality checks and preview deployment.
 #
-# Triggered on PRs targeting `main` or any `base/**` branch (epic-PRs in
+# Triggered on PRs targeting `main`, the integration-only `develop`, or any `base/**` branch (epic-PRs in
 # the zfb migration parity super-epic stack into base/zfb-migration-parity
 # so each child epic-PR also needs CI gating).
 #
@@ -14,6 +14,7 @@
 #   Publish Contract Gates   — pnpm install + zudo-doc contract + npm pack dry-run
 #   Required Checks Manifest Guard — pure-Node, no install; file-only job-name coverage
 #   B4push/CI Parity Check   — pure-Node, no install; scripts/check-b4push-ci-parity.mjs
+#                              + scripts/agent-workflows/check.mjs and its contract test
 #   E2E Spec Naming Guard    — pure-Node, no install; scripts/check-e2e-spec-naming.mjs
 #   Flaky Tracking-Issue Guard — pure-Node, no install; scripts/check-flaky-tracking-issue.mjs
 #   Wait-Debt Guard           — pure-Node, no install; scripts/check-wait-debt.mjs
@@ -64,6 +65,9 @@ on:
   pull_request:
     branches:
       - main
+      # Integration-only branch: checks run, nothing publishes or deploys
+      # from it (AGENTS.md, "Branches").
+      - develop
       - 'base/**'
 
 concurrency:
@@ -283,6 +287,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Check b4push/CI parity
         run: node scripts/check-b4push-ci-parity.mjs
+      # Same pure-Node lane (no new required context): AGENTS.md/CLAUDE.md layout,
+      # generated skill entries, docSources privacy and the resolver contract (#5018).
+      - name: Check agent workflow layout
+        run: node scripts/agent-workflows/check.mjs && node --test scripts/agent-workflows/contract.test.mjs
 
   # ---------------------------------------------------------------------------
   # Job 0.67: E2E spec naming guard (#2095)

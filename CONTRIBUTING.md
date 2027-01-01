@@ -14,7 +14,7 @@ Versions are pinned in `package.json` (`@takazudo/zfb`, `@takazudo/zfb-runtime`,
 
 A plain `pnpm install` also runs both workspace packages' `prepare` builds, so
 `dist/` is populated for you. See the "Workspace build prerequisite" section in
-the repo-root `CLAUDE.md` for what happens on an `--ignore-scripts` install.
+the repo-root `AGENTS.md` for what happens on an `--ignore-scripts` install.
 
 ### Editing zfb / zdtp from source (escape hatch)
 
@@ -37,5 +37,5 @@ the full testing strategy and which tiers run where.
 
 ## Conventions
 
-Project conventions, commands, and architecture notes live in `CLAUDE.md` at the
-repo root and in the directory-scoped `CLAUDE.md` files it indexes.
+Project conventions, commands, and architecture notes live in `AGENTS.md` at the
+repo root and in the directory-scoped `AGENTS.md` files it indexes (each sibling `CLAUDE.md` only imports it).

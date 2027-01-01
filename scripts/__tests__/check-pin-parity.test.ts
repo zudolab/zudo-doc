@@ -529,7 +529,7 @@ describe("major-bump release state (#4279)", () => {
     const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
     const releaseMd = readFileSync(resolve(REPO_ROOT, "RELEASE.md"), "utf-8");
     const skillMd = readFileSync(
-      resolve(REPO_ROOT, ".claude/skills/l-make-release/SKILL.md"),
+      resolve(REPO_ROOT, ".agents/skills/l-release/SKILL.md"),
       "utf-8",
     );
     const parityMjs = readFileSync(

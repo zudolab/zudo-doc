@@ -991,12 +991,17 @@ describe("workflow and instruction contracts", () => {
     expect(read(".github/actions/setup-node-pnpm/action.yml")).not.toMatch(/registry-url|NODE_AUTH_TOKEN/);
   });
 
-  it("Claude and Codex entries share RELEASE.md and the same helpers", () => {
+  it("Claude, Codex and Grok entries share RELEASE.md and the same helpers", () => {
     const claude = read(".claude/skills/l-make-release/SKILL.md");
     const codex = read(".codex/skills/l-make-release/SKILL.md");
     expect(codex).toBe(claude);
-    expect(claude).toContain("RELEASE.md");
-    expect(claude).toContain("scripts/release/release.mjs");
+    for (const entry of [claude, read(".claude/skills/l-release/SKILL.md"), read(".grok/skills/l-release/SKILL.md")]) {
+      expect(entry).toContain(".agents/skills/l-release/SKILL.md");
+    }
+    const canonical = read(".agents/skills/l-release/SKILL.md");
+    expect(canonical).toContain("RELEASE.md");
+    expect(canonical).toContain("scripts/release/release.mjs");
+    expect(canonical).not.toMatch(/\$HOME|~\/\.claude|secrets\.NPM_TOKEN|NODE_AUTH_TOKEN/);
     expect(claude).not.toMatch(/\$HOME|~\/\.claude|secrets\.NPM_TOKEN|NODE_AUTH_TOKEN/);
     const runbook = read("RELEASE.md");
     for (const sub of ["preflight", "a2-evidence", "integration", "tag", "releases", "publish", "status"]) {
