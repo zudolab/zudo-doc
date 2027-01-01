@@ -136,6 +136,7 @@ export const settings = {
     "quiet-slate",
   ] as string[],
   dynamicPageTransition: true as boolean,
+  clientRouterFallback: "swap",
   docHistory: false,
   docHistoryExclude: [],
   assetViewer: false,
@@ -157,6 +158,7 @@ export const settings = {
     },
   ] satisfies HeaderNavItem[] as HeaderNavItem[],
   headerRightItems: [
+    { type: "component", component: "language-switcher" },
     { type: "trigger", trigger: "design-token-panel" },
     { type: "component", component: "theme-toggle" },
   ] satisfies HeaderRightItem[] as HeaderRightItem[],
