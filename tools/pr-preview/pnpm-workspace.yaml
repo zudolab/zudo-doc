@@ -1,6 +1,10 @@
 packages:
   - "."
 trustPolicy: no-downgrade
+trustPolicyExclude:
+  - "@takazudo/*"
+minimumReleaseAgeExclude:
+  - "@takazudo/*"
 allowBuilds:
   esbuild: true
   workerd: true
