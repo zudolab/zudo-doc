@@ -26,6 +26,9 @@ import type { PresetTranslations } from "../preset.js";
 
 export const defaultTranslations: PresetTranslations = {
   en: {
+    "notFound.title": "Page Not Found",
+    "notFound.message": "Page not found.",
+    "notFound.backHome": "Back to Home",
     "home.sitemapHeading": "Explore the documentation",
     "home.secondaryNav": "More categories",
     "home.selectedDocsHeading": "Start here",
@@ -230,6 +233,9 @@ export const defaultTranslations: PresetTranslations = {
     "version.page.docs": "Docs",
   },
   ja: {
+    "notFound.title": "ページが見つかりません",
+    "notFound.message": "ページが見つかりませんでした。",
+    "notFound.backHome": "ホームに戻る",
     "home.sitemapHeading": "ドキュメントを探す",
     "home.secondaryNav": "その他のカテゴリ",
     "home.selectedDocsHeading": "まずはここから",

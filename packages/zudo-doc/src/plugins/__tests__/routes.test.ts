@@ -882,6 +882,30 @@ describe("routes plugin — package route families stay within the catalog", () 
     ]);
   });
 
+  it.each(["ja/404.tsx", "ja/404/index.tsx"])("reserves only the locale owned by pages/%s", async (file) => {
+    const root = makeProjectRoot();
+    const host = join(root, "pages", file);
+    mkdirSync(dirname(host), { recursive: true });
+    writeFileSync(host, "export default function Page() { return null; }");
+    const { ctx, virtualModules } = makeCtx(root, {
+      defaultLocale: "en",
+      locales: { ja: { dir: "docs-ja" }, de: { dir: "docs-de" } },
+    });
+    await routesPlugin.setup!(ctx as never);
+    const source = await virtualModules.get("virtual:zudo-doc-route-context")!();
+    const payload = JSON.parse(source.slice("export const routeContext = ".length).trim().replace(/;$/, ""));
+    expect(payload.hostErrorLocales).toEqual(["ja"]);
+    expect(Object.keys(payload.settings.locales)).toEqual(["ja", "de"]);
+  });
+
+  it("omits both error routes when package routes are disabled", async () => {
+    const { ctx, injectedRoutes } = makeCtx(makeProjectRoot(), {
+      locales: { ja: { label: "日本語", dir: "src/content/docs-ja" } },
+    }, { packageOwnedRoutes: false });
+    await routesPlugin.setup!(ctx as never);
+    expect(injectedRoutes.filter(({ pattern }) => pattern.endsWith("/404"))).toEqual([]);
+  });
+
   it("adds only configured locale/version families without fabricating sibling routes", async () => {
     const projectRoot = makeProjectRoot();
     const { ctx, injectedRoutes } = makeCtx(
@@ -914,6 +938,7 @@ describe("routes plugin — package route families stay within the catalog", () 
       "/v/[version]/docs/[[...slug]]",
       "/v/[version]/[locale]/docs/[[...slug]]",
       "/[locale]",
+      "/[locale]/404",
       "/[locale]/docs/[[...slug]]",
       "/[locale]/docs/tags",
       "/[locale]/docs/tags/[tag]",
@@ -924,7 +949,7 @@ describe("routes plugin — package route families stay within the catalog", () 
 
     for (const absent of [
       "/",
-      "/[locale]/404",
+      "/v/[version]/[locale]/404",
       "/v/[version]",
       "/v/[version]/docs/tags",
       "/v/[version]/docs/versions",
@@ -979,14 +1004,14 @@ describe("compiled route entrypoints (#4838)", () => {
   };
   const SSR_PATTERNS = ["/mcp", "/mcp/server-card", "/.well-known/ai-catalog.json", "/api/ai-chat"];
 
-  it("injects all 20 catalog entries as existing compiled dist/routes/*.js modules and stages nothing", async () => {
+  it("injects all 21 catalog entries as existing compiled dist/routes/*.js modules and stages nothing", async () => {
     const projectRoot = makeProjectRoot();
     mkdirSync(join(projectRoot, "public", "assets"), { recursive: true });
     const { ctx, injectedRoutes } = makeCtx(projectRoot, FULL_SETTINGS, { assetViewer: true });
     await routesPlugin.setup!(ctx as never);
 
-    expect(injectedRoutes).toHaveLength(20);
-    expect(new Set(injectedRoutes.map((route) => route.pattern)).size).toBe(20);
+    expect(injectedRoutes).toHaveLength(21);
+    expect(new Set(injectedRoutes.map((route) => route.pattern)).size).toBe(21);
     const distRoutes = resolve(dirname(fileURLToPath(import.meta.url)), "../../../dist/routes");
     for (const route of injectedRoutes) {
       expect(route.entrypoint, route.pattern).toMatch(/[\\/]dist[\\/]routes[\\/][^\\/]+\.js$/);

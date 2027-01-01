@@ -46,7 +46,9 @@ import type {
   FaviconConfig,
   HeaderBrandConfig,
   HomeConfig,
+  Settings,
 } from "./settings.js";
+import { assertClientRouterFallback } from "./settings-defaults.js";
 import { assertNoCommaInVersionSlugs } from "./version-availability/index.js";
 import {
   assertNoEmptyStringFaviconOrLogo,
@@ -110,6 +112,8 @@ export interface PresetHeaderNavItem {
  */
 export interface PresetSettings {
   categoryIcons?: import("./category-icons/index.js").CategoryIcons;
+  /** Validate direct preset calls before forwarding the optional router fallback. */
+  clientRouterFallback?: Settings["clientRouterFallback"];
   docsDir: string;
   /** Default locale code (the unprefixed docs directory). */
   defaultLocale?: string;
@@ -412,21 +416,21 @@ export function zudoDocPreset({
   colorSchemes,
 }: ZudoDocPresetArgs): ZudoDocPresetResult {
   assertCategoryIcons(inputSettings);
+  // Validate the snapshot we forward so a getter cannot replace the checked value.
+  const settings: PresetSettings = { ...inputSettings };
+  assertClientRouterFallback(settings.clientRouterFallback);
   // Reject a malformed vocabulary (invalid/duplicate IDs, blank labels, bad
   // locale overrides) at config resolution, before any route is generated.
   assertValidTagVocabulary(tagVocabulary ?? []);
   // Direct preset callers get the same omitted-pack normalization as
   // `zudoDoc()` (which already hands over a concrete slug). Any colorSchemes
   // map other than the package defaults counts as authored data.
-  const settings: PresetSettings = {
-    ...inputSettings,
-    themePack: resolveConfiguredThemePack({
-      themePack: inputSettings.themePack,
-      colorMode: inputSettings.colorMode,
-      customColorSchemes:
-        colorSchemes !== undefined && colorSchemes !== null && colorSchemes !== defaultColorSchemes,
-    }),
-  };
+  settings.themePack = resolveConfiguredThemePack({
+    themePack: settings.themePack,
+    colorMode: settings.colorMode,
+    customColorSchemes:
+      colorSchemes !== undefined && colorSchemes !== null && colorSchemes !== defaultColorSchemes,
+  });
   // `zudoDoc()` (`../config.ts`) already runs this same check, but the
   // preset is itself a documented, directly-spreadable public entry point —
   // a consumer calling `zudoDocPreset()` straight (bypassing `zudoDoc()`)

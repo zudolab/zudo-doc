@@ -1,5 +1,14 @@
 import type { Settings } from "./settings.js";
 
+/** Check untyped input before config serialization or direct layout rendering. */
+export function assertClientRouterFallback(value: unknown): void {
+  if (value !== undefined && value !== "animate" && value !== "swap" && value !== "none") {
+    throw new TypeError(
+      'clientRouterFallback must be "animate", "swap", or "none" when provided',
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // DEFAULT_SETTINGS — the documented default for EVERY serializable settings
 // field. `zudoDoc()` merges user fields over these per-field (user wins). Every

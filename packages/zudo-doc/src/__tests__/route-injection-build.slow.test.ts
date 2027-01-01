@@ -428,6 +428,122 @@ describe("asset viewer injected-route regression", () => {
 // Case A — No-stub: injected routes own the URL (the mandatory case).
 // ---------------------------------------------------------------------------
 
+describe("localized error documents (#5004)", () => {
+  // Use the public config entry, which merges translations. The low-level
+  // preset fixtures intentionally omit their UI translation tables.
+  function buildErrors(options: string, localized = true, stub?: string) {
+    const dir = setupFixture({ emptyPages: true, fixtureSrc: localized ? FIXTURE_I18N_SRC : FIXTURE_SRC });
+    writeFileSync(join(dir, "zfb.config.ts"), `
+      import { defineConfig } from "zfb/config";
+      import { zudoDoc } from "@takazudo/zudo-doc/config";
+      import { settings } from "./src/config/settings";
+      export default defineConfig(zudoDoc({
+        ...settings, noindex: false,
+        headerRightItems: [{ type: "component", component: "language-switcher" }],
+        ${options}
+      }));
+    `);
+    if (stub) {
+      const file = join(dir, "pages", stub);
+      mkdirSync(dirname(file), { recursive: true });
+      const paths = stub.startsWith("[locale]/")
+        ? 'export function paths() { return [{ params: { locale: "ja" } }]; }'
+        : "";
+      writeFileSync(file, paths +
+        'export default function Custom() { return <html><body>HOST-ERROR</body></html>; }');
+    }
+    runZfbBuild(dir);
+    return dir;
+  }
+
+  it.each(["swap", "none"])("forwards %s to one router on both error documents (#5012)", (fallback) => {
+    const dir = buildErrors(`dynamicPageTransition: true, clientRouterFallback: "${fallback}"`);
+    for (const file of ["404.html", "ja/404/index.html"]) {
+      const html = readBuiltHtml(dir, file);
+      const metas = html.match(/<meta\b[^>]*>/g) ?? [];
+      const expectSingleMeta = (name: string, content: string) => {
+        const matches = metas.filter((tag) => htmlAttrPattern("name", name).test(tag));
+        expect(matches, file).toHaveLength(1);
+        expectHtmlAttr(matches[0]!, "content", content);
+      };
+      expectSingleMeta("zfb-view-transitions-enabled", "true");
+      expectSingleMeta("zfb-view-transitions-fallback", fallback);
+      expectSingleMeta("zfb-preserve-html-attrs",
+        "data-sidebar-hidden data-theme data-theme-pack style data-toc-hidden data-asset-details-hidden");
+      expect(html.match(/document\.__zdChromeTransitionPolicy=true/g)).toHaveLength(1);
+      expectHtmlAttr(html, "content", "noindex, nofollow");
+    }
+  });
+
+  it("localizes a Japanese-only root fallback even when site indexing is enabled", () => {
+    const dir = buildErrors('defaultLocale: "ja"', false);
+    const html = readBuiltHtml(dir, "404.html");
+    expect(html).toMatch(/<html[^>]*lang=["']?ja/);
+    expect(html).toContain("<title>ページが見つかりません");
+    expect(html).toContain("ページが見つかりませんでした。");
+    expect(html).toContain("ホームに戻る");
+    expectHtmlAttr(html.slice(html.indexOf("zd-not-found")), "href", "/");
+    expectHtmlAttr(html, "content", "noindex, nofollow");
+    expect(existsSync(join(dir, "dist/ja/404/index.html"))).toBe(false);
+  });
+
+  it.each([false, true])("renders reciprocal desktop and drawer links with a base, partial overrides and trailingSlash=%s", (trailingSlash) => {
+    const dir = buildErrors(`base: "/manual/", trailingSlash: ${trailingSlash}, translations: { ja: { "notFound.message": "独自の案内" } }`);
+    const root = readBuiltHtml(dir, "404.html");
+    const ja = readBuiltHtml(dir, "ja/404/index.html");
+    expect(root).toContain("<title>Page Not Found");
+    expect(root).toContain("Page not found.");
+    expect(root).toContain("Back to Home");
+    expect(ja).toContain("<title>ページが見つかりません");
+    expect(ja).toContain("独自の案内");
+    expect(ja).toContain("ホームに戻る");
+    expectHtmlAttr(ja, "content", "noindex, nofollow");
+    expectHtmlAttr(ja.slice(ja.indexOf("zd-not-found")), "href", "/manual/ja/");
+    expect(countHtmlAttr(root, "href", trailingSlash ? "/manual/ja/404/" : "/manual/ja/404")).toBe(2);
+    if (!trailingSlash) expect(countHtmlAttr(root, "href", "/manual/ja/404/")).toBe(0);
+    expect(countHtmlAttr(ja, "href", "/manual/404")).toBe(2);
+    expect(countHtmlAttr(ja, "href", "/manual/404/")).toBe(0);
+    expect(countHtmlAttr(ja, "data-current-locale", "ja")).toBe(2);
+  });
+
+  it.each([
+    { stub: "ja/404.tsx", base: "/", trailingSlash: true },
+    { stub: "ja/404/index.tsx", base: "/manual/", trailingSlash: false },
+  ])("preserves concrete $stub and still generates the German error page", ({ stub, base, trailingSlash }) => {
+    const dir = buildErrors(`
+      base: "${base}", trailingSlash: ${trailingSlash},
+      locales: { ...settings.locales, de: { label: "DE", dir: "src/content/docs-de" } },
+    `, true, stub);
+    expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
+    const de = readBuiltHtml(dir, "de/404/index.html");
+    expect(de).toMatch(/<html[^>]*lang=["']?de/);
+    expect(de).toContain("zd-not-found");
+    const suffix = trailingSlash ? "/" : "";
+    expect(countHtmlAttr(de, "href", `${base}ja/404${suffix}`)).toBe(2);
+    // The default document is a file (404.html), even on directory-style sites.
+    expect(countHtmlAttr(de, "href", `${base}404`)).toBe(2);
+    expect(countHtmlAttr(de, "href", `${base}404/`)).toBe(0);
+    expect(readBuiltHtml(dir, "404.html")).toContain("Page not found.");
+    expect(readBuiltHtml(dir, "ja/docs/getting-started/index.html")).not.toContain("HOST-ERROR");
+  });
+
+  it("accepts a concrete host page for the only additional locale", () => {
+    const dir = buildErrors("", true, "ja/404.tsx");
+    expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
+    expect(readBuiltHtml(dir, "404.html")).toContain("Page not found.");
+  });
+
+  it("honors a locale route stub and falls back to English for untranslated keys", () => {
+    const dir = buildErrors('defaultLocale: "fr"', true, "[locale]/404.tsx");
+    expect(readBuiltHtml(dir, "ja/404/index.html")).toContain("HOST-ERROR");
+    const root = readBuiltHtml(dir, "404.html");
+    expect(root).toMatch(/<html[^>]*lang=["']?fr/);
+    expect(root).toContain("<title>Page Not Found");
+    expect(root).toContain("Page not found.");
+    expect(root).toContain("Back to Home");
+  });
+});
+
 describe("A2 no-stub: injected routes render correct HTML (packageOwnedRoutes:true, empty pages/)", () => {
   let fixtureDir: string;
 

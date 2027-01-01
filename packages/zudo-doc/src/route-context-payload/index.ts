@@ -5,7 +5,7 @@ import { normalizeCategoryIcons } from "../category-icons/index.js";
 // retains its zfb content bridge import; this leaf only assembles serializable
 // data and is safe to bundle in browsers and other non-zfb runtimes.
 
-import { DEFAULT_SETTINGS } from "../settings-defaults.js";
+import { assertClientRouterFallback, DEFAULT_SETTINGS } from "../settings-defaults.js";
 import { defaultTranslations } from "../i18n-defaults/index.js";
 import { defaultColorSchemes } from "../color-schemes-defaults/index.js";
 import { buildThemePackRegistry } from "../theme-packs-registry/build-registry.js";
@@ -143,6 +143,7 @@ export function createRouteContextPayload(
     // a browser payload never carries it.
     docSources: [],
   };
+  assertClientRouterFallback(settings.clientRouterFallback);
   const categoryIcons = normalizeCategoryIcons(input.categoryIcons, input.settings?.categoryIcons);
   // Selection stays out of serializable settings. Keep the explicit disabled
   // default unless a prepared bank carries the active configuration.

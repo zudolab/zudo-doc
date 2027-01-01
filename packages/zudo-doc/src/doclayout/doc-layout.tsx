@@ -63,6 +63,8 @@ import type { JSX } from "@takazudo/zfb/zudo-react/jsx-runtime";
 // Browser activation remains the host ClientRouterBootstrap island's explicit
 // `@takazudo/zfb-runtime/client-router` side-effect import.
 import { ClientRouter } from "@takazudo/zfb-runtime";
+import type { Settings } from "../settings.js";
+import { assertClientRouterFallback } from "../settings-defaults.js";
 import { buildChromeTransitionBootstrap } from "../transitions/chrome-transition-bootstrap.js";
 
 /**
@@ -252,6 +254,8 @@ export interface DocLayoutProps extends DocLayoutHtmlAttrs {
    * `ClientRouter` emits. Defaults to `true` (router enabled).
    */
   enableClientRouter?: boolean;
+  /** Fallback without native view transitions. Does not enable the router. */
+  clientRouterFallback?: Settings["clientRouterFallback"];
 }
 
 /**
@@ -298,7 +302,9 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
     bodyEndComponents,
     bodyEndScripts,
     enableClientRouter = true,
+    clientRouterFallback,
   } = props;
+  assertClientRouterFallback(clientRouterFallback);
 
   // `hasSidebar` tracks whether sidebar content was supplied at all.
   // `showSidebar` is true only when the sidebar should be visually rendered.
@@ -346,6 +352,7 @@ export function DocLayout(props: DocLayoutProps): JSX.Element {
   if (enableClientRouter !== false) {
     headChildren.push(
       ClientRouter({
+        ...(clientRouterFallback !== undefined ? { fallback: clientRouterFallback } : {}),
         preserveHtmlAttrs: [
           "data-sidebar-hidden",
           "data-theme",

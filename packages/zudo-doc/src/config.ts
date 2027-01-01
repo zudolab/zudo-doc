@@ -181,7 +181,7 @@ function withMcpMainFields(
 // Keep the established config export while the plain defaults live in a
 // browser-safe leaf consumed by route-context-payload.
 export { DEFAULT_SETTINGS } from "./settings-defaults.js";
-import { DEFAULT_SETTINGS } from "./settings-defaults.js";
+import { assertClientRouterFallback, DEFAULT_SETTINGS } from "./settings-defaults.js";
 
 // ---------------------------------------------------------------------------
 // ZudoDocConfig — the single user-facing settings reference. Every field is
@@ -593,6 +593,13 @@ export interface ZudoDocConfig {
    */
   dynamicPageTransition?: boolean;
   /**
+   * Fallback for browsers without native view transitions when the client
+   * router is enabled. Choose "animate", "swap", or "none". Setting this
+   * alone does not enable dynamic page transitions.
+   * @default undefined (the router defaults to "animate")
+   */
+  clientRouterFallback?: Settings["clientRouterFallback"];
+  /**
    * Frontmatter-preview config (ignore-key overrides), or `false` to disable
    * the preview panel.
    * @default false
@@ -869,6 +876,7 @@ export function zudoDoc(user: ZudoDocConfig = {}): ZfbConfig {
   // their per-key defaults at the read site; this merge never fills them.
   // `settingsOverrides` is a Partial<Settings>.
   const settings: Settings = { ...DEFAULT_SETTINGS, ...settingsOverrides };
+  assertClientRouterFallback(settings.clientRouterFallback);
   // Omitted pack → Graphite, except authored palettes (custom colorSchemes /
   // colorMode:false) keep the no-stylesheet Classic path. Normalized once
   // here so every downstream consumer sees a concrete slug.

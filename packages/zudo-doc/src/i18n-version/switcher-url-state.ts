@@ -79,6 +79,9 @@ export function switchLocaleHref(
   }
   if (targetLang !== defaultLocale) {
     relativePath = "/" + targetLang + relativePath;
+  } else if (!versionPrefix && (relativePath === "/404" || relativePath === "/404/")) {
+    // Match getPathForLocale: the default error page is 404.html.
+    return normalizedBase + "/404";
   }
   return withBase(versionPrefix + relativePath);
 }

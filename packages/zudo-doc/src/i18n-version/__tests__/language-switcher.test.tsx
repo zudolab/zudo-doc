@@ -98,6 +98,25 @@ describe("LanguageSwitcher", () => {
     expect(html).toContain(">JA</a>");
   });
 
+  it("opts only the resolved default error file out of base rewriting", () => {
+    const config = { base: "/manual", defaultLocale: "ja", trailingSlash: true };
+    const render = (href: string, options = config) => serialize(
+      <LanguageSwitcher
+        links={[enJa[0]!, { ...enJa[1]!, href }]}
+        accessibleLabel="Language"
+        config={options}
+      />,
+    );
+    expect(render("/manual/404")).toContain("data-no-base");
+    expect(render("/manual/404", { ...config, trailingSlash: false })).not.toContain("data-no-base");
+    expect(render("/404", { ...config, base: "" })).not.toContain("data-no-base");
+    expect(render("/manual/404", { ...config, defaultLocale: "en" })).not.toContain("data-no-base");
+    expect(render("/manual/ja/404/")).not.toContain("data-no-base");
+    expect(render("/manual/docs/404")).not.toContain("data-no-base");
+    expect(render("/manual/v/1/404")).not.toContain("data-no-base");
+    expect(render("/404")).not.toContain("data-no-base");
+  });
+
   it("renders every configured locale in order inside the dialog", () => {
     const enJaDe: LocaleLink[] = [
       ...enJa,
@@ -278,6 +297,20 @@ describe("switchLocaleHref (client re-wire) matches SSR buildLocaleLinks", () =>
       }
     });
   }
+
+  it.each([
+    ["/ja/404/", "/404", "/de/404/"],
+    ["/ja/404", "/404", "/de/404/"],
+    ["/v/1.0/ja/404/", "/v/1.0/404/", "/v/1.0/de/404/"],
+    ["/ja/docs/404/", "/docs/404/", "/de/docs/404/"],
+  ])("distinguishes the default error file from directory routes at %s", (path, en, de) => {
+    const config = { base: "/app", defaultLocale: "en", trailingSlash: true };
+    const helpers = makeUrlHelpers({ ...config, siteUrl: "", defaultLocaleOnlyPrefixes: [] }, i18n);
+    for (const [lang, expected] of [["en", en], ["de", de]] as const) {
+      expect(helpers.getPathForLocale("/app" + path, "ja", lang)).toBe("/app" + expected);
+      expect(switchLocaleHref("/app" + path, config, "ja", lang)).toBe("/app" + expected);
+    }
+  });
 
   it("default-locale-only pages render one (active) link — nothing to re-wire", () => {
     const helpers = makeUrlHelpers(

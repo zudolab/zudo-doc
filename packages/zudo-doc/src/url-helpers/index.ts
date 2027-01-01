@@ -210,6 +210,9 @@ export function makeUrlHelpers(
     }
     if (targetLang !== defaultLocale) {
       relativePath = `/${targetLang}${relativePath}`;
+    } else if (!versionPrefix && (relativePath === "/404" || relativePath === "/404/")) {
+      // Only the default error page is a file (404.html). Localized pages use indexes.
+      return normalizedBase + "/404";
     }
     return withBase(`${versionPrefix}${relativePath}`);
   }

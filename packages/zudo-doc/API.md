@@ -395,6 +395,7 @@ reachable from this subpath — through the bundled JS graph OR the transitive
 | `./routes/mcp` | Read-only MCP endpoint at `<base>/mcp` (enabled by `mcp`) |
 | `./routes/mcp-server-card` | MCP Server Card at `<base>/mcp/server-card` (enabled by `mcp`) |
 | `./routes/ai-catalog` | AI Catalog at `/.well-known/ai-catalog.json` (enabled by `mcp` at a root `base`) |
+| `./routes/locale-404` | Localized error document route |
 | `./routes/locale-index` | Locale index route |
 | `./routes/locale-docs-slug` | Locale docs slug route |
 | `./routes/locale-docs-versions` | Locale docs versions route |
@@ -604,7 +605,8 @@ These fields are the stable contract. The snapshot guard locks this set.
 | `tocToggle` | `boolean` | Enable the desktop TOC collapse toggle |
 | `reserveTocSpace?` | `boolean` | Reserve the desktop TOC column on docs with no eligible headings. Defaults to `true` when omitted, including existing configs that do not declare the field. Boolean frontmatter `reserve_toc_space` overrides it in either direction (`page.reserve_toc_space ?? reserveTocSpace ?? true`). The reservation is geometry only (no TOC landmark, list, title, mobile disclosure, or toggle). A real TOC still renders when this is `false`. `hide_toc: true` and `standalone: true` suppress the TOC and the reserved column. `wide` is independent. A custom `Toc` slot is not given a second rail. With `tocToggle` enabled, collapsing the TOC also releases the empty column; with `tocToggle` disabled, stored reader state does not apply. |
 | `imageEnlarge` | `boolean` | Enable image enlarge on click |
-| `dynamicPageTransition` | `boolean` | Enable View Transitions API |
+| `dynamicPageTransition` | `boolean` | Enable client-side navigation on package pages (default `false`) |
+| `clientRouterFallback?` | `"animate" \| "swap" \| "none"` | Behavior without native view transitions. Omit to use the router default (`"animate"`). This option alone leaves routing disabled. |
 | `frontmatterPreview` | `FrontmatterPreviewConfig \| false` | Frontmatter preview panel config |
 | `docHistory` | `boolean` | Enable git-based doc metadata generation and, unless `docHistoryUi` is false, the history dropdown. The dropdown's Compare view requires the optional peer `diff`; the build does not |
 | `docHistoryUi` | `boolean` | Enable the doc history dropdown UI, history JSON, and dev proxy while retaining the preBuild dates manifest; defaults to `true`. When `false`, `DOC_HISTORY_SKIP_POSTBUILD` is redundant and a host's separate CI `build-history` job should be removed. |

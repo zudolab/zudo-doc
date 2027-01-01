@@ -5,9 +5,19 @@ import { AFTER_NAVIGATE_EVENT } from "../src/transitions/page-events.js";
 import { CURRENT_PATH_SCRIPT_PRELUDE } from "../src/current-path/index.js";
 import { UNAVAILABLE_VERSIONS_ATTR } from "../src/version-availability/index.js";
 
+// Headers persist across same-language swaps. Inspect the live body on every
+// refresh, since a static host can serve 404.html at any (even docs-like) URL.
+const SWITCHER_PATH = `${CURRENT_PATH_SCRIPT_PRELUDE}
+function switcherPath(config,lang){
+if(document.querySelector("main .zd-not-found")){
+return config.base+(lang===config.defaultLocale?"":"/"+lang)+"/404";
+}
+return readCurrentPath(CURRENT_PATH_DATASET_KEY);
+}`;
+
 export const LANGUAGE_SWITCHER_INIT_SCRIPT = `(function(){
 var FLAG="__zdLanguageSwitcherInit";
-${CURRENT_PATH_SCRIPT_PRELUDE}
+${SWITCHER_PATH}
 var switchLocaleHref=${switchLocaleHref.toString()};
 function close(c,restoreFocus){
 var toggle=c.querySelector("[data-language-toggle]");
@@ -25,12 +35,13 @@ close(c,false);
 if(!c.hasAttribute("data-default-locale"))continue;
 var config={base:c.getAttribute("data-base")||"",defaultLocale:c.getAttribute("data-default-locale")||"",trailingSlash:c.getAttribute("data-trailing-slash")==="true"};
 var currentLang=c.getAttribute("data-current-locale")||config.defaultLocale;
+var path=switcherPath(config,currentLang);
 var anchors=c.querySelectorAll("a[lang]");
 for(var j=0;j<anchors.length;j++){
 var a=anchors[j];
 var target=a.getAttribute("lang");
 if(!target)continue;
-a.setAttribute("href",switchLocaleHref(readCurrentPath(CURRENT_PATH_DATASET_KEY),config,currentLang,target));
+a.setAttribute("href",switchLocaleHref(path,config,currentLang,target));
 }
 }
 }
@@ -83,7 +94,7 @@ else return;
 e.preventDefault();
 rows[i].focus();
 });
-refresh();
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",refresh);}else{refresh();}
 document.addEventListener(${JSON.stringify(AFTER_NAVIGATE_EVENT)},refresh);
 })();`;
 
@@ -92,7 +103,7 @@ var FLAG="__zdVersionSwitcherRewire";
 if(window[FLAG])return;
 window[FLAG]=true;
 var ATTR=${JSON.stringify(UNAVAILABLE_VERSIONS_ATTR)};
-${CURRENT_PATH_SCRIPT_PRELUDE}
+${SWITCHER_PATH}
 var computeVersionSwitcherState=${computeVersionSwitcherState.toString()};
 function setActive(a,active){
 a.classList.toggle("font-bold",active);
@@ -134,7 +145,7 @@ for(var j=0;j<versionAnchors.length;j++){
 var s=versionAnchors[j].getAttribute("data-version-slug");
 if(s)slugs.push(s);
 }
-var state=computeVersionSwitcherState(readCurrentPath(CURRENT_PATH_DATASET_KEY),config,slugs);
+var state=computeVersionSwitcherState(switcherPath(config,config.currentLocale),config,slugs);
 var latest=c.querySelector("[data-version-latest]");
 if(latest){
 latest.setAttribute("href",state.latestHref);

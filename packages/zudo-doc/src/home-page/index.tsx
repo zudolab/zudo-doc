@@ -530,6 +530,7 @@ export function createHomePageView<S extends Settings = Settings>(
         footerOverride={<FooterWithDefaults lang={locale} />}
         bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
         enableClientRouter={settings.dynamicPageTransition}
+        clientRouterFallback={settings.clientRouterFallback}
       >
         <HomeHero
           siteName={settings.siteName}

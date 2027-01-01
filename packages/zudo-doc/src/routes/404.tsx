@@ -15,6 +15,10 @@ export default async function NotFoundPage(
   _props: unknown,
   { content }: PageContext,
 ): Promise<Child> {
+  return renderNotFound(defaultLocale, content);
+}
+
+export async function renderNotFound(locale: string, content: PageContext["content"]): Promise<Child> {
   const { routeCtx, chrome } = await loadPage(content);
   const {
     HeadWithDefaults,
@@ -23,8 +27,8 @@ export default async function NotFoundPage(
     BodyEndIslands,
     composeMetaTitle,
   } = chrome;
-  const locale = defaultLocale;
-  const title = "Page Not Found";
+  const title = routeCtx.t("notFound.title", locale);
+  const currentPath = routeCtx.navHref("/404", locale, undefined);
 
   return (
     <DocLayoutWithDefaults
@@ -37,19 +41,20 @@ export default async function NotFoundPage(
       hideSidebar={true}
       hideToc={true}
       sidebarOverride={<></>}
-      headerOverride={<HeaderWithDefaults lang={locale} />}
+      headerOverride={<HeaderWithDefaults lang={locale} currentPath={currentPath} />}
       footerOverride={<FooterWithDefaults lang={locale} />}
       bodyEndComponents={<BodyEndIslands basePath={settings.base ?? "/"} />}
       enableClientRouter={settings.dynamicPageTransition}
+      clientRouterFallback={settings.clientRouterFallback}
     >
       <div class="zd-not-found flex flex-col items-center justify-center px-hsp-2xl py-vsp-xl">
         <h1 class="text-display font-bold mb-vsp-md">404</h1>
-        <p class="text-title text-muted mb-vsp-xl">Page not found.</p>
+        <p class="text-title text-muted mb-vsp-xl">{routeCtx.t("notFound.message", locale)}</p>
         <a
-          href={routeCtx.withBase("/")}
+          href={routeCtx.navHref("/", locale, undefined)}
           class="bg-accent px-hsp-lg py-vsp-xs font-medium text-bg hover:bg-accent-hover"
         >
-          Back to Home
+          {routeCtx.t("notFound.backHome", locale)}
         </a>
       </div>
     </DocLayoutWithDefaults>

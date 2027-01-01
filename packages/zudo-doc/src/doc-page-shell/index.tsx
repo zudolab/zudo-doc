@@ -185,6 +185,7 @@ export interface DocPageShellSettings {
   };
   noindex?: boolean;
   dynamicPageTransition?: boolean;
+  clientRouterFallback?: Settings["clientRouterFallback"];
 }
 
 /** Dependencies injected by the host stub. */
@@ -470,6 +471,7 @@ export function createDocPageShell<S extends Settings = Settings>(
           </>
         }
         enableClientRouter={settings.dynamicPageTransition}
+        clientRouterFallback={settings.clientRouterFallback}
         // See the `unavailableVersions` prop doc above and
         // `../version-availability/index.ts`'s "Client payload contract" for
         // the attribute name/format. `serializeUnavailableVersions` returns

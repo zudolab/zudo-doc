@@ -360,6 +360,7 @@ function deriveRoutes(
   // locale is configured — otherwise `[locale]` paths() would enumerate empty.
   if (localeCodes.length > 0) {
     routes.push({ pattern: "/[locale]", entrypoint: "@takazudo/zudo-doc/routes/locale-index", includedInDtpShadowDiagnostic: true });
+    routes.push({ pattern: "/[locale]/404", entrypoint: "@takazudo/zudo-doc/routes/locale-404", includedInDtpShadowDiagnostic: false });
     routes.push({ pattern: "/[locale]/docs/[[...slug]]", entrypoint: "@takazudo/zudo-doc/routes/locale-docs-slug", includedInDtpShadowDiagnostic: true });
     if (docTags) {
       routes.push({ pattern: "/[locale]/docs/tags", entrypoint: "@takazudo/zudo-doc/routes/locale-docs-tags-index", includedInDtpShadowDiagnostic: true });
@@ -711,6 +712,14 @@ const plugin = definePlugin({
         beginLoader("context");
         if (assetViewer && !highlightCodeReady) await assetBodiesLoader(false);
         const prepared = await prepareCategoryIcons(categoryIcons);
+        // ZFB resolves identical patterns itself. A concrete pages/ja/404
+        // instead collides at expansion time, so omit only that locale.
+        const hostErrorLocales = options.packageOwnedRoutes === false ? [] :
+          Object.keys(settings.locales ?? {}).filter((locale) =>
+            derivePagesCandidates(`/${locale}/404`).some((file) =>
+              statSync(join(ctx.projectRoot, "pages", file), { throwIfNoEntry: false })?.isFile(),
+            ),
+          );
         const homeIntros = await prepareHomeIntros(settings as unknown as HomeIntroSettings);
         const assetManifest = assetViewer ? (await getSnapshot()).manifest : null;
         return (
@@ -722,6 +731,7 @@ const plugin = definePlugin({
             themePackRegistry,
             assetManifest,
             homeIntros,
+            ...(hostErrorLocales.length ? { hostErrorLocales } : {}),
             ...(prepared ? { categoryIcons: prepared } : {}),
           })};\n`
         );

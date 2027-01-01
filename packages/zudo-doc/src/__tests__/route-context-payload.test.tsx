@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 import "./fixtures/install-island-metadata.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -85,6 +85,43 @@ function makeCatalog(): ThemePacksCatalogManifest {
     ],
   };
 }
+
+describe("createRouteContextPayload clientRouterFallback", () => {
+  it("keeps routing off and the fallback absent by default", () => {
+    const { settings } = createRouteContextPayload({ siteTitle: "Docs" });
+    expect(settings.dynamicPageTransition).toBe(false);
+    expect(settings).not.toHaveProperty("clientRouterFallback");
+  });
+
+  it.each(["animate", "swap", "none"] as const)("preserves %s independently of routing", (clientRouterFallback) => {
+    for (const dynamicPageTransition of [false, true]) {
+      const settings = { dynamicPageTransition, clientRouterFallback };
+      const payload = createRouteContextPayload({ siteTitle: "Docs", settings });
+      expect(JSON.parse(JSON.stringify(payload)).settings).toMatchObject(settings);
+    }
+  });
+
+  it.each(["custom", " swap ", null, false, true, 0])(
+    "rejects an untyped fallback of %j even when routing is disabled",
+    (clientRouterFallback) => {
+      expect(() => createRouteContextPayload({
+        siteTitle: "Docs",
+        // @ts-expect-error Simulate untyped input to the public payload builder.
+        settings: { dynamicPageTransition: false, clientRouterFallback },
+      })).toThrow(/clientRouterFallback/);
+    },
+  );
+
+  it("rejects an object before toJSON can replace it with a valid fallback", () => {
+    const toJSON = vi.fn(() => "swap");
+    expect(() => createRouteContextPayload({
+      siteTitle: "Docs",
+      // @ts-expect-error The raw input must be a supported string.
+      settings: { dynamicPageTransition: true, clientRouterFallback: { toJSON } },
+    })).toThrow(/clientRouterFallback/);
+    expect(toJSON).not.toHaveBeenCalled();
+  });
+});
 
 describe("createRouteContextPayload", () => {
   it("maps plain site data, applies documented merge semantics, and builds the registry", () => {
