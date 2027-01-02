@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and release notes are generated from th
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [19.4.0] - 2027-01-01
+
 ### Features
 
 - Use `clientRouterFallback` to choose how the router navigates in browsers without the View Transitions API. Omitting it preserves the existing `"animate"` behavior. [#5012](https://github.com/zudolab/zudo-doc/issues/5012)
