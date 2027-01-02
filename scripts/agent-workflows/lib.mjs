@@ -56,8 +56,26 @@ export const PRIVACY_ALLOWLIST = [
   /^\.codex\/skills\/zudo-doc-wisdom\/SKILL\.md$/,
 ];
 
-/** Content output roots: docSources excludes them even when reached through a symlink. */
-export const OUTPUT_ROOT_PREFIX = "src/content/";
+/** Output roots docSources always excludes besides the docs/locale/version dirs (run.ts). */
+export const FIXED_OUTPUT_ROOTS = ["dist", ".zfb", ".zfb-build", "public/doc-sources"];
+
+/**
+ * The output roots docSources excludes for this project: `docsDir`, every locale `dir` and every
+ * version `docsDir` from src/config/settings.ts (what the preset passes as docsDir/locales/
+ * excludeDirs), plus FIXED_OUTPUT_ROOTS. Only these are skipped when a symlink points into
+ * them; any other linked directory (e.g. a content fixture folder) is walked and checked.
+ */
+export function outputRoots(root) {
+  const roots = new Set(FIXED_OUTPUT_ROOTS);
+  const settings = path.join(root, "src/config/settings.ts");
+  if (fs.existsSync(settings)) {
+    const text = fs.readFileSync(settings, "utf8");
+    for (const m of text.matchAll(/\b(?:docsDir|dir):\s*"([^"]+)"/g)) roots.add(path.posix.normalize(m[1]).replace(/\/$/, ""));
+  } else {
+    roots.add("src/content/docs");
+  }
+  return [...roots].sort();
+}
 
 /** Directory names skipped by docSources' instruction scan (presets.ts DEFAULT_SCAN_EXCLUDES). */
 export const SCAN_EXCLUDED_DIRS = new Set([
@@ -247,16 +265,16 @@ export function gitTrackedSet(root) {
   return new Set(out.split("\0").filter(Boolean));
 }
 
-function insideOutputRoot(root, abs) {
+function insideOutputRoot(root, abs, roots) {
   try {
     const rel = path.relative(fs.realpathSync(root), fs.realpathSync(abs)).split(path.sep).join("/");
-    return rel.startsWith(OUTPUT_ROOT_PREFIX);
+    return roots.some((r) => rel === r || rel.startsWith(`${r}/`));
   } catch {
     return false;
   }
 }
 
-function walkFiles(root, relDir, onFile, { followSymlinks = true, skipDirs = null, ancestors = new Set() } = {}) {
+function walkFiles(root, relDir, onFile, { followSymlinks = true, skipDirs = null, ancestors = new Set(), roots = outputRoots(root) } = {}) {
   const abs = path.join(root, relDir);
   let entries;
   try {
@@ -284,13 +302,14 @@ function walkFiles(root, relDir, onFile, { followSymlinks = true, skipDirs = nul
     }
     if (isDir) {
       if (skipDirs && skipDirs(entry.name)) continue;
-      if (entry.isSymbolicLink() && insideOutputRoot(root, childAbs)) continue;
+      if (entry.isSymbolicLink() && insideOutputRoot(root, childAbs, roots)) continue;
       const next = new Set(ancestors);
       try {
         next.add(fs.realpathSync(childAbs));
       } catch {}
-      walkFiles(root, rel, onFile, { followSymlinks, skipDirs, ancestors: next });
+      walkFiles(root, rel, onFile, { followSymlinks, skipDirs, ancestors: next, roots });
     } else if (isFile) {
+      if (entry.isSymbolicLink() && insideOutputRoot(root, childAbs, roots)) continue;
       onFile(rel);
     }
   }

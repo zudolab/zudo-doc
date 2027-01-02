@@ -239,6 +239,16 @@ describe("docSources privacy and instruction checks (synthetic repositories)", (
     ]);
   });
 
+  it("walks a linked non-output directory under src/content but skips linked docs output roots", () => {
+    const root = base();
+    write(root, "src/content/transclude-fixtures/draft.local.md", "private\n");
+    write(root, "src/content/docs/generated.mdx", "built\n");
+    fs.symlinkSync("../../../src/content/transclude-fixtures", path.join(root, ".claude/skills/demo/fixtures"));
+    fs.symlinkSync("../../../src/content/docs", path.join(root, ".claude/skills/demo/docs"));
+    const findings = privacyFindings(root).filter((f) => !f.startsWith("pkg/fixtures"));
+    assert.deepEqual(findings, [".claude/skills/demo/fixtures/draft.local.md: untracked or ignored file would be published by docSources"]);
+  });
+
   it("requires CLAUDE.md to import AGENTS.md and AGENTS.md to have an entry", () => {
     const root = base();
     write(root, "a/CLAUDE.md", "# rules copied here\n");

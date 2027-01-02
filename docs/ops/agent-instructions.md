@@ -57,5 +57,9 @@ is untracked (including ignored files such as a skill's `node_modules/`, see #50
 tracked collected file looks machine-local (`*.local.*`, `AGENTS.override.md`,
 `CLAUDE.local.md`, `.env*`). Only the exact files `scripts/setup-doc-skill.sh` generates for
 the machine-local `zudo-doc-wisdom` skill are exempt; any other file beside them is a finding.
-`scripts/__tests__/agent-workflows-discovery.test.ts` runs the real docSources discovery and
-asserts every untracked file it would publish is reported. `.grok/` is not a `docSources` root and is never published.
+Like docSources, the check skips a symlink only when it points into an actual output root
+(`docsDir`, locale `dir`s and version `docsDir`s from `src/config/settings.ts`, plus `dist`,
+`.zfb`, `.zfb-build`, `public/doc-sources`); any other linked directory, such as a content
+fixture folder, is walked. `scripts/__tests__/agent-workflows-discovery.test.ts` runs the real
+docSources discovery, asserts every untracked file it would publish is reported, and asserts the
+skipped roots equal docSources' own excluded roots. `.grok/` is not a `docSources` root and is never published.

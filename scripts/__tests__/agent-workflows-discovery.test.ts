@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 
 import { discover } from "../../packages/zudo-doc/src/plugins/internal/doc-sources/discover.js";
 import { resolveRunOptions } from "../../packages/zudo-doc/src/plugins/internal/doc-sources/run.js";
-import { gitTrackedSet, privacyFindings } from "../agent-workflows/lib.mjs";
+import { FIXED_OUTPUT_ROOTS, gitTrackedSet, outputRoots, privacyFindings } from "../agent-workflows/lib.mjs";
+import { settings } from "../../src/config/settings.js";
 
 // Independent of lib.mjs on purpose: only these generated files may be exempt.
 const GENERATED = new Set([
@@ -67,17 +68,44 @@ describe("privacy check covers real docSources discovery", () => {
     write(root, ".agents/skills/tool/SKILL.md", "---\nname: tool\ndescription: t\n---\n");
     write(root, ".agents/skills/tool/node_modules/dep/index.js", "x\n");
     write(root, "pkg/AGENTS.override.md", "mine\n");
+    // A linked directory under src/content that is NOT a docs output root is walked by docSources.
+    write(root, "src/content/transclude-fixtures/draft.local.md", "private\n");
+    fs.symlinkSync("../../../src/content/transclude-fixtures", path.join(root, ".claude/skills/demo/fixtures"));
+    // A linked directory INTO the docs output root is excluded by docSources.
+    fs.symlinkSync("../../../src/content/docs", path.join(root, ".claude/skills/demo/docs"));
 
     const tracked = gitTrackedSet(root);
     const findings = privacyFindings(root, tracked).join("\n");
     const untracked = discovered(root).filter((p) => !tracked.has(p));
     expect(untracked).toContain(".claude/skills/zudo-doc-wisdom/notes.local.md");
     expect(findings).toContain(".claude/skills/zudo-doc-wisdom/notes.local.md:");
+    expect(untracked).toContain("src/content/transclude-fixtures/draft.local.md");
+    expect(findings).toContain(".claude/skills/demo/fixtures/draft.local.md:");
+    expect(untracked.some((p) => p.startsWith("src/content/docs/"))).toBe(false);
+    const logical = new Map([["src/content/transclude-fixtures/draft.local.md", ".claude/skills/demo/fixtures/draft.local.md"]]);
     for (const p of untracked) {
       if (GENERATED.has(p)) continue;
-      expect(findings, p).toContain(`${p}:`);
+      expect(findings, p).toContain(`${logical.get(p) ?? p}:`);
     }
     expect(findings).not.toContain(".claude/skills/zudo-doc-wisdom/SKILL.md:");
+  });
+
+  it("skips exactly the output roots docSources excludes for this project", () => {
+    const options = resolveRunOptions(
+      {
+        docsDir: settings.docsDir,
+        defaultLocale: settings.defaultLocale,
+        sources: SOURCES,
+        locales: Object.fromEntries(Object.entries(settings.locales).map(([k, v]) => [k, { dir: v.dir }])),
+        excludeDirs: settings.versions
+          ? settings.versions.flatMap((v) => [v.docsDir, ...Object.values(v.locales ?? {}).map((l) => l.dir)])
+          : [],
+      },
+      { projectRoot: REPO, homeDir: () => path.join(REPO, ".no-home") },
+    );
+    const real = options.excludedRoots.map((r) => path.relative(REPO, r).split(path.sep).join("/")).sort();
+    expect(outputRoots(REPO)).toEqual(real);
+    for (const fixed of FIXED_OUTPUT_ROOTS) expect(real).toContain(fixed);
   });
 
   it("finds nothing untracked in this repository that the check would miss", () => {
