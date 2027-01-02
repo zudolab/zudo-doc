@@ -14,7 +14,7 @@
     // `types` is explicit because TypeScript 7 defaults it to [].
     "types": ["node"],
     // Stricter than the base — a deliberate project choice (see this file's
-    // "TypeScript" note in the repo-root CLAUDE.md); not part of the shared
+    // "TypeScript" note in the repo-root AGENTS.md); not part of the shared
     // base since it is not universally desired by every generated project.
     "noUncheckedIndexedAccess": true,
     "paths": {

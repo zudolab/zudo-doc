@@ -18,6 +18,9 @@ on:
   pull_request:
     branches:
       - main
+      # Integration-only branch: checks run, nothing publishes or deploys
+      # from it (AGENTS.md, "Branches").
+      - develop
       - 'base/**'
     # Keep in sync with demos-deploy.yml (asserted by
     # scripts/__tests__/demos-workflows.test.ts).

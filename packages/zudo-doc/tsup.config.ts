@@ -32,7 +32,7 @@ export default defineConfig((options) => ({
   //     picked up automatically by the globs below — NO entry edit needed.
   //     Just add the matching subpath to `package.json#exports` (one entry per
   //     line, appended at the end of the map — `exports` cannot carry a marker
-  //     comment; see packages/zudo-doc/CLAUDE.md).
+  //     comment; see packages/zudo-doc/AGENTS.md).
   //   - Source files that the globs do NOT match (e.g. relocated `.mjs`
   //     plugin wrappers in S3) must be appended as their own entry line below,
   //     or copied via the `onSuccess` chain. Append at the marked points.

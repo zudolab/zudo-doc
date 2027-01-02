@@ -1,7 +1,7 @@
 # Testing Strategy
 
 This document maps the test-wisdom framework onto this repo concretely. It is the
-authoritative reference for what to run, when, and why. `CLAUDE.md` and `e2e/CLAUDE.md`
+authoritative reference for what to run, when, and why. `AGENTS.md` and `e2e/AGENTS.md`
 link here rather than duplicating policy.
 
 ## Archetype and deliberate deltas
@@ -131,7 +131,7 @@ and 153, and not on the Chromium 145 build bundled with `@playwright/test`
 is 161.0.8219.4, and the CI images in `pr-checks.yml` and `exam.yml` match that
 release. The spec records that browser version on each result and asserts the
 settle script is absent. To compare another browser, run the spec locally with
-`E2E_CHROMIUM_EXECUTABLE` (see `e2e/CLAUDE.md`).
+`E2E_CHROMIUM_EXECUTABLE` (see `e2e/AGENTS.md`).
 
 ### Deliberate visual-regression skip
 
@@ -252,7 +252,7 @@ a rename are seen, and selects A2 when any changed path matches:
 
 | Category | Paths |
 | --- | --- |
-| linked-package | `packages/zudo-doc/` — the whole tree. Every tracked file, including README, CLAUDE.md, tests and fixtures, feeds zfb's native `data-zfb-build` identity, which the fingerprints include. |
+| linked-package | `packages/zudo-doc/` — the whole tree. Every tracked file, including README, AGENTS.md, CLAUDE.md, tests and fixtures, feeds zfb's native `data-zfb-build` identity, which the fingerprints include. |
 | workspace-dependency | `packages/doc-history-server/` — built first by `build:workspace`; `zudo-doc` imports it. |
 | toolchain | root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `mise.toml`, `tsconfig.json` |
 | fixture-contract | `scripts/parity-html-normalize.mjs`, `scripts/__tests__/fixtures/a2-route-reference.json` |
@@ -546,7 +546,7 @@ another; see #4033's evidence in epic #4032 for the reverse table.
   parenthetical example is not hypothetical — it is the literal bug in epic #4032, which
   the audit's single-page run missed. The gap was the missing **page axis** above, not
   this check's logic; with both `AUDIT_PAGES` in place, this claim is accurate rather
-  than aspirational. See `packages/zudo-doc/CLAUDE.md`'s "Theme-pack nav `:hover` guard"
+  than aspirational. See `packages/zudo-doc/AGENTS.md`'s "Theme-pack nav `:hover` guard"
   section for the authoring-side rule this audit enforces.
 
 **Wait-discipline note (self-imposed, not mechanically enforced).**

@@ -6,7 +6,7 @@
 #
 # Minimal-scaffold cutover (epic zudolab/zudo-doc#2651, Wave 6 #2660/#2661,
 # Wave 7 #2663): the base template shrank from 54 files to the locked ~12-file
-# manifest (packages/create-zudo-doc/CLAUDE.md's "Template Directories"
+# manifest (packages/create-zudo-doc/AGENTS.md's "Template Directories"
 # table). Every entry below was rewritten from scratch against the current
 # `find packages/create-zudo-doc/templates -type f` walk — this is NOT an
 # incremental edit of the pre-#2660 265-line list (which referenced ~250
@@ -34,7 +34,7 @@ scripts/check-links.js
 
 # ── tsconfig.json ───────────────────────────────────────────────────────────
 # The template ships the minimal 5-field extends form documented in
-# packages/zudo-doc/CLAUDE.md's "Shipped ambient type shims + tsconfig base"
+# packages/zudo-doc/AGENTS.md's "Shipped ambient type shims + tsconfig base"
 # section: `extends: "@takazudo/zudo-doc/tsconfig.base.json"`, `include:
 # ["src", "pages", "zfb.config.ts"]`, and a `compilerOptions` block carrying
 # only the explicitly relative `"@/*": ["./src/*"]` `paths` alias and no
@@ -45,7 +45,7 @@ scripts/check-links.js
 # accidental drift: `$schema`, a TS5-only `baseUrl` anchoring its bare alias
 # targets, an `include` that adds `scripts` (typechecks the contrast/tags
 # audit CLIs) plus an `exclude` for `src/**/__tests__`, `noUncheckedIndexedAccess`
-# (a deliberate project-only strictness choice — see the root CLAUDE.md's
+# (a deliberate project-only strictness choice — see the root AGENTS.md's
 # "TypeScript" note), and a `#doc-history-meta` path alias (needed only by a
 # project whose `chromeBindingsModule` target statically imports
 # `#doc-history-meta` — the showcase's `src/chrome-bindings.tsx` does; the
@@ -99,7 +99,9 @@ pages/[locale]/docs/[[...slug]].tsx
 # (a monorepo-only-reference DENYLIST lint over all three) plus the committed
 # claude-skills-scaffold-refs.test.ts (generates real scaffolds and asserts
 # every referenced path exists). The monorepo's own .claude/skills/ sources are
-# untouched by that epic and keep their monorepo-specific flow. So this shell
+# untouched by that epic and keep their monorepo-specific flow (the monorepo's
+# zudo-doc-version-bump is now a generated alias of .agents/skills/l-release,
+# #5018; the scaffold template keeps its own flow). So this shell
 # whole-file content check must exempt the three template copies here (the
 # vitest guards, not byte-parity, are their source of truth).
 .claude/skills/zudo-doc-version-bump/SKILL.md

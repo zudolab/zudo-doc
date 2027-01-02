@@ -7,19 +7,21 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const sources = {
+  // Canonical release skill (#5018): l-make-release and zudo-doc-version-bump are
+  // generated aliases of it, so it carries both skills' processing.
   makeRelease: readFileSync(
-    resolve(ROOT, ".claude/skills/l-make-release/SKILL.md"),
+    resolve(ROOT, ".agents/skills/l-release/SKILL.md"),
     "utf-8",
   ),
   versionBump: readFileSync(
-    resolve(ROOT, ".claude/skills/zudo-doc-version-bump/SKILL.md"),
+    resolve(ROOT, ".agents/skills/l-release/SKILL.md"),
     "utf-8",
   ),
   runbook: readFileSync(resolve(ROOT, "RELEASE.md"), "utf-8"),
 };
 
-// RELEASE.md owns the procedure; l-make-release (shared by Claude and Codex)
-// delegates to it, and zudo-doc-version-bump ships downstream with its own copy.
+// RELEASE.md owns the procedure; the canonical l-release skill delegates to it and keeps
+// zudo-doc-version-bump's note routing and manual draft-release commands.
 const procedures = [sources.runbook, sources.versionBump];
 const skills = procedures;
 const releaseScript = readFileSync(

@@ -80,10 +80,13 @@ helper `scripts/release-bootstrap-latest.mjs` is retired.
 
 ## Release procedure
 
-This section is the **one** release procedure. The Claude Code entry
-(`.claude/skills/l-make-release/SKILL.md`) and the Codex skill (`.codex/skills/l-make-release`,
-a symlink to the same file) only point here; when they disagree with this file, this file
-wins. The deterministic steps are `node scripts/release/release.mjs <subcommand>`; the
+This section is the **one** release procedure. The canonical agent skill is
+`.agents/skills/l-release/SKILL.md` (read natively by Codex); the Claude Code and Grok Build
+entries and the legacy `l-make-release` / `zudo-doc-version-bump` names are generated pointers
+to it (`node scripts/agent-workflows/sync.mjs`). `l-release-audit` is the read-only pre/post
+release audit and `l-release-recover` resumes an interrupted release with the same inputs. All
+of them only point here; when they disagree with this file, this file wins. Releases run from
+`main` only; a `develop` branch never tags or publishes. The deterministic steps are `node scripts/release/release.mjs <subcommand>`; the
 publish workflows run `scripts/release/publish-step.mjs`. Both share `scripts/release/lib.mjs`.
 
 ### Fresh-checkout setup
@@ -219,7 +222,7 @@ computes without writing. Classify every user-facing change by package owner as 
     the tag, release, runs and registry state of each package. Report the three release
     URLs, `publication.json` and the npm publisher identity.
 
-`--confirm` on the Claude/Codex entry adds one owner confirmation immediately before step 9.
+`--confirm` on the `l-release` skill adds one owner confirmation immediately before step 9.
 
 Steps 7–9 above write from the session's own shell (`git push` of tags, `gh release`,
 `gh workflow run`). A session that must not push tags itself — a Claude Code or Codex Cloud
@@ -719,7 +722,7 @@ normally in a major-bump release commit under rule 4. For a worked historical ex
 the [6.0.0 publication record](docs/findings/4430-zfb3-migration/release-6.0.0/README.md).
 
 **This section is the single contract for that floor.** `scripts/check-pin-parity.mjs`
-and `.claude/skills/l-make-release/SKILL.md` reference it rather than restating it — if
+and `.agents/skills/l-release/SKILL.md` reference it rather than restating it — if
 they ever disagree with what follows, this section wins and the other two are the bug.
 
 1. The floor is a **minimum-supported-version declaration, not a lockstep mirror** of the

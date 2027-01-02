@@ -54,7 +54,7 @@ Usually you can just re-run `pnpm dev`. Two cases where re-running alone will no
   `EMFILE` means `fs.inotify.max_user_instances` (128 by default) is exhausted, `ENOSPC`
   means `fs.inotify.max_user_watches` is. Raising the other one does nothing.
 
-This is accepted behaviour rather than an open bug; `packages/zudo-doc/CLAUDE.md` explains
+This is accepted behaviour rather than an open bug; `packages/zudo-doc/AGENTS.md` explains
 why, and why a `--continue-on-error` equivalent is deliberately *not* the fix.
 
 ## Internationalization
@@ -62,7 +62,7 @@ why, and why a `--continue-on-error` equivalent is deliberately *not* the fix.
 - English (default): `/docs/...` — content in `src/content/docs/`
 - Japanese: `/ja/docs/...` — content in `src/content/docs-ja/` (mirrors the English tree)
 
-When creating or updating any doc page, update both the English and Japanese versions. See `src/content/CLAUDE.md` for the full content-writing workflow.
+When creating or updating any doc page, update both the English and Japanese versions. See `src/content/AGENTS.md` for the full content-writing workflow.
 
 ## Project Structure
 
