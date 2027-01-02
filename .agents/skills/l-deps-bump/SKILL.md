@@ -50,7 +50,8 @@ node scripts/agent-workflows/deps-resolve.mjs --scope third-party --apply
 
 All selected specs are rewritten first, then each affected root resolves **once**
 (`pnpm install`), and the `pnpm audit --json` summary before and after is compared; a new
-high/critical advisory fails the run. Then `pnpm check`, `pnpm test:unit`, `pnpm build`,
+high/critical advisory fails the run. An audit that errors or returns no valid report is
+recorded as `unknown`: the run does not pass and the comparison is not claimed clean. Then `pnpm check`, `pnpm test:unit`, `pnpm build`,
 `pnpm --dir tools/pr-preview install --frozen-lockfile` and `pnpm b4push`.
 
 Update `DEPENDENCIES.md` when a pinned tuple it documents changes.

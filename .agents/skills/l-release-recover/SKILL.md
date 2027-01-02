@@ -26,6 +26,21 @@ Canonical skill (`.agents/skills/l-release-recover/SKILL.md`). It finishes a rel
 3. The first step whose record is missing, blocked or unknown is the only one to re-run. Run
    `l-release-audit` (post-release mode) when the state is unclear.
 
+## Authorization before any write
+
+Re-running step 7, 8 or 9, or dispatching `release-actions.yml`, writes. Before it:
+
+- `authorization.json` (l-release, "Authorization and confirmations") must exist for the same
+  version, with the person's request and every confirmation its mode requires up to the step
+  being resumed (`legacy-version-bump`: `tag` before step 7, `publish` before step 9; `confirm`:
+  `publish` before step 9).
+- Never infer authorization from progress: existing tags, drafts, a green run or a previous
+  dispatch prove only that a step ran, not that the person approved the next one. A request to
+  resume from the person counts as the request; it does not replace a mode's missing
+  confirmation.
+- If the record or a required confirmation is missing, do only the read-only diagnosis, ask the
+  person, record the answer, and then resume.
+
 ## Resume rules
 
 - Re-run the **same** command, or dispatch `release-actions.yml` on `main` again with the

@@ -10,7 +10,7 @@ user-invocable: true
 disable-model-invocation: false
 argument-description: "Optional: --dry-run (plan only, default first step), package names to limit the bump, --channel stable|next to override the detected channel"
 generated-from: .agents/skills/l-zudo-bump/SKILL.md
-source-sha256: e9d0e6c5f3b09e0fd03a00790a4569bc41482596982d56c5945481d2553ded7d
+source-sha256: 90c089282a507d175290ba6c6369dcae131a1429b041efdb31670aa4d85a7ef6
 ---
 
 # l-zudo-bump (Claude Code entry)

@@ -92,4 +92,4 @@ Doc history lives in the standalone `@takazudo/zudo-doc-history-server` so expen
 
 ## Branches
 
-`main` is the only release and deploy branch. A `develop` branch, when one exists, is integration-only: PR Checks and Starter Demos Verify run on PRs to it, but nothing publishes or deploys from it (publish workflows prove the tag commit is on `origin/main`; deploy workflows trigger on `main` pushes only). It returns to `main` through a normal, history-preserving merge PR.
+`main` is the only release and deploy branch. A `develop` branch, when one exists, is integration-only: PR Checks and Starter Demos Verify run on PRs to it, but nothing publishes or deploys from it (publish workflows prove the tag commit is on `origin/main`; deploy workflows trigger on `main` pushes only). The PR preview deploy is skipped for PRs into `develop`. It returns to `main` through a normal, history-preserving merge PR.

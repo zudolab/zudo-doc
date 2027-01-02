@@ -10,7 +10,7 @@ user-invocable: true
 disable-model-invocation: false
 argument-description: "Optional: --dry-run (default first step), package names to limit the update, --include-major"
 generated-from: .agents/skills/l-deps-bump/SKILL.md
-source-sha256: 608086a9163381d458fd8dc7534a5d5f91e54e8bb8f3338c4a70ab83948363b8
+source-sha256: b2562a8c8d3a0200f4ce1fc72ed03d07d7e1f6cc953d5e475e9c6eedc952a195
 ---
 
 # l-deps-bump (Grok Build entry)

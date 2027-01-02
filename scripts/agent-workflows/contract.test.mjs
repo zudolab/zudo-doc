@@ -17,7 +17,7 @@ import {
   privacyFindings,
   syncEntries,
 } from "./lib.mjs";
-import { applyPlan, chooseTarget, compareSemver, fixtureRegistry, parseSpec, resolvePlan } from "./deps-resolve.mjs";
+import { applyPlan, chooseTarget, compareSemver, fixtureRegistry, parseSpec, resolvePlan, summarizeAudit } from "./deps-resolve.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
@@ -157,6 +157,21 @@ describe("l-release preserves the old skills' processing", () => {
     assert.match(text, /release-actions\.yml/);
     assert.doesNotMatch(text, /git push origin .*v\{?NEW_VERSION/);
   });
+  it("requires the person's authorization record before irreversible writes", () => {
+    assert.match(text, /authorization\.json/);
+    assert.match(text, /`legacy-version-bump`/);
+    assert.match(text, /ask before tagging/);
+    assert.match(text, /earlier progress \(existing tags, drafts, runs\) does not/);
+    const recover = read(".agents/skills/l-release-recover/SKILL.md");
+    assert.match(recover, /authorization\.json/);
+    assert.match(recover, /Never infer authorization from progress/);
+  });
+  it("runs the zudo-doc-version-bump alias in the legacy confirmation mode", () => {
+    const alias = read(".claude/skills/zudo-doc-version-bump/SKILL.md");
+    assert.match(alias, /`legacy-version-bump` mode/);
+    assert.match(alias, /ask before tagging, and ask before publishing/);
+    assert.doesNotMatch(read(".claude/skills/l-make-release/SKILL.md"), /legacy-version-bump/);
+  });
   it("keeps the audit read-only and recovery identity-preserving", () => {
     assert.match(read(".agents/skills/l-release-audit/SKILL.md"), /\*\*Read-only\*\*/);
     assert.match(read(".agents/skills/l-release-recover/SKILL.md"), /Never change the version, integration SHA/);
@@ -204,10 +219,15 @@ describe("docSources privacy and instruction checks (synthetic repositories)", (
     assert.match(privacyFindings(root).join("\n"), /sub\/AGENTS\.override\.md: machine-local/);
   });
 
-  it("allows only the machine-local zudo-doc-wisdom skill", () => {
+  it("exempts only the exact generated zudo-doc-wisdom files, not local content beside them", () => {
     const root = base();
     write(root, ".claude/skills/zudo-doc-wisdom/SKILL.md", "generated\n");
+    write(root, ".claude/skills/zudo-doc-wisdom/skill-writing-rules.md", "generated\n");
     assert.deepEqual(privacyFindings(root).filter((f) => !f.startsWith("pkg/fixtures")), []);
+    write(root, ".claude/skills/zudo-doc-wisdom/notes.local.md", "private\n");
+    assert.deepEqual(privacyFindings(root), [
+      ".claude/skills/zudo-doc-wisdom/notes.local.md: untracked or ignored file would be published by docSources",
+    ]);
   });
 
   it("requires CLAUDE.md to import AGENTS.md and AGENTS.md to have an entry", () => {
@@ -243,6 +263,16 @@ describe("develop-aware CI without new publishing paths", () => {
     for (const name of ["pr-checks.yml", "demos-verify.yml"]) {
       const branches = prBranches(wf(name));
       for (const b of ["main", "develop", "'base/**'"]) assert.ok(branches.includes(`- ${b}`), `${name}: ${b}`);
+    }
+  });
+  it("skips the PR preview deploy for PRs into develop", () => {
+    const text = wf("pr-checks.yml");
+    const jobs = text.split(/\n(?=  [a-z0-9-]+:\n)/);
+    const deploying = jobs.filter((job) => /secrets\.CLOUDFLARE_|versions create|wrangler deploy/.test(job));
+    assert.ok(deploying.length >= 1, "found the preview job");
+    for (const job of deploying) {
+      const cond = job.match(/\n    if: (.+)\n/)?.[1] ?? "";
+      assert.match(cond, /github\.event\.pull_request\.base\.ref != 'develop'/, job.split("\n")[0]);
     }
   });
   it("never deploys or publishes from develop", () => {
@@ -377,7 +407,52 @@ describe("deps-resolve", () => {
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).devDependencies.ranged, "^2.3.0");
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "packages/internal/package.json"), "utf8")).peerDependencies["left-pad"], ">=1.0.0");
     assert.equal(result.ok, false, "new high advisory is a regression");
-    assert.equal(result.roots.find((r) => r.root === "tools/pr-preview").regressed, true);
+    assert.equal(result.roots.find((r) => r.root === "tools/pr-preview").comparison, "regressed");
+    assert.equal(result.roots.find((r) => r.root === ".").comparison, "not-regressed");
+  });
+
+  it("refuses a partial family when the name filter leaves a member out", async () => {
+    const plan = await resolvePlan({ repo: resolverRepo(), scope: "takazudo", names: ["@takazudo/zfb"], registry: fixtureRegistry(REGISTRY), now: NOW });
+    assert.match(plan.errors.join("\n"), /partial family update refused: .*@takazudo\/zfb-runtime=10\.2\.1/);
+    assert.throws(() => applyPlan(resolverRepo(), plan), /refusing to apply/);
+  });
+
+  it("refuses a family move when another member's registry data is missing", async () => {
+    const reg = { ...REGISTRY };
+    delete reg["@takazudo/zfb-runtime"];
+    const plan = await resolvePlan({ repo: resolverRepo(), scope: "takazudo", registry: fixtureRegistry(reg), now: NOW });
+    assert.ok(plan.roots[0].skipped.some((s) => s.name === "@takazudo/zfb-runtime" && /registry unknown/.test(s.reason)));
+    assert.match(plan.errors.join("\n"), /partial family update refused/);
+  });
+
+  it("refuses a family move when a member spec cannot be resolved", async () => {
+    const root = resolverRepo();
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    pkg.devDependencies["@takazudo/zfb-runtime"] = ">=10 <11";
+    write(root, "package.json", JSON.stringify(pkg, null, 2) + "\n");
+    const plan = await resolvePlan({ repo: root, scope: "takazudo", registry: fixtureRegistry(REGISTRY), now: NOW });
+    assert.match(plan.errors.join("\n"), /unresolvable @takazudo\/zfb family spec/);
+  });
+
+  it("treats audit errors and junk output as unknown, never as zero vulnerabilities", () => {
+    assert.equal(summarizeAudit(JSON.stringify({ error: { code: "ERR_PNPM_AUDIT_BAD_RESPONSE", summary: "503" } })).status, "unknown");
+    assert.equal(summarizeAudit("not json").status, "unknown");
+    assert.equal(summarizeAudit("{}").status, "unknown");
+    assert.equal(summarizeAudit(JSON.stringify({ metadata: { vulnerabilities: { low: 0, moderate: 0, high: 0, critical: 0 } } })).status, "ok");
+  });
+
+  it("does not claim a clean comparison when either audit is unknown", async () => {
+    const root = resolverRepo();
+    const plan = await resolvePlan({ repo: root, scope: "third-party", registry: fixtureRegistry(REGISTRY), now: NOW });
+    const run = (cmd, args, cwd) => {
+      if (args[0] === "install") return "";
+      if (cwd.endsWith("pr-preview")) throw new Error("registry unreachable");
+      return JSON.stringify({ error: { code: "ERR_PNPM_AUDIT_BAD_RESPONSE" } });
+    };
+    const result = applyPlan(root, plan, { run });
+    assert.equal(result.ok, false);
+    assert.equal(result.auditUnknown, true);
+    assert.ok(result.roots.every((r) => r.comparison === "unknown"));
   });
 
   it("refuses to apply a plan with errors", () => {

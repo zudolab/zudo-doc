@@ -32,7 +32,9 @@ window (`minimumReleaseAgeExclude` in both `pnpm-workspace.yaml` files), so a fr
 eligible.
 
 Check the plan: the zfb family (`zfb`, `zfb-runtime`, `zfb-adapter-cloudflare`, `zfb-md-wasm`)
-must land on one version; the resolver refuses a partial family. The history-server peer floor
+must land on one version. The resolver checks the complete resulting family in every operating
+manifest, including members a name filter left out and members whose spec or registry data
+could not be resolved, and refuses the whole plan on any mismatch. The history-server peer floor
 in `packages/zudo-doc/package.json` is never proposed.
 
 ## Apply (only when the task asks for a real bump)

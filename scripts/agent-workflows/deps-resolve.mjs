@@ -185,7 +185,7 @@ export async function resolvePlan({ repo, scope, names = [], channel, includeMaj
     const ageExclude = yamlList(wsText, "minimumReleaseAgeExclude");
     const manifests = manifestsOf(repo, opRoot);
     const produced = new Set(manifests.map((m) => JSON.parse(fs.readFileSync(path.join(repo, m), "utf8")).name).filter(Boolean));
-    const entry = { root: opRoot.root, lockfile: opRoot.lockfile, changes: [], kept: [], skipped: [], peers: [] };
+    const entry = { root: opRoot.root, lockfile: opRoot.lockfile, changes: [], kept: [], skipped: [], peers: [], family: [] };
     for (const manifest of manifests) {
       const pkg = JSON.parse(fs.readFileSync(path.join(repo, manifest), "utf8"));
       for (const [pname, spec] of Object.entries(pkg.peerDependencies ?? {})) {
@@ -196,6 +196,9 @@ export async function resolvePlan({ repo, scope, names = [], channel, includeMaj
         for (const [dname, spec] of Object.entries(pkg[field] ?? {})) {
           const parsed = parseSpec(dname, spec);
           const target = parsed.target ?? dname;
+          const familyOf = FAMILIES.find((f) => f.includes(target));
+          const occurrence = familyOf ? { family: familyOf[0], manifest, field, name: dname, target, spec, current: parsed.version ?? null } : null;
+          if (occurrence) entry.family.push(occurrence);
           if (!inScope(target, scope)) continue;
           if (names.length && !names.includes(dname) && !names.includes(target)) continue;
           if (parsed.kind === "workspace" || produced.has(target)) {
@@ -231,17 +234,25 @@ export async function resolvePlan({ repo, scope, names = [], channel, includeMaj
     }
     plan.roots.push(entry);
   }
-  // Families move together: every present member must land on one version.
+  // Families move together. Check the complete RESULTING family: every occurrence in every
+  // operating manifest, including members the name filter left out and members whose spec or
+  // registry data could not be resolved. Any mismatch refuses the whole plan (atomic).
   for (const family of FAMILIES) {
-    const versions = new Map();
-    for (const root of plan.roots) {
-      for (const c of root.changes) if (family.includes(c.target)) versions.set(`${root.root}:${c.manifest}:${c.name}`, c.version);
-      for (const k of root.kept) if (family.includes(k.name)) versions.set(`${root.root}:${k.manifest}:${k.name}`, parseSpec(k.name, k.spec).version ?? k.spec);
-    }
-    const distinct = new Set(versions.values());
     const moved = plan.roots.some((r) => r.changes.some((c) => family.includes(c.target)));
-    if (moved && distinct.size > 1) {
-      plan.errors.push(`partial family update refused: ${family.join(", ")} would end on ${[...distinct].join(" / ")}`);
+    if (!moved) continue;
+    const resulting = [];
+    for (const root of plan.roots) {
+      for (const occ of root.family.filter((o) => o.family === family[0])) {
+        const change = root.changes.find((c) => c.manifest === occ.manifest && c.field === occ.field && c.name === occ.name);
+        resulting.push({ where: `${occ.manifest} ${occ.name}`, version: change ? change.version : occ.current });
+      }
+    }
+    const unknown = resulting.filter((r) => r.version === null).map((r) => r.where);
+    const distinct = new Set(resulting.filter((r) => r.version !== null).map((r) => r.version));
+    if (unknown.length) plan.errors.push(`family update refused: unresolvable ${family[0]} family spec(s): ${unknown.join(", ")}`);
+    if (distinct.size > 1) {
+      const detail = resulting.map((r) => `${r.where}=${r.version ?? "unknown"}`).join(", ");
+      plan.errors.push(`partial family update refused: ${family.join(", ")} would end on ${[...distinct].join(" / ")} (${detail})`);
     }
   }
   plan.lockfilesToChange = plan.roots.filter((r) => r.changes.length).map((r) => r.lockfile);
@@ -254,16 +265,41 @@ function inScope(name, scope) {
 }
 
 // ── apply ─────────────────────────────────────────────────────────────────────
-export function summarizeAudit(json) {
-  const v = json?.metadata?.vulnerabilities ?? {};
-  return { low: v.low ?? 0, moderate: v.moderate ?? 0, high: v.high ?? 0, critical: v.critical ?? 0 };
+/** Parse `pnpm audit --json` output. Anything that is not a valid report is `unknown`, never clean. */
+export function summarizeAudit(raw) {
+  let json;
+  try {
+    json = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch (error) {
+    return { status: "unknown", reason: `audit output is not JSON: ${error.message}` };
+  }
+  if (json === null || typeof json !== "object") return { status: "unknown", reason: "audit output is not an object" };
+  if (json.error) return { status: "unknown", reason: `audit error: ${json.error.code ?? ""} ${json.error.summary ?? json.error.message ?? ""}`.trim() };
+  const v = json.metadata?.vulnerabilities;
+  const levels = ["info", "low", "moderate", "high", "critical"];
+  if (!v || typeof v !== "object" || !["low", "moderate", "high", "critical"].every((k) => Number.isInteger(v[k]))) {
+    return { status: "unknown", reason: "audit report has no metadata.vulnerabilities counts" };
+  }
+  const out = { status: "ok" };
+  for (const k of levels) out[k] = Number.isInteger(v[k]) ? v[k] : 0;
+  return out;
+}
+
+function runAudit(run, cwd) {
+  try {
+    return summarizeAudit(run("pnpm", ["audit", "--json"], cwd));
+  } catch (error) {
+    return { status: "unknown", reason: `audit failed: ${error.message}` };
+  }
 }
 
 function defaultRun(cmd, args, cwd) {
   try {
     return execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
   } catch (error) {
-    if (args[0] === "audit" && error.stdout) return error.stdout; // audit exits non-zero when it finds advisories
+    // audit exits non-zero when it finds advisories; summarizeAudit still validates the report
+    // and turns an error payload or junk into `unknown`.
+    if (args[0] === "audit" && typeof error.stdout === "string" && error.stdout.trim()) return error.stdout;
     throw error;
   }
 }
@@ -274,7 +310,7 @@ export function applyPlan(repo, plan, { run = defaultRun } = {}) {
   const result = { roots: [] };
   const affected = plan.roots.filter((r) => r.changes.length);
   const before = new Map();
-  for (const r of affected) before.set(r.root, summarizeAudit(JSON.parse(run("pnpm", ["audit", "--json"], path.join(repo, r.root)) || "{}")));
+  for (const r of affected) before.set(r.root, runAudit(run, path.join(repo, r.root)));
   const byManifest = new Map();
   for (const r of affected) for (const c of r.changes) byManifest.set(c.manifest, [...(byManifest.get(c.manifest) ?? []), c]);
   for (const [manifest, changes] of byManifest) {
@@ -288,12 +324,16 @@ export function applyPlan(repo, plan, { run = defaultRun } = {}) {
   for (const r of affected) {
     const cwd = path.join(repo, r.root);
     run("pnpm", ["install"], cwd);
-    const after = summarizeAudit(JSON.parse(run("pnpm", ["audit", "--json"], cwd) || "{}"));
+    const after = runAudit(run, cwd);
     const b = before.get(r.root);
-    const regressed = after.high > b.high || after.critical > b.critical;
-    result.roots.push({ root: r.root, lockfile: r.lockfile, installs: 1, auditBefore: b, auditAfter: after, regressed });
+    let comparison;
+    if (b.status !== "ok" || after.status !== "ok") comparison = "unknown";
+    else comparison = after.high > b.high || after.critical > b.critical ? "regressed" : "not-regressed";
+    result.roots.push({ root: r.root, lockfile: r.lockfile, installs: 1, auditBefore: b, auditAfter: after, comparison });
   }
-  result.ok = result.roots.every((r) => !r.regressed);
+  // A clean result needs a valid audit on both sides; unknown is reported, never claimed clean.
+  result.ok = result.roots.every((r) => r.comparison === "not-regressed");
+  result.auditUnknown = result.roots.some((r) => r.comparison === "unknown");
   return result;
 }
 

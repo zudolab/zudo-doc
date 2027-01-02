@@ -10,7 +10,7 @@ user-invocable: true
 disable-model-invocation: false
 argument-description: "Required: version. Optional: --evidence DIR (local path) or the release-actions.yml run ID whose inputs to reuse"
 generated-from: .agents/skills/l-release-recover/SKILL.md
-source-sha256: df7b52c41cf8f6121dfdf4fc20ce51962445df408f57cea40dfa6d8faeb5bcae
+source-sha256: 6d86a90af9acbac531a827935c75fd04f60609f1d1bef3285918e76f9434d6ae
 ---
 
 # l-release-recover (Grok Build entry)

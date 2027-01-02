@@ -9,7 +9,7 @@ user-invocable: true
 disable-model-invocation: false
 argument-description: "Optional: version string or bump mode (e.g. 0.2.0, 1.0.0-next.1, minor, stable), and/or --confirm to ask before publishing to npm"
 generated-from: .agents/skills/l-release/SKILL.md
-source-sha256: 8d6ac63eb6fdb00bab8dd4057fa97a121491d83f00160808a66d028d23e2b2d2
+source-sha256: c4db648d345c07389b166b67750675e663e78ee44b2efb740f91e2feb4871ff0
 ---
 
 # l-make-release (legacy name of l-release)

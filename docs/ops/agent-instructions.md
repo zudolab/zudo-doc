@@ -41,9 +41,9 @@ name the `AGENTS.md` file. A remaining bare "CLAUDE.md" mention still resolves, 
 
 | New canonical skill | Replaces / absorbs | Preserved from the old skill |
 | --- | --- | --- |
-| `l-release` | `l-make-release` (alias kept), release half of `zudo-doc-version-bump` (alias kept) | `l-make-release` arguments (`<version>` or `<mode>`, `--confirm`), autonomy rule, RELEASE.md step map, Cloud Actions path, report; `zudo-doc-version-bump` arguments (`major`/`minor`/`patch` skip the proposal), conventional-commit classification, package-ownership routing table, six-note rules and the exact "No package-specific changes" wording. The old local `git tag`/`git push`/`gh release create` steps are **not** carried over: RELEASE.md's guarded helpers and `release-actions.yml` replaced them. |
+| `l-release` | `l-make-release` (alias kept), release half of `zudo-doc-version-bump` (alias kept) | `l-make-release` arguments (`<version>` or `<mode>`, `--confirm`), autonomy rule, RELEASE.md step map, Cloud Actions path, report; `zudo-doc-version-bump` arguments (`major`/`minor`/`patch` skip the proposal), conventional-commit classification, package-ownership routing table, six-note rules and the exact "No package-specific changes" wording. Its confirmations are kept: invoked as `zudo-doc-version-bump`, `l-release` runs in the `legacy-version-bump` mode (propose and wait unless `major`/`minor`/`patch`, ask before tagging, ask before publishing), recorded in `authorization.json`. The old local `git tag`/`git push`/`gh release create` steps are **not** carried over: RELEASE.md's guarded helpers and `release-actions.yml` replaced them. |
 | `l-release-audit` | new (read-only) | Audits notes, guides, CLI, generated templates, public API and changelogs before step 3, and the A2/integration/tag/publication evidence after it. Writes nothing. |
-| `l-release-recover` | "resume" rules of `l-make-release` | Re-runs only the unfinished step with the same inputs; never changes version, integration SHA or evidence identifiers. |
+| `l-release-recover` | "resume" rules of `l-make-release` | Re-runs only the unfinished step with the same inputs; never changes version, integration SHA or evidence identifiers; writes only with an `authorization.json` carrying the person's request and the confirmations its mode requires (never inferred from progress). |
 | `l-zudo-bump` | new (procedure of the user-level `dev-bump-zudo-deps`) | `@takazudo/*` only, channel-preserving (stable/next), exempt from the release-age window. |
 | `l-deps-bump` | new | Third-party dependencies, 24-hour minimum release age, `@takazudo/*` excluded, exact-version exceptions only. Uses `scripts/agent-workflows/deps-resolve.mjs`. |
 
@@ -55,5 +55,7 @@ name the `AGENTS.md` file. A remaining bare "CLAUDE.md" mention still resolves, 
 would be published by a local build. `check.mjs` fails when any file under a collected path
 is untracked (including ignored files such as a skill's `node_modules/`, see #5006) or when a
 tracked collected file looks machine-local (`*.local.*`, `AGENTS.override.md`,
-`CLAUDE.local.md`, `.env*`). The gitignored, machine-local `zudo-doc-wisdom` skill is the
-only allowlisted exception. `.grok/` is not a `docSources` root and is never published.
+`CLAUDE.local.md`, `.env*`). Only the exact files `scripts/setup-doc-skill.sh` generates for
+the machine-local `zudo-doc-wisdom` skill are exempt; any other file beside them is a finding.
+`scripts/__tests__/agent-workflows-discovery.test.ts` runs the real docSources discovery and
+asserts every untracked file it would publish is reported. `.grok/` is not a `docSources` root and is never published.
