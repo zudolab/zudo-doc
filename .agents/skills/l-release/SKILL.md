@@ -6,8 +6,8 @@ description: >-
   package-specific notes, release PR with executed A2, accepted-integration binding, tags, draft
   releases, ordered OIDC publication and readback. Cloud sessions run tags/drafts/publication
   through release-actions.yml. Shared by Codex, Claude Code and Grok. Autonomous by default;
-  --confirm gates publication. Use for 'release', 'make release', 'version bump', 'l-release',
-  'l-make-release' or 'zudo-doc-version-bump'.
+  --confirm gates publication. Use for 'release', 'make release', 'l-release' or
+  'l-make-release'. A 'version bump' request runs in the gated legacy-version-bump mode.
 user-invocable: true
 disable-model-invocation: false
 argument-description: "Optional: version string or mode (e.g. 0.2.0, 1.0.0-next.1, major, minor, patch, next, stable), and/or --confirm to ask once before publishing"
@@ -48,7 +48,8 @@ be undone. Before the first of them, the evidence directory must hold `authoriza
   after step 6 and ask.
 - `default` (the `l-release` and `l-make-release` names): autonomous after that request.
 - `confirm` (`--confirm`): add an affirmative `publish` confirmation before step 9.
-- `legacy-version-bump` (invoked as `zudo-doc-version-bump`, whose semantics are kept): propose
+- `legacy-version-bump` (invoked as `zudo-doc-version-bump`, or whenever the request is worded as
+  a version bump — "version bump", "bump version" — whatever name started the skill): propose
   the version with the categorized commits and wait for an affirmative `version`
   confirmation (skipped only when `major`, `minor` or `patch` was passed); ask before tagging
   (step 7 / `stage=tag`) and record the `tag` confirmation; ask again before step 9 /

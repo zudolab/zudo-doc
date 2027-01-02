@@ -8,7 +8,7 @@ user-invocable: true
 disable-model-invocation: true
 argument-description: "Optional: major, minor, or patch to skip the proposal step"
 generated-from: .agents/skills/l-release/SKILL.md
-source-sha256: c4db648d345c07389b166b67750675e663e78ee44b2efb740f91e2feb4871ff0
+source-sha256: 9e521b0ba3c638270509afcac29842fc8648e0f48687515c636e384f5317ab30
 ---
 
 # zudo-doc-version-bump (legacy name of l-release)

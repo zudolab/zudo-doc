@@ -7,12 +7,13 @@ description: >-
   draft releases, ordered OIDC publication and readback. Cloud sessions run
   tags/drafts/publication through release-actions.yml. Shared by Codex, Claude Code and Grok.
   Autonomous by default; --confirm gates publication. Use for 'release', 'make release',
-  'version bump', 'l-release', 'l-make-release' or 'zudo-doc-version-bump'.
+  'l-release' or 'l-make-release'. A 'version bump' request runs in the gated
+  legacy-version-bump mode.
 user-invocable: true
 disable-model-invocation: false
 argument-description: "Optional: version string or mode (e.g. 0.2.0, 1.0.0-next.1, major, minor, patch, next, stable), and/or --confirm to ask once before publishing"
 generated-from: .agents/skills/l-release/SKILL.md
-source-sha256: c4db648d345c07389b166b67750675e663e78ee44b2efb740f91e2feb4871ff0
+source-sha256: 9e521b0ba3c638270509afcac29842fc8648e0f48687515c636e384f5317ab30
 ---
 
 # l-release (Claude Code entry)

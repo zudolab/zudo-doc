@@ -166,6 +166,15 @@ describe("l-release preserves the old skills' processing", () => {
     assert.match(recover, /authorization\.json/);
     assert.match(recover, /Never infer authorization from progress/);
   });
+  it("never routes a version-bump request to the autonomous default mode", () => {
+    const { data } = parseFrontmatter(text);
+    assert.doesNotMatch(data.description, /Use for [^.]*('version bump'|'zudo-doc-version-bump')/);
+    assert.match(data.description, /version bump' request runs in the gated legacy-version-bump mode/);
+    assert.match(text, /whenever the request is worded as\s+a version bump/);
+    for (const [name, alias] of Object.entries(ALIASES)) {
+      if (!alias.mode) assert.doesNotMatch(alias.description, /version bump/i, name);
+    }
+  });
   it("runs the zudo-doc-version-bump alias in the legacy confirmation mode", () => {
     const alias = read(".claude/skills/zudo-doc-version-bump/SKILL.md");
     assert.match(alias, /`legacy-version-bump` mode/);
